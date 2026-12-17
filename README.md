@@ -28,6 +28,12 @@ py -3.14 -m venv .venv
 pip install -r requirements.txt
 ```
 
+Nếu dùng PowerShell mà bị báo lỗi `running scripts is disabled on this system` ở bước `activate`, chạy lệnh sau một lần rồi thử lại:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
 ## Chạy
 
 ```bash
