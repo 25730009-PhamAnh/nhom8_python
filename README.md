@@ -1,7 +1,7 @@
 # nhom8_python
 Đồ án Lập trình Python — Nhóm Ctrl S
 
-Game chạy né chướng ngại vật, đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh mới được chơi tiếp.
+**English Dash** — game chạy né chướng ngại vật, đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh mới được chơi tiếp.
 
 ## Yêu cầu
 
