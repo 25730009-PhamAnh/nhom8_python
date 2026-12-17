@@ -1,2 +1,59 @@
 # nhom8_python
-Đồ án Lập trình Python — Nhóm 8
+Đồ án Lập trình Python — Nhóm Ctrl S
+
+**English Dash** — game chạy né chướng ngại vật, đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh mới được chơi tiếp.
+
+## Yêu cầu
+
+- Python 3.14
+- Thư viện: `pygame-ce` (ghi trong `requirements.txt`, trong code vẫn `import pygame`)
+
+## Cài đặt
+
+Tạo môi trường ảo `.venv` trong thư mục repo rồi cài thư viện.
+
+**macOS / Linux**
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+**Windows**
+
+```bat
+py -3.14 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Nếu dùng PowerShell mà bị báo lỗi `running scripts is disabled on this system` ở bước `activate`, chạy lệnh sau một lần rồi thử lại:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+## Chạy
+
+```bash
+python main.py
+```
+
+Bấm `Esc` hoặc đóng cửa sổ để thoát.
+
+## Cấu trúc thư mục
+
+```
+nhom8_python/
+├── main.py          điểm khởi chạy
+├── game/
+│   ├── core/        Module 1 · Game Core (#2)
+│   ├── quiz/        Module 2 · Quiz (#3)
+│   └── manager/     Module 3 · Game Manager (#4)
+├── data/            bộ câu hỏi, game config, điểm cao
+└── assets/          hình, âm thanh, font
+    ├── images/
+    ├── sounds/
+    └── fonts/
+```
