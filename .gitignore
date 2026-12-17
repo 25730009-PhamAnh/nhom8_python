@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Môi trường ảo
+.venv/
+
+# macOS
+.DS_Store
+
+# Điểm cao sinh ra khi chơi, mỗi máy một file riêng
+data/highscore.json
