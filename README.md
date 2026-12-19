@@ -40,7 +40,13 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 python main.py
 ```
 
-Bấm `Esc` hoặc đóng cửa sổ để thoát.
+**Điều khiển**
+
+| Phím | Tác dụng |
+|---|---|
+| `Space` / `↑` | Nhảy (giữ lâu nhảy cao hơn) |
+| `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
+| `Esc` hoặc nút đóng cửa sổ | Thoát |
 
 ## Cấu trúc thư mục
 
@@ -57,3 +63,20 @@ nhom8_python/
     ├── sounds/
     └── fonts/
 ```
+
+## Hình ảnh
+
+Game nạp hình trong `assets/images/` theo tên file:
+
+| File | Dùng cho |
+|---|---|
+| `player_run_1.png`, `player_run_2.png`, … | Các khung nhân vật chạy |
+| `player_jump.png` | Nhân vật đang nhảy |
+| `player_duck_1.png`, `player_duck_2.png`, … | Các khung nhân vật cúi |
+| `ground.png` | Một ô mặt đất, game lát ngang cho kín màn hình |
+
+- Game dùng hình đúng cỡ của file, không tự phóng to thu nhỏ. Nhân vật nên cao khoảng 70 px; hình cúi thấp và rộng hơn hình chạy.
+- Dùng PNG nền trong suốt.
+- Muốn thêm khung hình động thì đặt tên tiếp `_3`, `_4`…, không cần sửa code.
+- Thiếu file nào thì game vẽ khối xám thay cho hình đó.
+- Hình hiện tại là hình tạm, xem nguồn ở [`assets/CREDITS.md`](assets/CREDITS.md).
