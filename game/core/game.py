@@ -4,6 +4,7 @@ import pygame
 
 from game.core import settings
 from game.core.ground import Ground
+from game.core.player import Player
 
 # Thứ tự lớp vẽ: số lớn vẽ sau, nằm trên
 LAYER_GROUND = 0
@@ -23,6 +24,8 @@ class Game:
         self.ground = Ground(settings.GROUND_Y, settings.SCROLL_SPEED)
         self.all_sprites = pygame.sprite.LayeredUpdates()
         self.all_sprites.add(self.ground, layer=LAYER_GROUND)
+        self.player = Player(settings.GROUND_Y)
+        self.all_sprites.add(self.player, layer=LAYER_PLAYER)
 
         self.running = True
 
@@ -34,6 +37,10 @@ class Game:
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 # Tạm thời: Esc thoát game. Core 8 sẽ làm Esc theo spec mục 3.
                 self.running = False
+            elif event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_UP):
+                # Chỉ lúc vừa bấm mới bắt đầu nhảy; pygame mặc định không lặp phím
+                # nên giữ Space không nhảy liên tục. Giữ lâu cao hơn: xem Player.update.
+                self.player.jump()
 
     def update(self, dt: float) -> None:
         """Cập nhật mọi sprite, `dt` tính bằng giây."""
