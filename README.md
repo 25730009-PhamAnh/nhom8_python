@@ -77,6 +77,6 @@ Game nạp hình trong `assets/images/` theo tên file:
 
 - Game dùng hình đúng cỡ của file, không tự phóng to thu nhỏ. Nhân vật nên cao khoảng 70 px; hình cúi thấp và rộng hơn hình chạy.
 - Dùng PNG nền trong suốt.
-- Muốn thêm khung hình động thì đặt tên tiếp `_3`, `_4`…, không cần sửa code.
-- Thiếu file nào thì game vẽ khối xám thay cho hình đó.
+- Các khung đánh số phải bắt đầu từ `_1` và liền nhau. Muốn thêm khung thì đặt tên tiếp `_3`, `_4`…, không cần sửa code. Game dừng nạp ở số đầu tiên bị thiếu.
+- Thiếu `player_jump.png`, `ground.png` hoặc khung `_1` của một tư thế thì game vẽ hình xám thay cho cả phần đó.
 - Hình hiện tại là hình tạm, xem nguồn ở [`assets/CREDITS.md`](assets/CREDITS.md).

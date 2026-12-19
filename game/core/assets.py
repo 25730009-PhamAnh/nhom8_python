@@ -1,5 +1,6 @@
 """Nạp hình từ assets/images, thiếu hoặc hỏng thì trả về hình thay thế."""
 
+import sys
 from pathlib import Path
 
 import pygame
@@ -19,7 +20,9 @@ def _try_load(name: str) -> pygame.Surface | None:
     try:
         return pygame.image.load(path).convert_alpha()
     except (pygame.error, OSError) as err:
-        print(f"Warning: cannot load {path}: {err}")
+        # In ra stderr: stderr không bao giờ lỗi vì ký tự lạ, còn stdout có thể lỗi
+        # khi đường dẫn có tiếng Việt mà terminal không dùng UTF-8 (vd. Windows)
+        print(f"Warning: cannot load {path}: {err}", file=sys.stderr)
         return None
 
 

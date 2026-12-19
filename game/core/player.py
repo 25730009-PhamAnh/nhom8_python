@@ -62,7 +62,12 @@ class Player(pygame.sprite.Sprite):
 
     def jump(self) -> None:
         """Bật nhảy; chỉ có tác dụng khi đang đứng trên đất và không cúi."""
-        if self.on_ground and not self.ducking:
+        if not self.on_ground:
+            return
+        # Đọc lại phím ↓ ngay lúc này vì Game xử lý phím trước khi gọi update():
+        # nhả ↓ và bấm Space trong cùng một khung thì vẫn nhảy được
+        self.ducking = pygame.key.get_pressed()[pygame.K_DOWN]
+        if not self.ducking:
             self.velocity.y = -settings.JUMP_SPEED
             # Rời đất ngay để lần bấm thứ hai giữa không trung không có tác dụng
             self.on_ground = False
