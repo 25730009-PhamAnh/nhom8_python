@@ -53,13 +53,16 @@ class Obstacle(pygame.sprite.Sprite):
         self._pool = pool
         self.player = player
         self.frames: list[pygame.Surface] = []
+        self.masks: list[pygame.mask.Mask] = []  # mask của từng khung, cùng thứ tự với frames
         self.x = 0.0  # mép trái, toạ độ màn hình
         self.bottom = 0.0  # đáy hình, toạ độ màn hình
         self._anim_ms = 0.0
 
-    def reset(self, frames: list[pygame.Surface], x: float, bottom: float) -> None:
-        """Dùng lại object cho một chướng ngại vật mới: gán hình và vị trí, hình động chạy lại từ đầu."""
-        self.frames = frames  # giữ nguyên list, mọi chướng ngại vật cùng id dùng chung một list hình
+    def reset(self, frames: list[pygame.Surface], masks: list[pygame.mask.Mask], x: float, bottom: float) -> None:
+        """Dùng lại object cho một chướng ngại vật mới: gán hình, mask và vị trí, hình động chạy lại từ đầu."""
+        # Giữ nguyên list, mọi chướng ngại vật cùng id dùng chung một list hình và một list mask
+        self.frames = frames
+        self.masks = masks
         self.x = x
         self.bottom = bottom
         self._anim_ms = 0.0
@@ -84,9 +87,10 @@ class Obstacle(pygame.sprite.Sprite):
             self._pool.release(self)
 
     def _place(self) -> None:
-        """Chọn khung hình theo thời gian rồi đặt hình theo mép trái và đáy."""
+        """Chọn khung hình (và mask đi kèm) theo thời gian rồi đặt hình theo mép trái và đáy."""
         index = int(self._anim_ms // settings.OBSTACLE_ANIM_MS) % len(self.frames)
         self.image = self.frames[index]
+        self.mask = self.masks[index]
         self.rect = self.image.get_rect(bottomleft=(round(self.x), round(self.bottom)))
 
 
@@ -119,6 +123,10 @@ class ObstacleSpawner:
         self._catalog = catalog
         self._patterns = patterns
         self._images = images
+        # Mask của từng khung hình, tính một lần lúc mở game như hình (va chạm so theo pixel dùng tới)
+        self._masks = {
+            obstacle_id: [pygame.mask.from_surface(frame) for frame in frames] for obstacle_id, frames in images.items()
+        }
         self._pool = pool
         self._groups = groups
         self._ground_y = ground_y
@@ -126,7 +134,7 @@ class ObstacleSpawner:
         self._bus = bus
         standing, ducking = player.visible_heights()
         # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt.
-        # Khe chỉ vài px và mọi khung nhân vật có phần trong suốt phía trên, nên va chạm (Core 3)
+        # Khe chỉ vài px và mọi khung nhân vật có phần trong suốt phía trên, nên va chạm (Game.update)
         # phải so theo pixel bằng collide_mask; so theo rect thì cúi vẫn bị tính là đụng.
         self._head_clearance = (standing + ducking) // 2
         # Luồng của bus thêm vào cuối, vòng lặp game lấy ra từ đầu: deque làm hai việc này an toàn
@@ -158,7 +166,9 @@ class ObstacleSpawner:
             # Đoạn chướng ngại vật lẽ ra đã trôi trong khung này, tính theo tốc độ thật của nhân vật
             overshoot = (self._cursor - item.x) * self._player.speed / settings.PLAYER_SPEED
             obstacle = self._pool.acquire()
-            obstacle.reset(self._images[item.id], settings.WIDTH - overshoot, self._bottom_for(item))
+            obstacle.reset(
+                self._images[item.id], self._masks[item.id], settings.WIDTH - overshoot, self._bottom_for(item)
+            )
             obstacle.add(*self._groups)
             self._index += 1
             if self._index == len(self._pattern.items):
