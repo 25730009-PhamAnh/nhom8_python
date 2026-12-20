@@ -51,6 +51,9 @@ class Player(pygame.sprite.Sprite):
         }
 
         self.ground_y = ground_y
+        # Tốc độ chạy (px/giây). Nhân vật không tự đi ngang: mặt đất và chướng ngại vật
+        # đọc số này để trôi sang trái, nên chạy nhanh hơn thì mọi thứ trôi nhanh hơn.
+        self.speed = settings.PLAYER_SPEED
         self.pos = pygame.math.Vector2(settings.PLAYER_X, ground_y)  # toạ độ midbottom
         self.velocity = pygame.math.Vector2(0, 0)
         self.on_ground = True

@@ -16,10 +16,12 @@ class Game:
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
 
-        self.ground = Ground(settings.GROUND_Y, settings.SCROLL_SPEED)
+        # Tạo nhân vật trước vì mặt đất trôi theo tốc độ của nhân vật;
+        # thứ tự vẽ vẫn do lớp (layer) quyết định
+        self.player = Player(settings.GROUND_Y)
+        self.ground = Ground(settings.GROUND_Y, self.player)
         self.all_sprites = pygame.sprite.LayeredUpdates()
         self.all_sprites.add(self.ground, layer=settings.LAYER_GROUND)
-        self.player = Player(settings.GROUND_Y)
         self.all_sprites.add(self.player, layer=settings.LAYER_PLAYER)
 
         self.running = True
