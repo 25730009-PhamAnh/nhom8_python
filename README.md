@@ -92,7 +92,8 @@ nhom8_python/
 ├── game/
 │   ├── core/        Module 1 · Game Core (#2)
 │   ├── quiz/        Module 2 · Quiz (#3)
-│   └── manager/     Module 3 · Game Manager (#4)
+│   ├── manager/     Module 3 · Game Manager (#4)
+│   └── events/      gửi và nhận event giữa các module (#24)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
     ├── images/

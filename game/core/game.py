@@ -7,12 +7,18 @@ from game.core.ground import Ground
 from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
 from game.core.obstacle_data import load_obstacle_data
 from game.core.player import Player
+from game.events import EventBus
 
 
 class Game:
     """Cửa sổ game và vòng lặp chính."""
 
-    def __init__(self) -> None:
+    def __init__(self, bus: EventBus) -> None:
+        # Bus chung của cả game; các issue sau dùng để gửi và nghe event.
+        # Handler chạy trên luồng của channel chứ không phải vòng lặp game,
+        # nên chỉ ghi lại giá trị, không gọi pygame.
+        self.bus = bus
+
         pygame.init()
         self.screen = pygame.display.set_mode((settings.WIDTH, settings.HEIGHT))
         pygame.display.set_caption(settings.TITLE)
