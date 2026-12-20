@@ -48,14 +48,14 @@ class PatternRequested:
 
 
 @dataclass(frozen=True)
-class PatternsChosen:
+class PatternsAdded:
     """Manager gửi lên Channel.MANAGER: một hoặc nhiều pattern để Core xếp vào cuối hàng đợi, đúng thứ tự.
 
     Mỗi pattern là `(name, obstacles)`. `obstacles` viết giống `obstacles` của một pattern trong
     patterns.json, chỉ đổi list thành tuple: ("rock", 0) với chướng ngại vật dưới đất,
     ("bee", 450, "head") với chướng ngại vật bay. `name` chỉ để in cảnh báo cho dễ đọc, để trống cũng được.
 
-    Ví dụ: PatternsChosen(patterns=(("mot cuc da", (("rock", 0),)), ("", (("bee", 0, "head"), ("spikes", 450)))))
+    Ví dụ: PatternsAdded(patterns=(("mot cuc da", (("rock", 0),)), ("", (("bee", 0, "head"), ("spikes", 450)))))
     """
 
     patterns: tuple[tuple[str, tuple[tuple, ...]], ...]

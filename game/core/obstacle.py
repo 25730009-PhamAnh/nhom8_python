@@ -11,7 +11,7 @@ from game.core.assets import load_image
 from game.core.obstacle_data import ObstacleDef, Pattern, PatternItem, parse_pattern
 from game.core.player import Player
 from game.events import Channel, EventBus
-from game.events.definitions import PatternRequested, PatternsChosen
+from game.events.definitions import PatternRequested, PatternsAdded
 
 
 def _warn(message: str) -> None:
@@ -93,7 +93,7 @@ class Obstacle(pygame.sprite.Sprite):
 class ObstacleSpawner:
     """Sinh chướng ngại vật theo hàng đợi pattern, ngay ngoài mép phải màn hình.
 
-    Core chỉ làm theo lệnh: Game Manager gửi pattern qua event `PatternsChosen` trên
+    Core chỉ làm theo lệnh: Game Manager gửi pattern qua event `PatternsAdded` trên
     `Channel.MANAGER`, spawner xếp vào cuối hàng đợi rồi sinh lần lượt. Hàng đợi trống thì
     không sinh gì (nhân vật vẫn chạy) và spawner gửi `PatternRequested` lên `Channel.CORE`;
     vẫn trống thì cứ PATTERN_REQUEST_RETRY giây xin lại. Manager trả lời hay không là quyền của Manager.
@@ -136,7 +136,7 @@ class ObstacleSpawner:
         self._index = 0  # chướng ngại vật kế tiếp cần sinh trong pattern hiện tại
         self._cursor = 0.0
         self._retry_in = 0.0  # còn bao nhiêu giây nữa thì được xin pattern lại
-        bus.listen(Channel.MANAGER, self._on_patterns_chosen)
+        bus.listen(Channel.MANAGER, self._on_patterns_added)
 
     def update(self, dt: float) -> None:
         """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái).
@@ -176,14 +176,14 @@ class ObstacleSpawner:
                 self._request_pattern()
                 self._retry_in = settings.PATTERN_REQUEST_RETRY
 
-    def _on_patterns_chosen(self, event: PatternsChosen) -> None:
+    def _on_patterns_added(self, event: PatternsAdded) -> None:
         """Nhận pattern từ Game Manager: kiểm tra từng cái rồi xếp các pattern đúng vào cuối hàng đợi.
 
         Chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên không gọi pygame.
         Pattern sai thì bỏ pattern đó và in một dòng cảnh báo; các pattern đúng vẫn được xếp.
         """
         if not isinstance(event.patterns, (list, tuple)):
-            _warn("PatternsChosen from Game Manager skipped: patterns must be a tuple of (name, obstacles)")
+            _warn("PatternsAdded from Game Manager skipped: patterns must be a tuple of (name, obstacles)")
             return
         accepted = []
         for number, entry in enumerate(event.patterns, start=1):
@@ -210,7 +210,7 @@ class ObstacleSpawner:
         obstacles = tuple(
             (item.id, item.x) if item.height is None else (item.id, item.x, item.height) for item in pattern.items
         )
-        self._bus.send(Channel.MANAGER, PatternsChosen(((pattern.name, obstacles),)))
+        self._bus.send(Channel.MANAGER, PatternsAdded(((pattern.name, obstacles),)))
 
     def _bottom_for(self, item: PatternItem) -> float:
         """Toạ độ y của đáy chướng ngại vật: loại quyết định đặt trên mặt đất hay trên trời."""
