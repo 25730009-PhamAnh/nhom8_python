@@ -73,9 +73,26 @@ class Game:
             elif event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_UP):
                 # Chỉ lúc vừa bấm mới bắt đầu nhảy; pygame mặc định không lặp phím
                 # nên giữ Space không nhảy liên tục. Giữ lâu cao hơn: xem Player.update.
-                # Lúc cảnh đứng yên (HIT) thì không nhảy.
+                # Lúc cảnh đứng yên (HIT) thì không nhảy: Space chơi lại, ↑ không làm gì.
                 if self.state is GameState.RUNNING:
                     self.player.jump()
+                elif event.key == pygame.K_SPACE:
+                    # Tạm: Core 5 thay bằng bảng câu hỏi
+                    self.restart()
+
+    def restart(self) -> None:
+        """Chơi lại từ đầu: dọn mọi chướng ngại vật, đặt lại nhân vật và spawner rồi chạy tiếp.
+
+        Giữ nguyên các object (không tạo Player, spawner hay Game mới) vì spawner đã đăng ký
+        handler trên bus. Core 8 dùng lại hàm này cho "PRESS SPACE TO PLAY AGAIN".
+        """
+        # kill() trả chướng ngại vật về pool; Group.empty() thì không. sprites() trả về một bản sao
+        # nên vừa duyệt vừa kill() được
+        for obstacle in self.obstacles.sprites():
+            obstacle.kill()
+        self.player.reset()
+        self.spawner.reset()
+        self.state = GameState.RUNNING
 
     def update(self, dt: float) -> None:
         """Cập nhật mọi sprite, sinh chướng ngại vật mới rồi kiểm tra va chạm, `dt` tính bằng giây.

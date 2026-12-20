@@ -140,11 +140,21 @@ class ObstacleSpawner:
         # Luồng của bus thêm vào cuối, vòng lặp game lấy ra từ đầu: deque làm hai việc này an toàn
         # khi chạy ở hai luồng khác nhau
         self._queue: deque[Pattern] = deque()
+        self.reset()
+        bus.listen(Channel.MANAGER, self._on_patterns_added)
+
+    def reset(self) -> None:
+        """Về trạng thái lúc mới vào game: hàng đợi trống, không có pattern đang sinh, khung sau xin pattern ngay.
+
+        Dùng khi chơi lại từ đầu (Game.restart). Giữ nguyên object để bus vẫn chỉ có một handler
+        của spawner (bus không có cách bỏ handler). Pattern còn trong hàng đợi từ lượt trước bị xoá;
+        pattern nào tới sau lúc xoá thì vẫn được dùng.
+        """
+        self._queue.clear()
         self._pattern: Pattern | None = None  # pattern đang sinh, None khi không có pattern nào
         self._index = 0  # chướng ngại vật kế tiếp cần sinh trong pattern hiện tại
         self._cursor = 0.0
         self._retry_in = 0.0  # còn bao nhiêu giây nữa thì được xin pattern lại
-        bus.listen(Channel.MANAGER, self._on_patterns_added)
 
     def update(self, dt: float) -> None:
         """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái).

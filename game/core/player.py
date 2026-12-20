@@ -54,10 +54,17 @@ class Player(pygame.sprite.Sprite):
         self.masks = {name: [pygame.mask.from_surface(frame) for frame in frames] for name, frames in self.frames.items()}
 
         self.ground_y = ground_y
+        self.reset()
+
+    def reset(self) -> None:
+        """Về trạng thái lúc mới vào game: đứng trên mặt đất ở PLAYER_X, không nhảy, không cúi, tốc độ gốc.
+
+        Dùng khi chơi lại từ đầu (Game.restart) để giữ nguyên object thay vì tạo Player mới.
+        """
         # Tốc độ chạy (px/giây). Nhân vật không tự đi ngang: mặt đất và chướng ngại vật
         # đọc số này để trôi sang trái, nên chạy nhanh hơn thì mọi thứ trôi nhanh hơn.
         self.speed = settings.PLAYER_SPEED
-        self.pos = pygame.math.Vector2(settings.PLAYER_X, ground_y)  # toạ độ midbottom
+        self.pos = pygame.math.Vector2(settings.PLAYER_X, self.ground_y)  # toạ độ midbottom
         self.velocity = pygame.math.Vector2(0, 0)
         self.on_ground = True
         self.ducking = False
