@@ -68,6 +68,8 @@ Chỉ module event (`game/events/`) có unit test. Chạy ở thư mục gốc, 
 python -m unittest -v
 ```
 
+GitHub cũng tự chạy các test này cho mỗi PR và mỗi lần có code mới vào `main` (`.github/workflows/test.yml`). Kết quả hiện ở dấu ✓/✗ cạnh commit và trong tab Actions.
+
 ## Chướng ngại vật
 
 Chướng ngại vật và cách xếp chúng nằm trong `data/obstacles/`, sửa ở đó không cần đụng code.
