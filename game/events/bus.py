@@ -128,10 +128,12 @@ class EventBus:
             for handler in handlers:
                 try:
                     handler(event)
-                except Exception as exc:
+                except BaseException as exc:
                     # Fire and forget: handler tự chịu trách nhiệm cho lỗi của mình.
                     # Bus bắt lỗi để luồng không chết và các listener sau vẫn nhận event,
-                    # và chỉ báo một dòng.
+                    # và chỉ báo một dòng. Bắt cả SystemExit: sys.exit() trong handler
+                    # không thoát được game mà chỉ làm chết luồng của channel.
+                    # (KeyboardInterrupt chỉ tới luồng chính nên không lọt vào đây.)
                     name = getattr(handler, "__qualname__", repr(handler))
                     frame = traceback.extract_tb(exc.__traceback__)[-1]
                     print(
