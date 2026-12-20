@@ -13,6 +13,7 @@ import time
 import unittest
 from dataclasses import dataclass
 from pathlib import Path
+from unittest import mock
 
 from game.events import Channel, EventBus
 
@@ -80,6 +81,59 @@ class EventBusTest(unittest.TestCase):
             [sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True
         )
         self.assertEqual(result.stdout.strip(), "[]")
+
+    # --- Singleton: cả chương trình chỉ có một bus ---
+
+    def test_every_call_returns_the_same_bus(self) -> None:
+        self.bus.listen(Channel.CORE, self.ping_handler("a"))
+        # Lỡ module nào tự gọi EventBus() sau đó thì vẫn là bus chung, handler cũ còn nguyên
+        other = EventBus()
+        self.assertIs(other, self.bus)
+        other.send(Channel.CORE, Ping(1))
+        self.bus.stop()
+        self.assertEqual(self.got, [("a", 1)])
+
+    def test_threads_creating_the_bus_at_once_get_one_bus(self) -> None:
+        self.bus.stop()  # chưa có bus nào: các luồng dưới đây cùng tranh nhau tạo
+        # Cho việc tạo bus chậm lại, để các luồng chắc chắn chen nhau lúc bus đang được tạo
+        real_setup = EventBus._setup
+
+        def slow_setup(bus: EventBus) -> None:
+            time.sleep(0.05)
+            real_setup(bus)
+
+        patcher = mock.patch.object(EventBus, "_setup", slow_setup)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        barrier = threading.Barrier(20)
+        buses: list[EventBus] = []
+
+        def create() -> None:
+            barrier.wait()
+            buses.append(EventBus())
+
+        threads = [threading.Thread(target=create) for _ in range(20)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(WAIT)
+        self.addCleanup(buses[0].stop)
+        self.assertEqual(len(buses), 20)
+        self.assertEqual(len({id(b) for b in buses}), 1)
+
+    def test_new_bus_after_stop(self) -> None:
+        old = self.bus
+        old.stop()
+        new = EventBus()
+        self.addCleanup(new.stop)
+        self.assertIsNot(new, old)
+        self.assertIs(EventBus(), new)
+        old.stop()  # dừng lại bus cũ không đụng tới bus mới
+        self.assertIs(EventBus(), new)
+        new.listen(Channel.CORE, self.ping_handler("a"))
+        new.send(Channel.CORE, Ping(1))
+        new.stop()
+        self.assertEqual(self.got, [("a", 1)])
 
     # --- Channel tạo khi cần ---
 
@@ -356,6 +410,7 @@ class EventBusTest(unittest.TestCase):
 
     def test_with_block_delivers_waiting_events_then_stops(self) -> None:
         with EventBus() as bus:
+            self.assertIs(bus, self.bus)
             bus.listen(Channel.CORE, self.ping_handler("a"))
             for i in range(50):
                 bus.send(Channel.CORE, Ping(i))

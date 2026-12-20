@@ -3,6 +3,7 @@
 - `send` chỉ bỏ event vào hàng đợi của channel rồi trả về ngay (fire and forget).
 - Luồng của channel lấy event ra đúng thứ tự gửi và gọi các handler nghe đúng loại event đó.
 - Hàng đợi và luồng của một channel được tạo lúc channel có `send` hoặc `listen` lần đầu.
+- `EventBus` là singleton: cả chương trình chỉ có một bus đang chạy.
 """
 
 import dataclasses
@@ -56,9 +57,29 @@ def _event_type(handler: Handler) -> type:
 
 
 class EventBus:
-    """Bus chung của cả game. Dùng `with EventBus() as bus:` để thoát game là bus dừng."""
+    """Bus chung của cả game, là singleton: gọi `EventBus()` ở đâu cũng nhận cùng một bus.
 
-    def __init__(self) -> None:
+    `main.py` tạo bus bằng `with EventBus() as bus:` rồi truyền bus vào các module qua
+    constructor; thoát game là bus dừng. Chỉ `main.py` được dừng bus: module khác không
+    dùng `with EventBus()` và không gọi `stop()`, vì như vậy là dừng bus của cả game.
+    Sau `stop()`, lần gọi `EventBus()` tiếp theo tạo một bus mới (unit test cần điều này).
+    """
+
+    _instance: "EventBus | None" = None
+    _instance_lock = threading.Lock()
+
+    def __new__(cls) -> "EventBus":
+        # Khoá lại để nhiều luồng cùng gọi EventBus() lần đầu vẫn chỉ tạo một bus.
+        # Không có __init__: Python gọi __init__ sau mỗi lần EventBus(), sẽ xoá sạch bus đang chạy.
+        with cls._instance_lock:
+            if cls._instance is None:
+                bus = super().__new__(cls)
+                bus._setup()
+                cls._instance = bus
+            return cls._instance
+
+    def _setup(self) -> None:
+        """Khởi tạo bus mới; chỉ chạy một lần cho mỗi bus."""
         # Chưa tạo channel nào: channel chỉ được tạo lúc dùng lần đầu
         self._queues: dict[Channel, queue.Queue] = {}
         self._threads: dict[Channel, threading.Thread] = {}
@@ -143,7 +164,14 @@ class EventBus:
                     )
 
     def stop(self, timeout: float = STOP_TIMEOUT) -> None:
-        """Đưa nốt các event đang chờ rồi dừng các luồng, chờ tổng cộng tối đa `timeout` giây."""
+        """Đưa nốt các event đang chờ rồi dừng các luồng, chờ tổng cộng tối đa `timeout` giây.
+
+        Chỉ `main.py` gọi (qua `with`). Sau đó `EventBus()` tạo bus mới.
+        """
+        with EventBus._instance_lock:
+            # Dừng lại một bus cũ thì không được xoá bus mới đang là singleton
+            if EventBus._instance is self:
+                EventBus._instance = None
         with self._lock:
             self._stopped = True
             queues = list(self._queues.values())
