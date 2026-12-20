@@ -1,0 +1,26 @@
+# Nguồn hình ảnh
+
+Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhóm sẽ vẽ hình riêng và thay vào sau (giữ nguyên tên file).
+
+- Bộ hình: **New Platformer Pack (1.1)** của Kenney (www.kenney.nl)
+- Link: https://kenney.nl/assets/new-platformer-pack
+- Giấy phép: Creative Commons Zero (CC0 1.0), http://creativecommons.org/publicdomain/zero/1.0/
+  Được dùng cho mục đích cá nhân, học tập và thương mại, không bắt buộc ghi nguồn.
+
+## Bảng ghép tên file
+
+| File của nhóm | File trong bộ Kenney |
+|---|---|
+| `player_run_1.png` | `Sprites/Characters/Default/character_beige_walk_a.png` |
+| `player_run_2.png` | `Sprites/Characters/Default/character_beige_walk_b.png` |
+| `player_jump.png` | `Sprites/Characters/Default/character_beige_jump.png` |
+| `player_duck_1.png` | `Sprites/Characters/Default/character_beige_duck.png` |
+| `ground.png` | `Sprites/Tiles/Default/terrain_stone_block_top.png` |
+| `obstacle_spikes.png` | `Sprites/Tiles/Default/spikes.png` |
+| `obstacle_rock.png` | `Sprites/Tiles/Default/rock.png` |
+| `obstacle_bush.png` | `Sprites/Tiles/Default/bush.png` |
+| `obstacle_cactus.png` | `Sprites/Tiles/Default/cactus.png` |
+| `obstacle_bee_1.png` | `Sprites/Enemies/Default/bee_a.png` |
+| `obstacle_bee_2.png` | `Sprites/Enemies/Default/bee_b.png` |
+
+Đã chỉnh so với bản gốc: 4 hình nhân vật được cắt bỏ viền trống theo một khung chung (để chân luôn ở cùng một chỗ) rồi thu nhỏ còn 75% (63×76); hình mặt đất thu nhỏ còn 48×48. Hình chướng ngại vật được cắt bỏ viền trống (2 hình ong cắt theo một khung chung để con ong không nhảy lên xuống khi vỗ cánh) rồi thu nhỏ còn 75%.

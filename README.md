@@ -5,7 +5,7 @@
 
 ## Yêu cầu
 
-- Python 3.14
+- Python 3 (3.14+)
 - Thư viện: `pygame-ce` (ghi trong `requirements.txt`, trong code vẫn `import pygame`)
 
 ## Cài đặt
@@ -15,7 +15,7 @@ Tạo môi trường ảo `.venv` trong thư mục repo rồi cài thư viện.
 **macOS / Linux**
 
 ```bash
-python3.14 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -23,7 +23,7 @@ pip install -r requirements.txt
 **Windows**
 
 ```bat
-py -3.14 -m venv .venv
+py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -36,11 +36,40 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ## Chạy
 
+Mỗi lần mở terminal mới phải kích hoạt lại môi trường ảo rồi mới chạy game.
+
+**macOS / Linux**
+
 ```bash
+source .venv/bin/activate
 python main.py
 ```
 
-Bấm `Esc` hoặc đóng cửa sổ để thoát.
+**Windows**
+
+```bat
+.venv\Scripts\activate
+python main.py
+```
+
+**Điều khiển**
+
+| Phím | Tác dụng |
+|---|---|
+| `Space` / `↑` | Nhảy (giữ lâu nhảy cao hơn) |
+| `Space` sau khi đụng chướng ngại vật | Chơi lại từ đầu (tạm thời, tới Core 5 sẽ hiện câu hỏi) |
+| `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
+| `Esc` hoặc nút đóng cửa sổ | Thoát |
+
+## Unit test
+
+Chỉ module event (`game/events/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
+
+```bash
+python -m unittest -v
+```
+
+GitHub cũng tự chạy các test này cho mỗi PR và mỗi lần có code mới vào `main` (`.github/workflows/test.yml`). Kết quả hiện ở dấu ✓/✗ cạnh commit và trong tab Actions.
 
 ## Cấu trúc thư mục
 
@@ -50,10 +79,17 @@ nhom8_python/
 ├── game/
 │   ├── core/        Module 1 · Game Core (#2)
 │   ├── quiz/        Module 2 · Quiz (#3)
-│   └── manager/     Module 3 · Game Manager (#4)
+│   ├── manager/     Module 3 · Game Manager (#4)
+│   └── events/      gửi và nhận event giữa các module (#24)
+├── tests/           unit test (hiện chỉ module event)
+├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
     ├── images/
     ├── sounds/
     └── fonts/
 ```
+
+## Nguồn hình ảnh
+
+Hình lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).

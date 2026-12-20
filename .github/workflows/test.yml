@@ -1,0 +1,19 @@
+# GitHub tự chạy unit test mỗi khi có PR, có commit mới trong PR, hoặc có code mới vào main.
+name: Unit test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      # Unit test hiện chỉ có ở module event (Python thuần) nên chưa cần cài pygame.
+      # Khi có test cần pygame thì thêm: pip install -r requirements.txt
+      - run: python -m unittest -v
