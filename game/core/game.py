@@ -6,11 +6,6 @@ from game.core import settings
 from game.core.ground import Ground
 from game.core.player import Player
 
-# Thứ tự lớp vẽ: số lớn vẽ sau, nằm trên
-LAYER_GROUND = 0
-LAYER_OBSTACLES = 1  # để dành cho chướng ngại vật (Core 2)
-LAYER_PLAYER = 2
-
 
 class Game:
     """Cửa sổ game và vòng lặp chính."""
@@ -23,9 +18,9 @@ class Game:
 
         self.ground = Ground(settings.GROUND_Y, settings.SCROLL_SPEED)
         self.all_sprites = pygame.sprite.LayeredUpdates()
-        self.all_sprites.add(self.ground, layer=LAYER_GROUND)
+        self.all_sprites.add(self.ground, layer=settings.LAYER_GROUND)
         self.player = Player(settings.GROUND_Y)
-        self.all_sprites.add(self.player, layer=LAYER_PLAYER)
+        self.all_sprites.add(self.player, layer=settings.LAYER_PLAYER)
 
         self.running = True
 
