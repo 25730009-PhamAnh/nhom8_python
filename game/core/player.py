@@ -63,6 +63,20 @@ class Player(pygame.sprite.Sprite):
         self.image = self.frames["run"][0]
         self.rect = self.image.get_rect(midbottom=self.pos)
 
+    def visible_heights(self) -> tuple[int, int]:
+        """(đứng, cúi): nhân vật cao bao nhiêu px tính từ mặt đất, chỉ đếm phần có hình.
+
+        `đứng` lấy khung chạy thấp nhất, `cúi` lấy khung cúi cao nhất, để chướng ngại vật
+        bay ngang đầu đặt giữa hai số này thì đứng chắc chắn đụng, cúi chắc chắn lọt.
+        Tính từ hình thật nên nhóm đổi hình thì không phải sửa code.
+        """
+
+        def height(frame: pygame.Surface) -> int:
+            rects = pygame.mask.from_surface(frame).get_bounding_rects()
+            return frame.get_height() - min(rect.top for rect in rects) if rects else 0
+
+        return min(map(height, self.frames["run"])), max(map(height, self.frames["duck"]))
+
     def jump(self) -> None:
         """Bật nhảy; chỉ có tác dụng khi đang đứng trên đất và không cúi."""
         if not self.on_ground:

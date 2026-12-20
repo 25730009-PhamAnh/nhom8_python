@@ -4,6 +4,8 @@ import pygame
 
 from game.core import settings
 from game.core.ground import Ground
+from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
+from game.core.obstacle_data import load_obstacle_data
 from game.core.player import Player
 
 
@@ -24,6 +26,20 @@ class Game:
         self.all_sprites.add(self.ground, layer=settings.LAYER_GROUND)
         self.all_sprites.add(self.player, layer=settings.LAYER_PLAYER)
 
+        # Chướng ngại vật nằm trong cả all_sprites (để cập nhật và vẽ) lẫn obstacles (Core 3 tính va chạm)
+        catalog, patterns = load_obstacle_data()
+        self.obstacles = pygame.sprite.Group()
+        self.obstacle_pool = ObstaclePool(self.player)
+        self.spawner = ObstacleSpawner(
+            catalog,
+            patterns,
+            load_obstacle_images(catalog),
+            self.obstacle_pool,
+            (self.all_sprites, self.obstacles),
+            settings.GROUND_Y,
+            self.player,
+        )
+
         self.running = True
 
     def handle_events(self) -> None:
@@ -40,8 +56,10 @@ class Game:
                 self.player.jump()
 
     def update(self, dt: float) -> None:
-        """Cập nhật mọi sprite, `dt` tính bằng giây."""
+        """Cập nhật mọi sprite rồi sinh chướng ngại vật mới, `dt` tính bằng giây."""
         self.all_sprites.update(dt)
+        # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
+        self.spawner.update(dt)
 
     def draw(self) -> None:
         """Vẽ nền và mọi sprite theo thứ tự lớp rồi đưa lên màn hình."""

@@ -1,10 +1,12 @@
-"""Chướng ngại vật: một class chung cho mọi loại, object pool để dùng lại object, và nạp hình."""
+"""Chướng ngại vật: một class chung cho mọi loại, object pool, nạp hình và sinh theo pattern."""
+
+import random
 
 import pygame
 
 from game.core import settings
 from game.core.assets import load_image
-from game.core.obstacle_data import ObstacleDef
+from game.core.obstacle_data import ObstacleDef, Pattern, PatternItem
 from game.core.player import Player
 
 
@@ -77,6 +79,73 @@ class Obstacle(pygame.sprite.Sprite):
         index = int(self._anim_ms // settings.OBSTACLE_ANIM_MS) % len(self.frames)
         self.image = self.frames[index]
         self.rect = self.image.get_rect(bottomleft=(round(self.x), round(self.bottom)))
+
+
+class ObstacleSpawner:
+    """Sinh chướng ngại vật theo pattern, ngay ngoài mép phải màn hình.
+
+    Con trỏ `_cursor` đếm quãng đường (px ở tốc độ gốc PLAYER_SPEED) tính từ đầu pattern
+    hiện tại. Nó luôn tăng theo tốc độ gốc, còn chướng ngại vật trôi theo `player.speed`,
+    nên khi nhân vật chạy nhanh hơn thì khoảng cách trên màn hình tự giãn ra và thời gian
+    để né vẫn y như lúc thiết kế pattern.
+    """
+
+    def __init__(
+        self,
+        catalog: dict[str, ObstacleDef],
+        patterns: list[Pattern],
+        images: dict[str, list[pygame.Surface]],
+        pool: ObstaclePool,
+        groups: tuple[pygame.sprite.AbstractGroup, ...],
+        ground_y: int,
+        player: Player,
+    ) -> None:
+        self._catalog = catalog
+        self._patterns = patterns
+        self._images = images
+        self._pool = pool
+        self._groups = groups
+        self._ground_y = ground_y
+        self._player = player
+        standing, ducking = player.visible_heights()
+        # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt
+        self._head_clearance = (standing + ducking) // 2
+        self._pattern = self._next_pattern()
+        self._index = 0  # chướng ngại vật kế tiếp cần sinh trong pattern hiện tại
+        self._cursor = 0.0
+
+    def update(self, dt: float) -> None:
+        """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái)."""
+        self._cursor += settings.PLAYER_SPEED * dt
+        while self._pattern.items[self._index].x <= self._cursor:
+            item = self._pattern.items[self._index]
+            # Đoạn chướng ngại vật lẽ ra đã trôi trong khung này, tính theo tốc độ thật của nhân vật
+            overshoot = (self._cursor - item.x) * self._player.speed / settings.PLAYER_SPEED
+            obstacle = self._pool.acquire()
+            obstacle.reset(self._images[item.id], settings.WIDTH - overshoot, self._bottom_for(item))
+            obstacle.add(*self._groups)
+            self._index += 1
+            if self._index == len(self._pattern.items):
+                # Hết pattern: nghỉ PATTERN_GAP rồi bắt đầu pattern sau
+                self._cursor -= self._pattern.items[-1].x + settings.PATTERN_GAP
+                self._pattern = self._next_pattern()
+                self._index = 0
+
+    def _next_pattern(self) -> Pattern:
+        """Chọn pattern tiếp theo.
+
+        Tạm, tới khi có Game Manager: chọn pattern là việc của Game Manager (ví dụ chọn theo
+        cấp độ). Lúc đó chỉ cần thay chỗ này bằng lời hỏi Game Manager.
+        """
+        return random.choice(self._patterns)
+
+    def _bottom_for(self, item: PatternItem) -> float:
+        """Toạ độ y của đáy chướng ngại vật: loại quyết định đặt trên mặt đất hay trên trời."""
+        if self._catalog[item.id].type == "ground":
+            return self._ground_y
+        if item.height == "low":
+            return self._ground_y - settings.AIR_LOW_CLEARANCE
+        return self._ground_y - self._head_clearance
 
 
 def _placeholder(index: int) -> pygame.Surface:
