@@ -1,0 +1,242 @@
+[
+  {
+    "level": "A1",
+    "topic": "grammar",
+    "question": "She ___ a student.",
+    "choices": [
+      "is",
+      "are",
+      "am",
+      "be"
+    ],
+    "answer": 0
+  },
+  {
+    "level": "A1",
+    "topic": "vocabulary",
+    "question": "What is the opposite of 'big'?",
+    "choices": [
+      "small",
+      "tall",
+      "long",
+      "fast"
+    ],
+    "answer": 0
+  },
+  {
+    "level": "A1",
+    "topic": "daily life",
+    "question": "What do you say when you meet someone in the morning?",
+    "choices": [
+      "Good night",
+      "Good morning",
+      "Goodbye",
+      "Thank you"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A1",
+    "topic": "grammar",
+    "question": "I ___ breakfast every day.",
+    "choices": [
+      "eat",
+      "eats",
+      "eating",
+      "ate"
+    ],
+    "answer": 0
+  },
+  {
+    "level": "A2",
+    "topic": "grammar",
+    "question": "Yesterday I ___ to the market.",
+    "choices": [
+      "go",
+      "goes",
+      "went",
+      "going"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A2",
+    "topic": "grammar",
+    "question": "She is ___ than her sister.",
+    "choices": [
+      "tall",
+      "taller",
+      "tallest",
+      "more tall"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A2",
+    "topic": "vocabulary",
+    "question": "What does 'expensive' mean?",
+    "choices": [
+      "costing a lot of money",
+      "very cheap",
+      "easy to find",
+      "hard to carry"
+    ],
+    "answer": 0
+  },
+  {
+    "level": "A2",
+    "topic": "grammar",
+    "question": "We ___ watching TV when the phone rang.",
+    "choices": [
+      "are",
+      "was",
+      "were",
+      "be"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B1",
+    "topic": "grammar",
+    "question": "If it rains tomorrow, we ___ at home.",
+    "choices": [
+      "stay",
+      "stayed",
+      "will stay",
+      "would stay"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B1",
+    "topic": "grammar",
+    "question": "She has lived here ___ 2015.",
+    "choices": [
+      "for",
+      "since",
+      "from",
+      "during"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B1",
+    "topic": "grammar",
+    "question": "The report ___ by the manager yesterday.",
+    "choices": [
+      "wrote",
+      "was written",
+      "has written",
+      "is writing"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B1",
+    "topic": "vocabulary",
+    "question": "Which word is closest in meaning to 'reduce'?",
+    "choices": [
+      "increase",
+      "decrease",
+      "repeat",
+      "explain"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "grammar",
+    "question": "I wish I ___ more time to study last year.",
+    "choices": [
+      "have",
+      "had",
+      "had had",
+      "would have"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B2",
+    "topic": "grammar",
+    "question": "He suggested ___ a taxi to avoid the traffic.",
+    "choices": [
+      "to take",
+      "taking",
+      "take",
+      "took"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "grammar",
+    "question": "By the time we arrived, the film ___.",
+    "choices": [
+      "already started",
+      "has already started",
+      "had already started",
+      "was already starting"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B2",
+    "topic": "vocabulary",
+    "question": "Which word means 'unwilling to change your opinion'?",
+    "choices": [
+      "flexible",
+      "stubborn",
+      "generous",
+      "curious"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "C1",
+    "topic": "grammar",
+    "question": "Not only ___ late, but he also forgot the documents.",
+    "choices": [
+      "he arrived",
+      "did he arrive",
+      "he did arrive",
+      "arrived he"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "C1",
+    "topic": "vocabulary",
+    "question": "The committee's decision was ___ by a lack of evidence.",
+    "choices": [
+      "undermined",
+      "underlined",
+      "undertaken",
+      "underestimated"
+    ],
+    "answer": 0
+  },
+  {
+    "level": "C1",
+    "topic": "grammar",
+    "question": "Which sentence is correct?",
+    "choices": [
+      "Hardly had she left when the phone rang.",
+      "Hardly she had left when the phone rang.",
+      "Hardly had she left than the phone rang.",
+      "Hardly she left when did the phone ring."
+    ],
+    "answer": 0
+  },
+  {
+    "level": "C1",
+    "topic": "vocabulary",
+    "question": "'Ubiquitous' most nearly means:",
+    "choices": [
+      "rare",
+      "found everywhere",
+      "dangerous",
+      "ancient"
+    ],
+    "answer": 1
+  }
+]
