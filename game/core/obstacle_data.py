@@ -123,8 +123,11 @@ def load_catalog(path: Path) -> dict[str, ObstacleDef] | None:
 
 
 def _parse_item(entry: object, catalog: dict[str, ObstacleDef]) -> PatternItem:
-    """Đổi một phần tử `[id, x]` hoặc `[id, x, độ cao]` thành PatternItem; sai thì ném ValueError."""
-    if not isinstance(entry, list) or len(entry) < 2:
+    """Đổi một phần tử `[id, x]` hoặc `[id, x, độ cao]` thành PatternItem; sai thì ném ValueError.
+
+    Nhận cả list (đọc từ file JSON) lẫn tuple (nhận qua event).
+    """
+    if not isinstance(entry, (list, tuple)) or len(entry) < 2:
         raise ValueError(f"{entry!r} is not [id, x] or [id, x, height]")
     obstacle_id, x = entry[0], entry[1]
     if not isinstance(obstacle_id, str) or obstacle_id not in catalog:
@@ -148,6 +151,18 @@ def _parse_item(entry: object, catalog: dict[str, ObstacleDef]) -> PatternItem:
     return PatternItem(obstacle_id, x, entry[2])
 
 
+def parse_pattern(name: str, entries: object, catalog: dict[str, ObstacleDef]) -> Pattern:
+    """Kiểm tra một pattern rồi trả Pattern với các chướng ngại vật sắp theo `x` tăng dần.
+
+    `entries` là danh sách `[id, x]` hoặc `[id, x, độ cao]`, viết bằng list (file JSON) hay tuple (event)
+    đều được. Dùng chung cho lúc đọc patterns.json và lúc nhận pattern qua event. Sai thì ném ValueError.
+    """
+    if not isinstance(entries, (list, tuple)) or not entries:
+        raise ValueError("obstacles must be a non-empty list or tuple")
+    items = sorted((_parse_item(entry, catalog) for entry in entries), key=lambda item: item.x)
+    return Pattern(name, tuple(items))
+
+
 def load_patterns(path: Path, catalog: dict[str, ObstacleDef]) -> list[Pattern] | None:
     """Đọc các pattern, bỏ qua cả pattern nếu có một chỗ sai.
 
@@ -165,14 +180,9 @@ def load_patterns(path: Path, catalog: dict[str, ObstacleDef]) -> list[Pattern] 
         try:
             if not isinstance(row, dict):
                 raise ValueError("not an object {...}")
-            entries = row.get("obstacles")
-            if not isinstance(entries, list) or not entries:
-                raise ValueError("obstacles must be a non-empty list")
-            items = sorted((_parse_item(entry, catalog) for entry in entries), key=lambda item: item.x)
+            patterns.append(parse_pattern(name, row.get("obstacles"), catalog))
         except ValueError as err:
             _warn(f"{path.name}: pattern '{name}' skipped: {err}")
-            continue
-        patterns.append(Pattern(name, tuple(items)))
     return patterns
 
 
