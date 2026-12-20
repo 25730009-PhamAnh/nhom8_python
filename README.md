@@ -60,6 +60,16 @@ python main.py
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
 | `Esc` hoặc nút đóng cửa sổ | Thoát |
 
+## Unit test
+
+Chỉ module event (`game/events/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
+
+```bash
+python -m unittest -v
+```
+
+GitHub cũng tự chạy các test này cho mỗi PR và mỗi lần có code mới vào `main` (`.github/workflows/test.yml`). Kết quả hiện ở dấu ✓/✗ cạnh commit và trong tab Actions.
+
 ## Chướng ngại vật
 
 Chướng ngại vật và cách xếp chúng nằm trong `data/obstacles/`, sửa ở đó không cần đụng code.
@@ -92,7 +102,8 @@ nhom8_python/
 ├── game/
 │   ├── core/        Module 1 · Game Core (#2)
 │   ├── quiz/        Module 2 · Quiz (#3)
-│   └── manager/     Module 3 · Game Manager (#4)
+│   ├── manager/     Module 3 · Game Manager (#4)
+│   └── events/      gửi và nhận event giữa các module (#24)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
     ├── images/
