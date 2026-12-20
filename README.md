@@ -70,30 +70,6 @@ python -m unittest -v
 
 GitHub cũng tự chạy các test này cho mỗi PR và mỗi lần có code mới vào `main` (`.github/workflows/test.yml`). Kết quả hiện ở dấu ✓/✗ cạnh commit và trong tab Actions.
 
-## Chướng ngại vật
-
-Chướng ngại vật và cách xếp chúng nằm trong `data/obstacles/`, sửa ở đó không cần đụng code.
-
-**Thêm chướng ngại vật mới:** chép hình vào `assets/images/`, rồi thêm một dòng vào `data/obstacles/obstacles.json`:
-
-```json
-{"id": "cactus", "type": "ground", "frames": ["obstacle_cactus.png"]}
-```
-
-- `type`: `ground` (dưới đất) hoặc `air` (trên trời), chỉ để game biết vẽ ở đâu.
-- `frames`: tên các file hình. Nhiều file thì thành hình động.
-
-**Viết pattern** trong `data/obstacles/patterns.json`. Mỗi pattern là một đoạn chướng ngại vật xếp sẵn:
-
-```json
-{"name": "da roi ong", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
-```
-
-- Dưới đất: `[id, x]`. Trên trời: `[id, x, độ cao]`, độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
-- `x` tính bằng px, đo từ chướng ngại vật đầu tiên của pattern. Tạm thời game bốc pattern ngẫu nhiên.
-
-Viết sai thì game bỏ qua chỗ sai và in `Warning: ...` ra terminal, không bị văng.
-
 ## Cấu trúc thư mục
 
 ```
@@ -104,6 +80,8 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
 │   └── events/      gửi và nhận event giữa các module (#24)
+├── tests/           unit test (hiện chỉ module event)
+├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
     ├── images/
