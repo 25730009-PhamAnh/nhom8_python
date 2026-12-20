@@ -60,6 +60,14 @@ python main.py
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
 | `Esc` hoặc nút đóng cửa sổ | Thoát |
 
+## Unit test
+
+Chỉ module event (`game/events/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
+
+```bash
+python -m unittest -v
+```
+
 ## Chướng ngại vật
 
 Chướng ngại vật và cách xếp chúng nằm trong `data/obstacles/`, sửa ở đó không cần đụng code.
