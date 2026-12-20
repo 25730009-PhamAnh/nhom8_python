@@ -1,0 +1,7 @@
+[
+  {"id": "spikes", "type": "ground", "frames": ["obstacle_spikes.png"]},
+  {"id": "rock",   "type": "ground", "frames": ["obstacle_rock.png"]},
+  {"id": "bush",   "type": "ground", "frames": ["obstacle_bush.png"]},
+  {"id": "cactus", "type": "ground", "frames": ["obstacle_cactus.png"]},
+  {"id": "bee",    "type": "air",    "frames": ["obstacle_bee_1.png", "obstacle_bee_2.png"]}
+]
