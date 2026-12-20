@@ -5,7 +5,7 @@
 
 ## Yêu cầu
 
-- Python 3.14
+- Python 3 (3.14+)
 - Thư viện: `pygame-ce` (ghi trong `requirements.txt`, trong code vẫn `import pygame`)
 
 ## Cài đặt
@@ -15,7 +15,7 @@ Tạo môi trường ảo `.venv` trong thư mục repo rồi cài thư viện.
 **macOS / Linux**
 
 ```bash
-python3.14 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
@@ -23,7 +23,7 @@ pip install -r requirements.txt
 **Windows**
 
 ```bat
-py -3.14 -m venv .venv
+py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -36,11 +36,29 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ## Chạy
 
+Mỗi lần mở terminal mới phải kích hoạt lại môi trường ảo rồi mới chạy game.
+
+**macOS / Linux**
+
 ```bash
+source .venv/bin/activate
 python main.py
 ```
 
-Bấm `Esc` hoặc đóng cửa sổ để thoát.
+**Windows**
+
+```bat
+.venv\Scripts\activate
+python main.py
+```
+
+**Điều khiển**
+
+| Phím | Tác dụng |
+|---|---|
+| `Space` / `↑` | Nhảy (giữ lâu nhảy cao hơn) |
+| `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
+| `Esc` hoặc nút đóng cửa sổ | Thoát |
 
 ## Cấu trúc thư mục
 
@@ -57,3 +75,7 @@ nhom8_python/
     ├── sounds/
     └── fonts/
 ```
+
+## Nguồn hình ảnh
+
+Hình lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).
