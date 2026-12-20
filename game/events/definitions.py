@@ -59,3 +59,11 @@ class PatternsAdded:
     """
 
     patterns: tuple[tuple[str, tuple[tuple, ...]], ...]
+
+
+# Va chạm (#8)
+
+
+@dataclass(frozen=True)
+class PlayerHitObstacle:
+    """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần."""

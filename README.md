@@ -57,6 +57,7 @@ python main.py
 | Phím | Tác dụng |
 |---|---|
 | `Space` / `↑` | Nhảy (giữ lâu nhảy cao hơn) |
+| `Space` sau khi đụng chướng ngại vật | Chơi lại từ đầu (tạm thời, tới Core 5 sẽ hiện câu hỏi) |
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
 | `Esc` hoặc nút đóng cửa sổ | Thoát |
 

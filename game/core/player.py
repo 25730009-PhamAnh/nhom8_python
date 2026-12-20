@@ -49,18 +49,29 @@ class Player(pygame.sprite.Sprite):
             "jump": [load_image("player_jump.png", fallback["jump"][0])],
             "duck": load_frames("player_duck", fallback["duck"]),
         }
+        # Mask (phần có hình) của từng khung, cùng khoá và thứ tự với frames. Tính một lần ở đây để
+        # va chạm so theo pixel (collide_mask) dùng luôn self.mask, không tạo mask mới mỗi khung
+        self.masks = {name: [pygame.mask.from_surface(frame) for frame in frames] for name, frames in self.frames.items()}
 
         self.ground_y = ground_y
+        self.reset()
+
+    def reset(self) -> None:
+        """Về trạng thái lúc mới vào game: đứng trên mặt đất ở PLAYER_X, không nhảy, không cúi, tốc độ gốc.
+
+        Dùng khi chơi lại từ đầu (Game.restart) để giữ nguyên object thay vì tạo Player mới.
+        """
         # Tốc độ chạy (px/giây). Nhân vật không tự đi ngang: mặt đất và chướng ngại vật
         # đọc số này để trôi sang trái, nên chạy nhanh hơn thì mọi thứ trôi nhanh hơn.
         self.speed = settings.PLAYER_SPEED
-        self.pos = pygame.math.Vector2(settings.PLAYER_X, ground_y)  # toạ độ midbottom
+        self.pos = pygame.math.Vector2(settings.PLAYER_X, self.ground_y)  # toạ độ midbottom
         self.velocity = pygame.math.Vector2(0, 0)
         self.on_ground = True
         self.ducking = False
         self._anim_ms = 0.0
 
         self.image = self.frames["run"][0]
+        self.mask = self.masks["run"][0]
         self.rect = self.image.get_rect(midbottom=self.pos)
 
     def visible_heights(self) -> tuple[int, int]:
@@ -113,11 +124,13 @@ class Player(pygame.sprite.Sprite):
                 self.ducking = holding_down
 
         if not self.on_ground:
-            frames = self.frames["jump"]
+            name = "jump"
         elif self.ducking:
-            frames = self.frames["duck"]
+            name = "duck"
         else:
-            frames = self.frames["run"]
+            name = "run"
         self._anim_ms += dt * 1000
-        self.image = frames[int(self._anim_ms // settings.ANIM_FRAME_MS) % len(frames)]
+        index = int(self._anim_ms // settings.ANIM_FRAME_MS) % len(self.frames[name])
+        self.image = self.frames[name][index]
+        self.mask = self.masks[name][index]
         self.rect = self.image.get_rect(midbottom=(round(self.pos.x), round(self.pos.y)))
