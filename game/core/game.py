@@ -14,7 +14,7 @@ class Game:
     """Cửa sổ game và vòng lặp chính."""
 
     def __init__(self, bus: EventBus) -> None:
-        # Bus chung của cả game; các issue sau dùng để gửi và nghe event.
+        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern; các issue sau dùng thêm.
         # Handler chạy trên luồng của channel chứ không phải vòng lặp game,
         # nên chỉ ghi lại giá trị, không gọi pygame.
         self.bus = bus
@@ -46,6 +46,7 @@ class Game:
             (self.all_sprites, self.obstacles),
             settings.GROUND_Y,
             self.player,
+            self.bus,
         )
 
         self.running = True
