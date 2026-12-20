@@ -26,7 +26,9 @@ class Game:
         self.all_sprites.add(self.ground, layer=settings.LAYER_GROUND)
         self.all_sprites.add(self.player, layer=settings.LAYER_PLAYER)
 
-        # Chướng ngại vật nằm trong cả all_sprites (để cập nhật và vẽ) lẫn obstacles (Core 3 tính va chạm)
+        # Chướng ngại vật nằm trong cả all_sprites (để cập nhật và vẽ) lẫn obstacles (Core 3 tính va chạm).
+        # Core 3 phải so theo pixel: spritecollide(player, obstacles, False, pygame.sprite.collide_mask),
+        # nếu không thì không cúi lọt được chướng ngại vật bay ngang đầu.
         catalog, patterns = load_obstacle_data()
         self.obstacles = pygame.sprite.Group()
         self.obstacle_pool = ObstaclePool(self.player)

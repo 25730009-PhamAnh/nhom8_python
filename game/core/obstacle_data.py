@@ -74,7 +74,8 @@ def _warn(message: str) -> None:
 def _read_list(path: Path) -> list | None:
     """Đọc một file JSON có gốc là list; không đọc được thì in cảnh báo rồi trả None."""
     try:
-        with open(path, encoding="utf-8") as file:
+        # utf-8-sig đọc được cả file có BOM (một số trình soạn thảo trên Windows lưu kèm BOM)
+        with open(path, encoding="utf-8-sig") as file:
             data = json.load(file)
     except (OSError, ValueError) as err:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
         _warn(f"{path.name}: cannot read ({err}), using built-in data")
@@ -128,9 +129,15 @@ def _parse_item(entry: object, catalog: dict[str, ObstacleDef]) -> PatternItem:
     obstacle_id, x = entry[0], entry[1]
     if not isinstance(obstacle_id, str) or obstacle_id not in catalog:
         raise ValueError(f"unknown obstacle id {obstacle_id!r}")
-    # bool là lớp con của int trong Python nên phải loại riêng true/false;
-    # NaN và Infinity (json của Python đọc được) làm pattern kẹt mãi nên cũng loại
-    if not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) or x < 0:
+    # bool là lớp con của int trong Python nên phải loại riêng true/false.
+    # NaN và Infinity (json của Python đọc được) làm pattern kẹt mãi nên cũng loại; chỉ kiểm tra
+    # với float, vì số nguyên rất dài thì math.isfinite() ném OverflowError
+    if (
+        not isinstance(x, (int, float))
+        or isinstance(x, bool)
+        or (isinstance(x, float) and not math.isfinite(x))
+        or x < 0
+    ):
         raise ValueError(f"x of '{obstacle_id}' must be a number >= 0, got {x!r}")
     if catalog[obstacle_id].type == "ground":
         if len(entry) != 2:

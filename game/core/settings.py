@@ -31,7 +31,7 @@ FAST_FALL_SPEED = 1400.0  # bấm ↓ trên không thì rơi ít nhất với v�
 ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 
 # Chướng ngại vật
-PATTERN_GAP = 420.0  # px ở tốc độ gốc, nghỉ từ chướng ngại vật cuối của pattern tới chướng ngại vật đầu của pattern sau
+PATTERN_GAP = 420.0  # px ở tốc độ gốc (nên > 0), nghỉ từ chướng ngại vật cuối của pattern tới chướng ngại vật đầu của pattern sau
 AIR_LOW_CLEARANCE = 16  # px từ mặt đất tới đáy chướng ngại vật bay "low"
 OBSTACLE_ANIM_MS = 150  # thời gian hiện mỗi khung hình động của chướng ngại vật (ms)
 OBSTACLE_PLACEHOLDER_SIZE = (40, 40)  # cỡ khối xám khi thiếu hình chướng ngại vật

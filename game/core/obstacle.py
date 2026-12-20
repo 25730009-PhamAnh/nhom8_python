@@ -108,7 +108,9 @@ class ObstacleSpawner:
         self._ground_y = ground_y
         self._player = player
         standing, ducking = player.visible_heights()
-        # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt
+        # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt.
+        # Khe chỉ vài px và mọi khung nhân vật có phần trong suốt phía trên, nên va chạm (Core 3)
+        # phải so theo pixel bằng collide_mask; so theo rect thì cúi vẫn bị tính là đụng.
         self._head_clearance = (standing + ducking) // 2
         self._pattern = self._next_pattern()
         self._index = 0  # chướng ngại vật kế tiếp cần sinh trong pattern hiện tại
@@ -126,8 +128,9 @@ class ObstacleSpawner:
             obstacle.add(*self._groups)
             self._index += 1
             if self._index == len(self._pattern.items):
-                # Hết pattern: nghỉ PATTERN_GAP rồi bắt đầu pattern sau
-                self._cursor -= self._pattern.items[-1].x + settings.PATTERN_GAP
+                # Hết pattern: nghỉ PATTERN_GAP rồi bắt đầu pattern sau. Lùi con trỏ ít nhất 1 px
+                # để vòng while luôn dừng, kể cả khi ai đó đặt PATTERN_GAP = 0
+                self._cursor -= max(self._pattern.items[-1].x + settings.PATTERN_GAP, 1.0)
                 self._pattern = self._next_pattern()
                 self._index = 0
 
