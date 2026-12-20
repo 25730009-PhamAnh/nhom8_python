@@ -32,6 +32,7 @@ ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 
 # Chướng ngại vật
 PATTERN_GAP = 420.0  # px ở tốc độ gốc (nên > 0), nghỉ từ chướng ngại vật cuối của pattern tới chướng ngại vật đầu của pattern sau
+PATTERN_REQUEST_RETRY = 1.0  # giây; hàng đợi pattern vẫn trống thì sau chừng này giây xin Game Manager lại
 AIR_LOW_CLEARANCE = 16  # px từ mặt đất tới đáy chướng ngại vật bay "low"
 OBSTACLE_ANIM_MS = 150  # thời gian hiện mỗi khung hình động của chướng ngại vật (ms)
 OBSTACLE_PLACEHOLDER_SIZE = (40, 40)  # cỡ khối xám khi thiếu hình chướng ngại vật

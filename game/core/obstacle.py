@@ -1,13 +1,22 @@
-"""Chướng ngại vật: một class chung cho mọi loại, object pool, nạp hình và sinh theo pattern."""
+"""Chướng ngại vật: một class chung cho mọi loại, object pool, nạp hình và sinh theo hàng đợi pattern."""
 
 import random
+import sys
+from collections import deque
 
 import pygame
 
 from game.core import settings
 from game.core.assets import load_image
-from game.core.obstacle_data import ObstacleDef, Pattern, PatternItem
+from game.core.obstacle_data import ObstacleDef, Pattern, PatternItem, parse_pattern
 from game.core.player import Player
+from game.events import Channel, EventBus
+from game.events.definitions import PatternRequested, PatternsChosen
+
+
+def _warn(message: str) -> None:
+    """In một dòng cảnh báo ra stderr (giống obstacle_data.py)."""
+    print(f"Warning: {message}", file=sys.stderr)
 
 
 class ObstaclePool:
@@ -82,7 +91,12 @@ class Obstacle(pygame.sprite.Sprite):
 
 
 class ObstacleSpawner:
-    """Sinh chướng ngại vật theo pattern, ngay ngoài mép phải màn hình.
+    """Sinh chướng ngại vật theo hàng đợi pattern, ngay ngoài mép phải màn hình.
+
+    Core chỉ làm theo lệnh: Game Manager gửi pattern qua event `PatternsChosen` trên
+    `Channel.MANAGER`, spawner xếp vào cuối hàng đợi rồi sinh lần lượt. Hàng đợi trống thì
+    không sinh gì (nhân vật vẫn chạy) và spawner gửi `PatternRequested` lên `Channel.CORE`;
+    vẫn trống thì cứ PATTERN_REQUEST_RETRY giây xin lại. Manager trả lời hay không là quyền của Manager.
 
     Con trỏ `_cursor` đếm quãng đường (px ở tốc độ gốc PLAYER_SPEED) tính từ đầu pattern
     hiện tại. Nó luôn tăng theo tốc độ gốc, còn chướng ngại vật trôi theo `player.speed`,
@@ -99,7 +113,9 @@ class ObstacleSpawner:
         groups: tuple[pygame.sprite.AbstractGroup, ...],
         ground_y: int,
         player: Player,
+        bus: EventBus,
     ) -> None:
+        """`patterns` chỉ phần tạm `_send_stand_in_pattern` dùng tới; có Game Manager thì bỏ."""
         self._catalog = catalog
         self._patterns = patterns
         self._images = images
@@ -107,20 +123,38 @@ class ObstacleSpawner:
         self._groups = groups
         self._ground_y = ground_y
         self._player = player
+        self._bus = bus
         standing, ducking = player.visible_heights()
         # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt.
         # Khe chỉ vài px và mọi khung nhân vật có phần trong suốt phía trên, nên va chạm (Core 3)
         # phải so theo pixel bằng collide_mask; so theo rect thì cúi vẫn bị tính là đụng.
         self._head_clearance = (standing + ducking) // 2
-        self._pattern = self._next_pattern()
+        # Luồng của bus thêm vào cuối, vòng lặp game lấy ra từ đầu: deque làm hai việc này an toàn
+        # khi chạy ở hai luồng khác nhau
+        self._queue: deque[Pattern] = deque()
+        self._pattern: Pattern | None = None  # pattern đang sinh, None khi không có pattern nào
         self._index = 0  # chướng ngại vật kế tiếp cần sinh trong pattern hiện tại
         self._cursor = 0.0
+        self._retry_in = 0.0  # còn bao nhiêu giây nữa thì được xin pattern lại
+        bus.listen(Channel.MANAGER, self._on_patterns_chosen)
 
     def update(self, dt: float) -> None:
-        """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái)."""
+        """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái).
+
+        Sinh xong mà hàng đợi trống thì xin pattern.
+        """
         self._cursor += settings.PLAYER_SPEED * dt
-        while self._pattern.items[self._index].x <= self._cursor:
+        while True:
+            if self._pattern is None:
+                if not self._queue:
+                    # Không có pattern: kẹp con trỏ ở 0 để pattern tới muộn sinh ngay ở mép phải.
+                    # Con trỏ âm (đang nghỉ PATTERN_GAP) thì giữ nguyên
+                    self._cursor = min(self._cursor, 0.0)
+                    break
+                self._pattern, self._index = self._queue.popleft(), 0
             item = self._pattern.items[self._index]
+            if item.x > self._cursor:
+                break
             # Đoạn chướng ngại vật lẽ ra đã trôi trong khung này, tính theo tốc độ thật của nhân vật
             overshoot = (self._cursor - item.x) * self._player.speed / settings.PLAYER_SPEED
             obstacle = self._pool.acquire()
@@ -128,19 +162,55 @@ class ObstacleSpawner:
             obstacle.add(*self._groups)
             self._index += 1
             if self._index == len(self._pattern.items):
-                # Hết pattern: nghỉ PATTERN_GAP rồi bắt đầu pattern sau. Lùi con trỏ ít nhất 1 px
-                # để vòng while luôn dừng, kể cả khi ai đó đặt PATTERN_GAP = 0
+                # Hết pattern: nghỉ PATTERN_GAP rồi mới tới pattern sau. Lùi con trỏ ít nhất 1 px
+                # để vòng lặp luôn dừng, kể cả khi ai đó đặt PATTERN_GAP = 0
                 self._cursor -= max(self._pattern.items[-1].x + settings.PATTERN_GAP, 1.0)
-                self._pattern = self._next_pattern()
-                self._index = 0
+                self._pattern = None
+        # Hàng đợi trống thì xin ngay (kể cả lúc vừa lấy pattern cuối ra, để Manager có trọn một
+        # pattern để trả lời); vẫn trống thì PATTERN_REQUEST_RETRY giây sau xin lại
+        if self._queue:
+            self._retry_in = 0.0
+        else:
+            self._retry_in -= dt
+            if self._retry_in <= 0:
+                self._request_pattern()
+                self._retry_in = settings.PATTERN_REQUEST_RETRY
 
-    def _next_pattern(self) -> Pattern:
-        """Chọn pattern tiếp theo.
+    def _on_patterns_chosen(self, event: PatternsChosen) -> None:
+        """Nhận pattern từ Game Manager: kiểm tra từng cái rồi xếp các pattern đúng vào cuối hàng đợi.
 
-        Tạm, tới khi có Game Manager: chọn pattern là việc của Game Manager (ví dụ chọn theo
-        cấp độ). Lúc đó chỉ cần thay chỗ này bằng lời hỏi Game Manager.
+        Chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên không gọi pygame.
+        Pattern sai thì bỏ pattern đó và in một dòng cảnh báo; các pattern đúng vẫn được xếp.
         """
-        return random.choice(self._patterns)
+        if not isinstance(event.patterns, (list, tuple)):
+            _warn("PatternsChosen from Game Manager skipped: patterns must be a tuple of (name, obstacles)")
+            return
+        accepted = []
+        for number, entry in enumerate(event.patterns, start=1):
+            name = f"#{number}"
+            try:
+                if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+                    raise ValueError("not a pair (name, obstacles)")
+                if isinstance(entry[0], str) and entry[0]:
+                    name = entry[0]
+                accepted.append(parse_pattern(name, entry[1], self._catalog))
+            except ValueError as err:
+                _warn(f"pattern '{name}' from Game Manager skipped: {err}")
+        # Thêm cả nhóm một lần để vòng lặp game thấy đủ các pattern của event cùng lúc
+        self._queue.extend(accepted)
+
+    def _request_pattern(self) -> None:
+        """Xin Game Manager gửi pattern (Manager có thể không trả lời)."""
+        self._bus.send(Channel.CORE, PatternRequested())
+        self._send_stand_in_pattern()  # tạm, tới khi có Game Manager: xoá dòng này và hàm đó
+
+    def _send_stand_in_pattern(self) -> None:
+        """Tạm, tới khi có Game Manager: Core tự gửi cho chính mình một pattern bốc ngẫu nhiên."""
+        pattern = random.choice(self._patterns)
+        obstacles = tuple(
+            (item.id, item.x) if item.height is None else (item.id, item.x, item.height) for item in pattern.items
+        )
+        self._bus.send(Channel.MANAGER, PatternsChosen(((pattern.name, obstacles),)))
 
     def _bottom_for(self, item: PatternItem) -> float:
         """Toạ độ y của đáy chướng ngại vật: loại quyết định đặt trên mặt đất hay trên trời."""
