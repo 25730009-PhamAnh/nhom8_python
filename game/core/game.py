@@ -4,12 +4,9 @@ import pygame
 
 from game.core import settings
 from game.core.ground import Ground
+from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
+from game.core.obstacle_data import load_obstacle_data
 from game.core.player import Player
-
-# Thứ tự lớp vẽ: số lớn vẽ sau, nằm trên
-LAYER_GROUND = 0
-LAYER_OBSTACLES = 1  # để dành cho chướng ngại vật (Core 2)
-LAYER_PLAYER = 2
 
 
 class Game:
@@ -21,11 +18,29 @@ class Game:
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
 
-        self.ground = Ground(settings.GROUND_Y, settings.SCROLL_SPEED)
-        self.all_sprites = pygame.sprite.LayeredUpdates()
-        self.all_sprites.add(self.ground, layer=LAYER_GROUND)
+        # Tạo nhân vật trước vì mặt đất trôi theo tốc độ của nhân vật;
+        # thứ tự vẽ vẫn do lớp (layer) quyết định
         self.player = Player(settings.GROUND_Y)
-        self.all_sprites.add(self.player, layer=LAYER_PLAYER)
+        self.ground = Ground(settings.GROUND_Y, self.player)
+        self.all_sprites = pygame.sprite.LayeredUpdates()
+        self.all_sprites.add(self.ground, layer=settings.LAYER_GROUND)
+        self.all_sprites.add(self.player, layer=settings.LAYER_PLAYER)
+
+        # Chướng ngại vật nằm trong cả all_sprites (để cập nhật và vẽ) lẫn obstacles (Core 3 tính va chạm).
+        # Core 3 phải so theo pixel: spritecollide(player, obstacles, False, pygame.sprite.collide_mask),
+        # nếu không thì không cúi lọt được chướng ngại vật bay ngang đầu.
+        catalog, patterns = load_obstacle_data()
+        self.obstacles = pygame.sprite.Group()
+        self.obstacle_pool = ObstaclePool(self.player)
+        self.spawner = ObstacleSpawner(
+            catalog,
+            patterns,
+            load_obstacle_images(catalog),
+            self.obstacle_pool,
+            (self.all_sprites, self.obstacles),
+            settings.GROUND_Y,
+            self.player,
+        )
 
         self.running = True
 
@@ -43,8 +58,10 @@ class Game:
                 self.player.jump()
 
     def update(self, dt: float) -> None:
-        """Cập nhật mọi sprite, `dt` tính bằng giây."""
+        """Cập nhật mọi sprite rồi sinh chướng ngại vật mới, `dt` tính bằng giây."""
         self.all_sprites.update(dt)
+        # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
+        self.spawner.update(dt)
 
     def draw(self) -> None:
         """Vẽ nền và mọi sprite theo thứ tự lớp rồi đưa lên màn hình."""

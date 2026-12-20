@@ -60,6 +60,30 @@ python main.py
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
 | `Esc` hoặc nút đóng cửa sổ | Thoát |
 
+## Chướng ngại vật
+
+Chướng ngại vật và cách xếp chúng nằm trong `data/obstacles/`, sửa ở đó không cần đụng code.
+
+**Thêm chướng ngại vật mới:** chép hình vào `assets/images/`, rồi thêm một dòng vào `data/obstacles/obstacles.json`:
+
+```json
+{"id": "cactus", "type": "ground", "frames": ["obstacle_cactus.png"]}
+```
+
+- `type`: `ground` (dưới đất) hoặc `air` (trên trời), chỉ để game biết vẽ ở đâu.
+- `frames`: tên các file hình. Nhiều file thì thành hình động.
+
+**Viết pattern** trong `data/obstacles/patterns.json`. Mỗi pattern là một đoạn chướng ngại vật xếp sẵn:
+
+```json
+{"name": "da roi ong", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
+```
+
+- Dưới đất: `[id, x]`. Trên trời: `[id, x, độ cao]`, độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
+- `x` tính bằng px, đo từ chướng ngại vật đầu tiên của pattern. Tạm thời game bốc pattern ngẫu nhiên.
+
+Viết sai thì game bỏ qua chỗ sai và in `Warning: ...` ra terminal, không bị văng.
+
 ## Cấu trúc thư mục
 
 ```

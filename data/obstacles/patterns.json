@@ -1,0 +1,10 @@
+[
+  {"name": "mot cuc da", "obstacles": [["rock", 0]]},
+  {"name": "hai xuong rong cach xa", "obstacles": [["cactus", 0], ["cactus", 400]]},
+  {"name": "gai doi", "obstacles": [["spikes", 0], ["spikes", 48]]},
+  {"name": "ong thap", "obstacles": [["bee", 0, "low"]]},
+  {"name": "ong ngang dau", "obstacles": [["bee", 0, "head"]]},
+  {"name": "bui roi ong ngang dau", "obstacles": [["bush", 0], ["bee", 450, "head"]]},
+  {"name": "ong ngang dau roi gai", "obstacles": [["bee", 0, "head"], ["spikes", 450]]},
+  {"name": "ba cuc lien tiep", "obstacles": [["rock", 0], ["cactus", 400], ["bush", 800]]}
+]

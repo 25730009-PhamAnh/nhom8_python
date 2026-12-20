@@ -51,6 +51,9 @@ class Player(pygame.sprite.Sprite):
         }
 
         self.ground_y = ground_y
+        # Tốc độ chạy (px/giây). Nhân vật không tự đi ngang: mặt đất và chướng ngại vật
+        # đọc số này để trôi sang trái, nên chạy nhanh hơn thì mọi thứ trôi nhanh hơn.
+        self.speed = settings.PLAYER_SPEED
         self.pos = pygame.math.Vector2(settings.PLAYER_X, ground_y)  # toạ độ midbottom
         self.velocity = pygame.math.Vector2(0, 0)
         self.on_ground = True
@@ -59,6 +62,20 @@ class Player(pygame.sprite.Sprite):
 
         self.image = self.frames["run"][0]
         self.rect = self.image.get_rect(midbottom=self.pos)
+
+    def visible_heights(self) -> tuple[int, int]:
+        """(đứng, cúi): nhân vật cao bao nhiêu px tính từ mặt đất, chỉ đếm phần có hình.
+
+        `đứng` lấy khung chạy thấp nhất, `cúi` lấy khung cúi cao nhất, để chướng ngại vật
+        bay ngang đầu đặt giữa hai số này thì đứng chắc chắn đụng, cúi chắc chắn lọt.
+        Tính từ hình thật nên nhóm đổi hình thì không phải sửa code.
+        """
+
+        def height(frame: pygame.Surface) -> int:
+            rects = pygame.mask.from_surface(frame).get_bounding_rects()
+            return frame.get_height() - min(rect.top for rect in rects) if rects else 0
+
+        return min(map(height, self.frames["run"])), max(map(height, self.frames["duck"]))
 
     def jump(self) -> None:
         """Bật nhảy; chỉ có tác dụng khi đang đứng trên đất và không cúi."""
