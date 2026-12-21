@@ -1,0 +1,11 @@
+{
+  "lives": 3,
+  "initial_speed": 360,
+  "max_speed": 720,
+  "speed_step_points": 100,
+  "speed_step_increase": 18,
+  "pixels_per_point": 10,
+  "points_per_level": 500,
+  "answer_time": 20,
+  "high_score_file": "data/highscore.json"
+}
