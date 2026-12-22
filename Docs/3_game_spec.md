@@ -1,0 +1,172 @@
+# Đặc tả game (luật chơi)
+
+> Nhóm Ctrl S · Đồ án Lập trình Python · 2026-12-14
+> Kiến trúc: `2_architecture.md` · Bố cục bảng câu hỏi: `quiz_mockup.png` (chỉ lấy bố cục, không lấy màu)
+
+Ký hiệu: *(đề xuất)* = Claude đề xuất, nhóm chưa phản đối, đổi được. Không ghi gì = nhóm đã quyết định.
+
+## 1. Tóm tắt
+
+Nhân vật tự chạy, người chơi nhảy hoặc cúi để né chướng ngại vật. Đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh trắc nghiệm. Trả lời đúng thì chạy tiếp; sai thì mất 1 tim và phải trả lời câu khác cho tới khi đúng. Có 3 tim, hết tim thì thua. Chạy càng xa, câu hỏi càng khó.
+
+## 2. Màn hình
+
+```
+StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScreen
+     ▲                                            │       │
+     └─────────────────────ESC────────────────────┘       └──SPACE──► PlayScreen (lượt mới)
+```
+
+**Màn hình bắt đầu:** tên game **English Dash**, dòng `PRESS SPACE TO START`, điểm cao nhất.
+
+**Màn hình chơi:**
+```
+♥ ♥ ♡                              LV B1   BEST 1250   SCORE 840
+
+
+     [nhân vật]                [chướng ngại vật]
+──────────────────────────────────────────────────────────────
+```
+
+**Bảng câu hỏi** (hiện đè lên màn hình chơi đang đứng yên, phía sau phủ một lớp xám mờ):
+```
+─────────────────────────────────────────────
+           DIDN'T SEE THAT COMING?
+    Death #2 · Answer correctly to respawn
+          [GRAMMAR]  [B1]      ♥ ♡ ♡
+  ██████████████████████░░░░░░░░░░  14 s
+
+   Excuse me, ____ I borrow your pen?
+
+   [1] will               [2] am
+   [3] may                [4] must
+─────────────────────────────────────────────
+```
+
+**Màn hình thua:** `GAME OVER`, điểm lượt này, điểm cao nhất, `NEW BEST!` nếu phá kỷ lục, dòng `PRESS SPACE TO PLAY AGAIN`.
+
+## 3. Điều khiển
+
+| Phím | Tác dụng |
+|---|---|
+| Space | Bắt đầu, nhảy, chơi lại |
+| ↑ | Nhảy |
+| ↓ (giữ) | Cúi *(đề xuất)* |
+| 1 – 4 | Chọn đáp án |
+| Click chuột vào ô đáp án | Chọn đáp án *(đề xuất)* |
+| Esc | Đang chơi / đang ở màn thua → về màn hình bắt đầu; đang ở màn hình bắt đầu → thoát |
+
+## 4. Lúc đang chạy
+
+- Nhân vật tự chạy; tốc độ tăng dần theo điểm.
+- Chỉ nhảy được khi đang đứng trên đất.
+- Có 2 loại chướng ngại vật:
+  - **Dưới đất** — phải nhảy qua.
+  - **Bay** *(đề xuất)* — phải cúi hoặc nhảy qua tùy độ cao. Chỉ bắt đầu xuất hiện từ cấp A2 *(đề xuất)*.
+- Chướng ngại vật xuất hiện ngẫu nhiên, khoảng cách giữa chúng luôn đủ để người chơi né kịp.
+
+## 5. Va chạm và câu hỏi
+
+Đây là phần riêng của game.
+
+```
+           va chạm
+RUNNING ───────────► QUIZ ──đúng──► COUNTDOWN 3‑2‑1 ──► RUNNING
+                     │  ▲
+                     └──┘ sai, còn tim → câu mới
+                     │
+                     └── sai, hết tim ──► GameOverScreen
+```
+
+**Khi va chạm**
+1. Mọi thứ đứng yên, điểm ngừng tăng.
+2. Số lần va chạm của lượt chơi tăng 1 (hiện là `Death #N`).
+3. Hiện một câu hỏi ở **cấp độ hiện tại**.
+
+**Khi trả lời**
+- Mỗi câu có **20 giây** *(đề xuất)*. Thanh thời gian ngắn dần, 5 giây cuối thì nhấp nháy *(đề xuất)*.
+- Chọn bằng phím 1–4 (hoặc click). Rê chuột lên ô nào thì ô đó viền đậm.
+- **Hết giờ tính là trả lời sai** *(đề xuất)*.
+- Đang hiện kết quả thì các lần bấm phím sau đó không có tác dụng.
+
+**Trả lời đúng**
+1. Ô đáp án đảo màu (nền đậm, chữ sáng), hiện `CORRECT!`, khoảng 1 giây *(đề xuất)*.
+2. Chướng ngại vật vừa đụng biến mất, dọn trống một đoạn phía trước, nhân vật về lại mặt đất *(đề xuất)*.
+3. Đếm `3‑2‑1` giữa màn hình rồi chạy tiếp *(đề xuất)*.
+
+**Trả lời sai (hoặc hết giờ)**
+1. Mất 1 tim ngay lập tức.
+2. Ô vừa chọn nhấp nháy kèm dấu X; ô đáp án đúng đảo màu để người chơi biết đáp án, khoảng 1,5 giây *(đề xuất)*.
+3. Còn tim → hiện **câu khác** cùng cấp, đồng hồ chạy lại từ đầu.
+4. Hết tim → sang màn hình thua.
+
+## 6. Tim và thua
+
+- Bắt đầu mỗi lượt với 3 tim. Không có cách nào hồi tim.
+- Chỉ mất tim khi trả lời sai hoặc hết giờ (va chạm không trực tiếp làm mất tim).
+- Hết tim thì thua; nếu điểm cao hơn kỷ lục thì lưu lại.
+
+## 7. Điểm và độ khó
+
+- Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi và khi đếm 3‑2‑1.
+- 5 cấp: `A1 → A2 → B1 → B2 → C1`. Cứ **500 điểm** lên một cấp *(đề xuất)*; từ 2000 điểm trở đi là C1.
+- Lên cấp thì phát âm thanh báo hiệu *(đề xuất)*.
+- Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa.
+
+## 8. Câu hỏi
+
+**Dạng câu hỏi:** trắc nghiệm 4 đáp án, đúng 1 đáp án.
+
+**Mỗi câu gồm:**
+
+| Thông tin | Ý nghĩa | Ví dụ |
+|---|---|---|
+| Loại | Hiện thành nhãn trên bảng | `GRAMMAR`, `VOCABULARY` |
+| Cấp độ | Một trong A1, A2, B1, B2, C1 | `B1` |
+| Câu hỏi | Có thể có chỗ trống `___` | `Excuse me, ___ I borrow your pen for a moment?` |
+| 4 đáp án | | `will`, `am`, `may`, `must` |
+| Đáp án đúng | Số thứ tự 1–4 | `3` |
+
+**Cách chọn câu** *(đề xuất)*
+- Lấy câu ngẫu nhiên ở cấp độ hiện tại.
+- Không lặp lại câu đã hỏi trong cùng một lượt chơi.
+- Cấp hiện tại hết câu → lấy ở cấp thấp hơn gần nhất. Hết sạch → cho lặp lại.
+
+**Ngân hàng câu hỏi ban đầu** *(đề xuất)*: Claude soạn khoảng 100 câu (20 câu × 5 cấp), gồm 2 loại GRAMMAR và VOCABULARY. Nhóm kiểm tra lại đáp án và bổ sung.
+
+## 9. Điểm cao
+
+- Lưu điểm cao nhất trên máy, tắt game mở lại vẫn còn.
+- Hiện ở màn hình bắt đầu, góc màn hình chơi và màn hình thua.
+
+## 10. Hình ảnh và âm thanh
+
+**Phong cách:** đơn sắc (trắng – xám – đen), pixel tối giản. Nhân vật và chướng ngại vật do nhóm tự thiết kế, không dùng hình của Chrome Dino.
+
+**Chữ trong game:** toàn bộ bằng tiếng Anh, vì font pixel thường không có dấu tiếng Việt và đây là game học tiếng Anh. Font pixel do nhóm chọn (gợi ý: Pixelify Sans).
+
+**Hình cần có**
+
+| Hình | Ghi chú |
+|---|---|
+| Nhân vật chạy | ≥ 2 khung hình |
+| Nhân vật nhảy | 1 hình |
+| Nhân vật cúi | ≥ 2 khung hình |
+| Nhân vật lúc va chạm | Không bắt buộc |
+| Chướng ngại vật dưới đất | Nhiều kiểu, game chọn ngẫu nhiên |
+| Chướng ngại vật bay | ≥ 2 khung hình |
+| Tim đầy, tim rỗng | |
+| Mặt đất, mây | Không bắt buộc |
+
+**Âm thanh cần có:** nhảy, va chạm, trả lời đúng, trả lời sai, lên cấp, thua.
+
+**Khi chưa có file:** game vẫn chơi được bình thường. Hình được thay bằng khối xám, âm thanh thì im lặng, font thì dùng font mặc định.
+
+## 11. Tình huống lỗi người chơi có thể thấy
+
+| Tình huống | Người chơi thấy |
+|---|---|
+| File câu hỏi bị thiếu, hỏng, hoặc không có câu hợp lệ nào | Màn hình bắt đầu hiện thông báo lỗi, không vào chơi được |
+| Một vài câu hỏi sai định dạng | Không thấy gì, các câu đó bị bỏ qua |
+| Thiếu hình / âm thanh / font | Khối xám / im lặng / font mặc định |
+| File điểm cao bị thiếu hoặc hỏng | Điểm cao nhất về 0 |
