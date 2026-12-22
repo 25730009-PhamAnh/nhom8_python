@@ -66,7 +66,7 @@ class PatternsAdded:
 
 
 @dataclass(frozen=True)
-class PlayerHitObstacle:
+class PlayerHit:
     """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần."""
 
 
@@ -117,14 +117,14 @@ class LevelChanged:
 class HighScoreChanged:
     """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
 
-    Lượt nào phá kỷ lục thì gửi event này trước OutOfLives, để màn hình thua hiện đúng điểm cao mới.
+    Lượt nào phá kỷ lục thì gửi event này trước GameOver, để màn hình thua hiện đúng điểm cao mới.
     """
 
     high_score: int
 
 
 @dataclass(frozen=True)
-class OutOfLives:
+class GameOver:
     """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
 
     Gửi ngay, trước việc chậm như ghi file điểm cao. Core bỏ event này nếu lượt mới chưa có LivesChanged nào.

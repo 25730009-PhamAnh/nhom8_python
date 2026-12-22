@@ -13,7 +13,7 @@ from game.core.player import Player
 from game.core.screens import Screens
 from game.core.stats import ManagerStats
 from game.events import Channel, EventBus
-from game.events.definitions import OutOfLives, PlayerHitObstacle, RunStarted
+from game.events.definitions import GameOver, PlayerHit, RunStarted
 
 
 class GameState(Enum):
@@ -31,7 +31,7 @@ class Game:
     """Cửa sổ game và vòng lặp chính."""
 
     def __init__(self, bus: EventBus) -> None:
-        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern, Game gửi PlayerHitObstacle,
+        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern, Game gửi PlayerHit,
         # ManagerStats nhận số của Game Manager; các issue sau dùng thêm.
         # Handler chạy trên luồng của channel chứ không phải vòng lặp game,
         # nên chỉ ghi lại giá trị, không gọi pygame.
@@ -73,7 +73,7 @@ class Game:
         )
 
         self.state = GameState.START
-        self.game_over: OutOfLives | None = None  # kết quả đang hiện ở màn hình thua
+        self.game_over: GameOver | None = None  # kết quả đang hiện ở màn hình thua
         self.game_over_time = 0.0  # số giây từ lúc vào GAME_OVER, để chờ GAME_OVER_INPUT_DELAY
         self.running = True
 
@@ -151,15 +151,15 @@ class Game:
     def update(self, dt: float) -> None:
         """Cập nhật mọi sprite, sinh chướng ngại vật mới rồi kiểm tra va chạm, `dt` tính bằng giây.
 
-        Đụng thì gửi PlayerHitObstacle lên Channel.CORE, dọn hết chướng ngại vật, bỏ phần còn lại của
+        Đụng thì gửi PlayerHit lên Channel.CORE, dọn hết chướng ngại vật, bỏ phần còn lại của
         pattern đang sinh rồi chạy tiếp (tạm tới Core 5). Nhân vật giữ nguyên: đang nhảy thì cứ rơi xuống.
         Đã dọn hết nên khung sau không đụng lại: mỗi lần đụng gửi đúng một event.
-        Core không tự trừ tim: Game Manager nghe PlayerHitObstacle và quyết định.
+        Core không tự trừ tim: Game Manager nghe PlayerHit và quyết định.
 
-        Thua cũng do Manager quyết định: handler OutOfLives chỉ ghi lại kết quả, ở đây mới chuyển sang
+        Thua cũng do Manager quyết định: handler GameOver chỉ ghi lại kết quả, ở đây mới chuyển sang
         GAME_OVER, và chỉ khi đang RUNNING. Ở trạng thái khác thì bỏ kết quả đó (ví dụ vừa bấm Esc về START).
         """
-        result = self.stats.take_out_of_lives()
+        result = self.stats.take_game_over()
         if self.state is GameState.GAME_OVER:
             self.game_over_time += dt
             return
@@ -176,7 +176,7 @@ class Game:
         # Kiểm tra sau cùng, theo vị trí đã cập nhật của khung này. So theo pixel (mask)
         # chứ không theo rect, nếu không thì cúi vẫn bị tính là đụng chướng ngại vật bay ngang đầu
         if pygame.sprite.spritecollideany(self.player, self.obstacles, pygame.sprite.collide_mask):
-            self.bus.send(Channel.CORE, PlayerHitObstacle())
+            self.bus.send(Channel.CORE, PlayerHit())
             self._clear_obstacles()
             self.spawner.drop_current_pattern()
 

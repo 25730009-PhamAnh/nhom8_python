@@ -5,7 +5,7 @@ import pygame
 from game.core import settings
 from game.core.assets import load_font
 from game.core.stats import ManagerStats
-from game.events.definitions import OutOfLives
+from game.events.definitions import GameOver
 
 _TOP = 60  # px, mép trên của dòng đầu tiên; các dòng xếp từ trên xuống nên dòng mới hiện thêm không đẩy dòng cũ
 _TITLE_GAP = 28  # px dưới dòng chữ to
@@ -33,7 +33,7 @@ class Screens:
             lines.append((self.text_font, f"BEST {high_score}"))
         self._draw_lines(surface, lines)
 
-    def draw_game_over(self, surface: pygame.Surface, result: OutOfLives, show_prompt: bool) -> None:
+    def draw_game_over(self, surface: pygame.Surface, result: GameOver, show_prompt: bool) -> None:
         """Phủ lớp trắng mờ lên cảnh lúc thua rồi vẽ kết quả.
 
         `show_prompt` là đã hết khoảng chờ GAME_OVER_INPUT_DELAY, tức là Space đã chơi lại được.

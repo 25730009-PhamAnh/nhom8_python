@@ -8,7 +8,7 @@ import sys
 from collections import deque
 
 from game.events import Channel, EventBus
-from game.events.definitions import LEVELS, HighScoreChanged, LevelChanged, LivesChanged, OutOfLives, ScoreChanged
+from game.events.definitions import LEVELS, GameOver, HighScoreChanged, LevelChanged, LivesChanged, ScoreChanged
 
 
 def _is_int(value: object) -> bool:
@@ -32,7 +32,7 @@ class ManagerStats:
     Số nào chưa nhận thì là None, và phần đó chưa vẽ.
     Handler chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên chỉ ghi giá trị vào thuộc tính.
     Mỗi event ghi đúng một thuộc tính: tim ghi một cặp `(lives, max_lives)` để vòng lặp game không đọc lệch nhau.
-    Dữ liệu sai thì bỏ event đó, in một dòng cảnh báo và giữ số cũ. Riêng OutOfLives mỗi lượt chỉ gửi một lần,
+    Dữ liệu sai thì bỏ event đó, in một dòng cảnh báo và giữ số cũ. Riêng GameOver mỗi lượt chỉ gửi một lần,
     bỏ đi thì lượt không bao giờ kết thúc, nên vẫn nhận và chỉ thay phần sai.
     """
 
@@ -43,32 +43,32 @@ class ManagerStats:
         self.high_score: int | None = None
         # Kết quả thua đang chờ vòng lặp game xử lý. Luồng của bus thêm vào, vòng lặp game lấy ra:
         # deque làm hai việc này an toàn khi chạy ở hai luồng khác nhau
-        self._out_of_lives: deque[OutOfLives] = deque(maxlen=1)
-        # Đã nhận LivesChanged của lượt này chưa. Chưa thì OutOfLives nhận được là của lượt trước tới trễ
+        self._game_over: deque[GameOver] = deque(maxlen=1)
+        # Đã nhận LivesChanged của lượt này chưa. Chưa thì GameOver nhận được là của lượt trước tới trễ
         self._lives_received = False
         bus.listen(Channel.MANAGER, self._on_lives_changed)
         bus.listen(Channel.MANAGER, self._on_score_changed)
         bus.listen(Channel.MANAGER, self._on_level_changed)
         bus.listen(Channel.MANAGER, self._on_high_score_changed)
-        bus.listen(Channel.MANAGER, self._on_out_of_lives)
+        bus.listen(Channel.MANAGER, self._on_game_over)
 
-    def take_out_of_lives(self) -> OutOfLives | None:
+    def take_game_over(self) -> GameOver | None:
         """Lấy kết quả thua đang chờ (nếu có) rồi xoá nó đi."""
         try:
-            return self._out_of_lives.popleft()
+            return self._game_over.popleft()
         except IndexError:
             return None
 
     def start_run(self) -> None:
         """Quên số của lượt trước, trừ điểm cao. Phải gọi trước khi gửi RunStarted, để không xoá nhầm số mới."""
         self._lives_received = False
-        self._out_of_lives.clear()
+        self._game_over.clear()
         self.lives = None
         self.score = None
         self.level = None
 
     def _on_lives_changed(self, event: LivesChanged) -> None:
-        # Ghi cả khi dữ liệu sai: nếu không thì OutOfLives của lượt này cũng bị bỏ
+        # Ghi cả khi dữ liệu sai: nếu không thì GameOver của lượt này cũng bị bỏ
         self._lives_received = True
         if not _is_int(event.lives) or not _is_int(event.max_lives):
             _skip(event, "lives and max_lives must be int")
@@ -95,7 +95,7 @@ class ManagerStats:
         else:
             self.high_score = event.high_score
 
-    def _on_out_of_lives(self, event: OutOfLives) -> None:
+    def _on_game_over(self, event: GameOver) -> None:
         if not self._lives_received:
             _skip(event, "it arrived before this run's LivesChanged, so it belongs to an earlier run")
             return
@@ -110,4 +110,4 @@ class ManagerStats:
                 f"new_best must be bool), using final_score={final_score}, new_best={new_best}",
                 file=sys.stderr,
             )
-        self._out_of_lives.append(OutOfLives(final_score, new_best))
+        self._game_over.append(GameOver(final_score, new_best))

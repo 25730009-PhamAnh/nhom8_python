@@ -75,7 +75,7 @@ Game gồm **3 module**:
 
 - Gửi **event** lên `Channel.CORE` mỗi khi có chuyện xảy ra trong lúc chơi.
 - Nghe `Channel.MANAGER` và làm theo **game event** mà Game Manager báo lại, ví dụ đổi tốc độ, đổi cấp độ hoặc chuyển sang màn hình thua.
-- Khi va chạm, dùng cấp độ mới nhất đã nhận qua event rồi yêu cầu Quiz đưa một câu hỏi ở cấp đó.
+- Khi nhận `ShowQuiz` từ Game Manager, dùng cấp độ mới nhất đã nhận qua event rồi yêu cầu Quiz đưa một câu hỏi ở cấp đó.
 - Game Core **không tự đổi** điểm, số tim hay tốc độ. Nó giữ con số mới nhất nhận qua event để dùng và hiển thị.
 - Handler của Game Core chạy trên luồng của channel `MANAGER`, không phải vòng lặp game: chỉ ghi lại số hoặc bật cờ, không gọi pygame.
 
@@ -118,9 +118,9 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 
 - Bắt đầu lượt mới (`RunStarted`)
 - Chạy thêm được một đoạn
-- Va chạm (`PlayerHitObstacle`)
-- Trả lời đúng
-- Trả lời sai (hết giờ cũng tính là sai)
+- Va chạm (`PlayerHit`)
+- Trả lời đúng (`RightAnswer`)
+- Trả lời sai (`WrongAnswer`, hết giờ cũng tính là sai)
 - Xin pattern (`PatternRequested`): hàng đợi pattern của Core trống. Vẫn trống thì Core xin lại sau mỗi giây.
 
 **Game event báo lại cho Game Core** (trên `Channel.MANAGER`). Tim, điểm, cấp độ, điểm cao: mỗi con số một event riêng.
@@ -130,7 +130,8 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 - Cấp độ (`LevelChanged`, kèm cấp mới): gửi lúc bắt đầu lượt và mỗi lần lên cấp.
 - Điểm cao (`HighScoreChanged`): gửi ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
 - Đổi tốc độ
-- Hết tim, tức là thua (`OutOfLives`, kèm điểm cuối và có phá kỷ lục hay không). Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
+- Hiện câu hỏi (`ShowQuiz`, kèm số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` hoặc `WrongAnswer` khi còn tim.
+- Hết tim, tức là thua (`GameOver`, kèm điểm cuối và có phá kỷ lục hay không): gửi sau `PlayerHit` hoặc `WrongAnswer` khi hết tim, thay cho `ShowQuiz`. Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
 - Pattern (`PatternsAdded`): một hoặc nhiều pattern, mỗi pattern có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
 
 Game Core không hỏi thẳng Game Manager. Giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
@@ -166,20 +167,26 @@ Hai bên không chờ nhau. Hàng đợi trống thì không có chướng ngạ
 ```
 Game Core phát hiện va chạm, dừng cảnh chơi
       │
-      ├── event "va chạm" ─────────────────────► Game Manager (đếm số lần va chạm)
+      └── PlayerHit ──► Game Manager (đếm số lần va chạm)
+                             │
+                             ├── còn tim ──► ShowQuiz ──► Game Core hỏi Quiz (bên dưới)
+                             └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
+
+Game Core nhận ShowQuiz
+      │
       ├── dùng cấp độ mới nhất đã nhận qua event "lên cấp", ví dụ "B1"
       └── yêu cầu câu hỏi cấp "B1" ────────────► Quiz ──► câu hỏi + đáp án
       │
       ▼
 Game Core hiện bảng câu hỏi, đếm giờ, chờ người chơi chọn rồi so với đáp án
       │
-      ├── Đúng ──► event "trả lời đúng" ──► Game Manager
+      ├── Đúng ──► RightAnswer ──► Game Manager
       │            Game Core dọn chướng ngại vật, đếm 3‑2‑1, chạy tiếp
       │
-      └── Sai / hết giờ ──► event "trả lời sai" ──► Game Manager
-                 │
-                 ├── game event "mất tim" ──► Game Core xin Quiz câu khác, hỏi tiếp
-                 └── game event "hết tim" ──► Game Core hiện màn hình thua
+      └── Sai / hết giờ ──► WrongAnswer ──► Game Manager (trừ một tim, gửi LivesChanged)
+                                                 │
+                                                 ├── còn tim ──► ShowQuiz ──► Game Core hỏi câu khác
+                                                 └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
 ```
 
 Chi tiết từng bước (thời gian, cách hiển thị đúng/sai, độ khó…) nằm trong `3_game_spec.md`.

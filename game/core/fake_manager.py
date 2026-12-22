@@ -8,11 +8,11 @@ Mọi con số đều cố định, lấy theo hình phác ở spec luật chơi
 
 from game.events import Channel, EventBus
 from game.events.definitions import (
+    GameOver,
     HighScoreChanged,
     LevelChanged,
     LivesChanged,
-    OutOfLives,
-    PlayerHitObstacle,
+    PlayerHit,
     RunStarted,
     ScoreChanged,
 )
@@ -45,14 +45,14 @@ class FakeGameManager:
         self._bus.send(Channel.MANAGER, LevelChanged(LEVEL))
         self._bus.send(Channel.MANAGER, HighScoreChanged(HIGH_SCORE))
 
-    def _on_player_hit(self, event: PlayerHitObstacle) -> None:
+    def _on_player_hit(self, event: PlayerHit) -> None:
         """Tạm tới Core 5: mỗi lần đụng mất 1 tim, hết tim thì báo thua.
 
-        Hết tim rồi mà vẫn nhận PlayerHitObstacle (cảnh còn chạy vài ms trước khi Core chuyển màn hình) thì bỏ qua.
+        Hết tim rồi mà vẫn nhận PlayerHit (cảnh còn chạy vài ms trước khi Core chuyển màn hình) thì bỏ qua.
         """
         if self._lives == 0:
             return
         self._lives -= 1
         self._bus.send(Channel.MANAGER, LivesChanged(self._lives, MAX_LIVES))
         if self._lives == 0:
-            self._bus.send(Channel.MANAGER, OutOfLives(final_score=SCORE, new_best=False))
+            self._bus.send(Channel.MANAGER, GameOver(final_score=SCORE, new_best=False))
