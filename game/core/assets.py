@@ -9,6 +9,10 @@ import pygame
 IMAGES_DIR = Path(__file__).resolve().parents[2] / "assets" / "images"
 FONTS_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 
+# File font đã biết là hỏng: HUD và hai màn hình cùng nạp một file với nhiều cỡ chữ,
+# nhớ lại để chỉ cảnh báo một lần
+_broken_fonts: set[Path] = set()
+
 
 def _try_load(name: str) -> pygame.Surface | None:
     """Nạp một hình; không có file thì trả None, file hỏng thì in cảnh báo rồi trả None.
@@ -48,10 +52,10 @@ def load_font(name: str, size: int) -> pygame.font.Font:
     """Nạp font `name` trong FONTS_DIR với cỡ `size`.
 
     Không có file thì dùng font mặc định của pygame, không in gì (nhóm chưa chọn font).
-    File hỏng thì in cảnh báo rồi cũng dùng font mặc định.
+    File hỏng thì in cảnh báo (mỗi file một lần) rồi cũng dùng font mặc định.
     """
     path = FONTS_DIR / name
-    if not path.is_file():
+    if not path.is_file() or path in _broken_fonts:
         return pygame.font.Font(None, size)
     try:
         font = pygame.font.Font(path, size)
@@ -60,5 +64,6 @@ def load_font(name: str, size: int) -> pygame.font.Font:
         font.size("A")
         return font
     except (pygame.error, OSError, ValueError) as err:
+        _broken_fonts.add(path)
         print(f"Warning: cannot load {path}: {err}", file=sys.stderr)
         return pygame.font.Font(None, size)
