@@ -105,7 +105,10 @@ class Game:
             elif event.key == pygame.K_SPACE:
                 # Ở màn hình thua phải chờ một chút: đụng xong không còn đứng yên, nên một cú bấm nhảy
                 # hơi trễ sau lần đụng cuối sẽ bị tính là chơi lại khi người chơi chưa kịp xem kết quả
-                if self.state is GameState.START or self.game_over_time >= settings.GAME_OVER_INPUT_DELAY:
+                # Hỏi rõ GAME_OVER: game_over_time còn giữ số của lần thua trước, trạng thái khác
+                # (Core 5 thêm câu hỏi, đếm ngược) mà lọt vào đây thì không được bắt đầu lượt mới
+                waited = self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
+                if self.state is GameState.START or (self.state is GameState.GAME_OVER and waited):
                     self.start_run()
 
     def reset_scene(self) -> None:
