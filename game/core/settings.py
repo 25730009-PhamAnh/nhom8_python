@@ -46,7 +46,7 @@ FONT_FILE = "pixel.ttf"  # trong assets/fonts; không có file thì dùng font m
 TEXT_COLOR = (40, 40, 40)  # xám đậm, đơn sắc
 HUD_FONT_SIZE = 32
 HUD_MARGIN = 16  # px, lề từ mép màn hình tới tim và chữ của HUD
-HEART_SIZE = (32, 32)
+HEART_SIZE = (32, 32)  # hình tim phải đúng cỡ này, code không thu phóng
 HEART_GAP = 6  # px giữa hai tim
 
 # Màn hình bắt đầu và màn hình thua

@@ -24,7 +24,7 @@ Game gồm **3 module**:
 
 ## 3. Sơ đồ module
 
-![Sơ đồ module](<Screenshot 2026-12-17 at 20.35.45.png>)
+![Sơ đồ module](module_diagram_old.png)
 
 *Hình: sơ đồ ban đầu, trước #24; sơ đồ chữ bên dưới là bản mới.*
 
@@ -130,7 +130,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 - Cấp độ (`LevelChanged`, kèm cấp mới): gửi lúc bắt đầu lượt và mỗi lần lên cấp.
 - Điểm cao (`HighScoreChanged`): gửi ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
 - Đổi tốc độ
-- Hết tim, tức là thua (`OutOfLives`, kèm điểm cuối và có phá kỷ lục hay không). Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này.
+- Hết tim, tức là thua (`OutOfLives`, kèm điểm cuối và có phá kỷ lục hay không). Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
 - Pattern (`PatternsAdded`): một hoặc nhiều pattern, mỗi pattern có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
 
 Game Core không hỏi thẳng Game Manager. Giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.

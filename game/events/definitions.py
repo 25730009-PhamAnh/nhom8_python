@@ -99,11 +99,15 @@ class ScoreChanged:
     score: int
 
 
+# Các cấp độ, từ dễ tới khó
+LEVELS = ("A1", "A2", "B1", "B2", "C1")
+
+
 @dataclass(frozen=True)
 class LevelChanged:
     """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần đổi cấp.
 
-    `level` là một trong "A1", "A2", "B1", "B2", "C1".
+    `level` là một trong LEVELS.
     """
 
     level: str
@@ -123,6 +127,7 @@ class HighScoreChanged:
 class OutOfLives:
     """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
 
+    Gửi ngay, trước việc chậm như ghi file điểm cao. Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
     `final_score` là điểm cuối của lượt, `new_best` cho biết lượt này có phá kỷ lục không.
     """
 

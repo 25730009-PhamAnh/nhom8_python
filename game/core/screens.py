@@ -1,4 +1,4 @@
-"""Màn hình bắt đầu và màn hình thua (spec mục 3): chữ canh giữa, vẽ đè lên cảnh chơi đang đứng yên."""
+"""Màn hình bắt đầu và màn hình thua (spec mục 2): chữ canh giữa, vẽ đè lên cảnh chơi đang đứng yên."""
 
 import pygame
 

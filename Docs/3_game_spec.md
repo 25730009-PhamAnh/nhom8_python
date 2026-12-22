@@ -13,8 +13,8 @@ Nhân vật tự chạy, người chơi nhảy hoặc cúi để né chướng n
 
 ```
 StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScreen
-     ▲                                            │       │
-     └─────────────────────ESC────────────────────┘       └──SPACE──► PlayScreen (lượt mới)
+     ▲                       │                    │       │
+     └──────────ESC──────────┴─────────ESC────────┘       └──SPACE──► PlayScreen (lượt mới)
 ```
 
 **Màn hình bắt đầu:** tên game **English Dash**, dòng `PRESS SPACE TO START`, điểm cao nhất.
@@ -43,7 +43,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 ─────────────────────────────────────────────
 ```
 
-**Màn hình thua:** `GAME OVER`, điểm lượt này, điểm cao nhất, `NEW BEST!` nếu phá kỷ lục, dòng `PRESS SPACE TO PLAY AGAIN`.
+**Màn hình thua:** `GAME OVER`, điểm lượt này, điểm cao nhất, `NEW BEST!` nếu phá kỷ lục, dòng `PRESS SPACE TO PLAY AGAIN`. 0,5 giây đầu Space chưa có tác dụng, để một cú bấm nhảy hơi trễ không bị tính là chơi lại; hết 0,5 giây mới hiện dòng này.
 
 ## 3. Điều khiển
 

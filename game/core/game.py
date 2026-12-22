@@ -103,8 +103,9 @@ class Game:
                 # nên giữ Space không nhảy liên tục. Giữ lâu cao hơn: xem Player.update.
                 self.player.jump()
             elif event.key == pygame.K_SPACE:
-                # Ở màn hình thua phải chờ một chút: đụng xong không còn đứng yên, nên một cú bấm nhảy
-                # hơi trễ sau lần đụng cuối sẽ bị tính là chơi lại khi người chơi chưa kịp xem kết quả
+                # Ở màn hình thua phải chờ một chút: đụng xong nhân vật vẫn chạy tiếp, nên một cú bấm nhảy
+                # hơi trễ sau lần đụng cuối sẽ bị tính là chơi lại khi người chơi chưa kịp xem kết quả.
+                #
                 # Hỏi rõ GAME_OVER: game_over_time còn giữ số của lần thua trước, trạng thái khác
                 # (Core 5 thêm câu hỏi, đếm ngược) mà lọt vào đây thì không được bắt đầu lượt mới
                 waited = self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
@@ -127,8 +128,8 @@ class Game:
         Manager nhận RunStarted thì đặt lại số của lượt mới và gửi về (tim, điểm, cấp độ, điểm cao).
         """
         self.reset_scene()
-        # Bỏ kết quả thua còn giữ từ lượt trước để nó không kết thúc lượt mới
-        self.stats.clear_out_of_lives()
+        # Quên số và kết quả thua của lượt trước, để lượt mới không hiện số cũ hay bị kết thúc nhầm
+        self.stats.start_run()
         self.bus.send(Channel.CORE, RunStarted())
         self.state = GameState.RUNNING
 

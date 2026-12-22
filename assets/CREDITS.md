@@ -1,6 +1,6 @@
 # Nguồn hình ảnh
 
-Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhóm sẽ vẽ hình riêng và thay vào sau (giữ nguyên tên file).
+Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhóm sẽ vẽ hình riêng và thay vào sau (giữ nguyên tên file; hình tim phải đúng 32×32 vì code không thu phóng).
 
 - Bộ hình: **New Platformer Pack (1.1)** của Kenney (www.kenney.nl)
 - Link: https://kenney.nl/assets/new-platformer-pack
