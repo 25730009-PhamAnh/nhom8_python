@@ -146,7 +146,7 @@ class ObstacleSpawner:
     def reset(self) -> None:
         """Về trạng thái lúc mới vào game: hàng đợi trống, không có pattern đang sinh, khung sau xin pattern ngay.
 
-        Dùng khi chơi lại từ đầu (Game.restart). Giữ nguyên object để bus vẫn chỉ có một handler
+        Dùng khi dọn cảnh (Game.reset_scene). Giữ nguyên object để bus vẫn chỉ có một handler
         của spawner (bus không có cách bỏ handler). Pattern còn trong hàng đợi từ lượt trước bị xoá;
         pattern nào tới sau lúc xoá thì vẫn được dùng.
         """

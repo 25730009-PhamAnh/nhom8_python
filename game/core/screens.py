@@ -1,0 +1,58 @@
+"""Màn hình bắt đầu và màn hình thua (spec mục 3): chữ canh giữa, vẽ đè lên cảnh chơi đang đứng yên."""
+
+import pygame
+
+from game.core import settings
+from game.core.assets import load_font
+from game.core.stats import ManagerStats
+from game.events.definitions import OutOfLives
+
+_TOP = 90  # px, mép trên của dòng đầu tiên; các dòng xếp từ trên xuống nên dòng mới hiện thêm không đẩy dòng cũ
+_TITLE_GAP = 28  # px dưới dòng chữ to
+_LINE_GAP = 14  # px giữa hai dòng chữ thường
+
+
+class Screens:
+    """Vẽ chữ của màn hình bắt đầu và màn hình thua, số lấy từ ManagerStats.
+
+    Phải tạo sau pygame.display.set_mode().
+    """
+
+    def __init__(self, stats: ManagerStats) -> None:
+        self.stats = stats
+        self.title_font = load_font(settings.FONT_FILE, settings.TITLE_FONT_SIZE)
+        self.text_font = load_font(settings.FONT_FILE, settings.SCREEN_FONT_SIZE)
+        self._overlay = pygame.Surface((settings.WIDTH, settings.HEIGHT), pygame.SRCALPHA)
+        self._overlay.fill((255, 255, 255, settings.OVERLAY_ALPHA))
+
+    def draw_start(self, surface: pygame.Surface) -> None:
+        """Tên game, lời nhắc bấm Space, và điểm cao nếu Manager đã gửi."""
+        lines = [(self.title_font, "English Dash"), (self.text_font, "PRESS SPACE TO START")]
+        high_score = self.stats.high_score
+        if high_score is not None:
+            lines.append((self.text_font, f"BEST {high_score}"))
+        self._draw_lines(surface, lines)
+
+    def draw_game_over(self, surface: pygame.Surface, result: OutOfLives, show_prompt: bool) -> None:
+        """Phủ lớp trắng mờ lên cảnh lúc thua rồi vẽ kết quả.
+
+        `show_prompt` là đã hết khoảng chờ GAME_OVER_INPUT_DELAY, tức là Space đã chơi lại được.
+        """
+        surface.blit(self._overlay, (0, 0))
+        lines = [(self.title_font, "GAME OVER"), (self.text_font, f"SCORE {result.final_score}")]
+        high_score = self.stats.high_score
+        if high_score is not None:
+            lines.append((self.text_font, f"BEST {high_score}"))
+        if result.new_best:
+            lines.append((self.text_font, "NEW BEST!"))
+        if show_prompt:
+            lines.append((self.text_font, "PRESS SPACE TO PLAY AGAIN"))
+        self._draw_lines(surface, lines)
+
+    def _draw_lines(self, surface: pygame.Surface, lines: list[tuple[pygame.font.Font, str]]) -> None:
+        """Vẽ từng dòng canh giữa theo chiều ngang, xếp từ _TOP xuống, phía trên mặt đất."""
+        y = _TOP
+        for font, text in lines:
+            image = font.render(text, True, settings.TEXT_COLOR)
+            surface.blit(image, image.get_rect(midtop=(settings.WIDTH // 2, y)))
+            y += image.get_height() + (_TITLE_GAP if font is self.title_font else _LINE_GAP)

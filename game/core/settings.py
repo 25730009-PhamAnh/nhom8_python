@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật, hình thay thế, chữ và HUD."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật, hình thay thế, chữ, HUD và hai màn hình."""
 
 # Cửa sổ
 WIDTH = 960
@@ -48,3 +48,9 @@ HUD_FONT_SIZE = 32
 HUD_MARGIN = 16  # px, lề từ mép màn hình tới tim và chữ của HUD
 HEART_SIZE = (32, 32)
 HEART_GAP = 6  # px giữa hai tim
+
+# Màn hình bắt đầu và màn hình thua
+TITLE_FONT_SIZE = 80  # chữ to: "English Dash", "GAME OVER"
+SCREEN_FONT_SIZE = 36  # các dòng còn lại
+OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cảnh chơi ở màn hình thua
+GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được

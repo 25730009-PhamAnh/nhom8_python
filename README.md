@@ -56,10 +56,13 @@ python main.py
 
 | Phím | Tác dụng |
 |---|---|
-| `Space` / `↑` | Nhảy (giữ lâu nhảy cao hơn) |
-| `Space` sau khi đụng chướng ngại vật | Chơi lại từ đầu (tạm thời, tới Core 5 sẽ hiện câu hỏi) |
+| `Space` | Bắt đầu (ở màn hình bắt đầu), nhảy (giữ lâu nhảy cao hơn), chơi lại (ở màn hình thua) |
+| `↑` | Nhảy (giữ lâu nhảy cao hơn) |
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
-| `Esc` hoặc nút đóng cửa sổ | Thoát |
+| `Esc` | Đang chơi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
+| Nút đóng cửa sổ | Thoát |
+
+Đụng chướng ngại vật thì mất một tim (tạm thời, tới Core 5 sẽ hiện câu hỏi). Hết tim thì sang màn hình thua.
 
 ## Unit test
 
