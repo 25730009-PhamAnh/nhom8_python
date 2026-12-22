@@ -6,9 +6,11 @@ import pygame
 
 from game.core import settings
 from game.core.ground import Ground
+from game.core.hud import Hud
 from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
 from game.core.obstacle_data import load_obstacle_data
 from game.core.player import Player
+from game.core.stats import ManagerStats
 from game.events import Channel, EventBus
 from game.events.definitions import PlayerHitObstacle
 
@@ -26,8 +28,8 @@ class Game:
     """Cửa sổ game và vòng lặp chính."""
 
     def __init__(self, bus: EventBus) -> None:
-        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern, Game gửi PlayerHitObstacle;
-        # các issue sau dùng thêm.
+        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern, Game gửi PlayerHitObstacle,
+        # ManagerStats nhận số của Game Manager; các issue sau dùng thêm.
         # Handler chạy trên luồng của channel chứ không phải vòng lặp game,
         # nên chỉ ghi lại giá trị, không gọi pygame.
         self.bus = bus
@@ -36,6 +38,10 @@ class Game:
         self.screen = pygame.display.set_mode((settings.WIDTH, settings.HEIGHT))
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
+
+        # Số mới nhất Game Manager gửi về (tim, điểm, cấp độ, điểm cao). HUD tạo sau set_mode vì có nạp hình
+        self.stats = ManagerStats(bus)
+        self.hud = Hud(self.stats)
 
         # Tạo nhân vật trước vì mặt đất trôi theo tốc độ của nhân vật;
         # thứ tự vẽ vẫn do lớp (layer) quyết định
@@ -114,9 +120,11 @@ class Game:
             self.spawner.drop_current_pattern()
 
     def draw(self) -> None:
-        """Vẽ nền và mọi sprite theo thứ tự lớp rồi đưa lên màn hình."""
+        """Vẽ nền, mọi sprite theo thứ tự lớp, HUD đè lên trên rồi đưa lên màn hình."""
         self.screen.fill(settings.BACKGROUND)
         self.all_sprites.draw(self.screen)
+        if self.state is GameState.RUNNING:
+            self.hud.draw(self.screen)
         pygame.display.flip()
 
     def run(self) -> None:

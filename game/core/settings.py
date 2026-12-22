@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật và hình thay thế."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật, hình thay thế, chữ và HUD."""
 
 # Cửa sổ
 WIDTH = 960
@@ -40,3 +40,11 @@ OBSTACLE_PLACEHOLDER_SIZE = (40, 40)  # cỡ khối xám khi thiếu hình chư�
 # Khối xám vẽ thay khi thiếu hình
 PLACEHOLDER_COLOR = (150, 150, 150)
 PLACEHOLDER_DARK = (90, 90, 90)
+
+# Chữ và HUD
+FONT_FILE = "pixel.ttf"  # trong assets/fonts; không có file thì dùng font mặc định của pygame
+TEXT_COLOR = (40, 40, 40)  # xám đậm, đơn sắc
+HUD_FONT_SIZE = 32
+HUD_MARGIN = 16  # px, lề từ mép màn hình tới tim và chữ của HUD
+HEART_SIZE = (32, 32)
+HEART_GAP = 6  # px giữa hai tim

@@ -1,4 +1,4 @@
-"""Nạp hình từ assets/images, thiếu hoặc hỏng thì trả về hình thay thế."""
+"""Nạp hình từ assets/images và font từ assets/fonts; thiếu hoặc hỏng thì dùng hình thay thế hoặc font mặc định."""
 
 import sys
 from pathlib import Path
@@ -7,6 +7,7 @@ import pygame
 
 # Tính từ vị trí file này nên chạy game từ thư mục nào cũng tìm được hình
 IMAGES_DIR = Path(__file__).resolve().parents[2] / "assets" / "images"
+FONTS_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
 
 
 def _try_load(name: str) -> pygame.Surface | None:
@@ -41,3 +42,23 @@ def load_frames(prefix: str, fallback: list[pygame.Surface]) -> list[pygame.Surf
     while (image := _try_load(f"{prefix}_{len(frames) + 1}.png")) is not None:
         frames.append(image)
     return frames or fallback
+
+
+def load_font(name: str, size: int) -> pygame.font.Font:
+    """Nạp font `name` trong FONTS_DIR với cỡ `size`.
+
+    Không có file thì dùng font mặc định của pygame, không in gì (nhóm chưa chọn font).
+    File hỏng thì in cảnh báo rồi cũng dùng font mặc định.
+    """
+    path = FONTS_DIR / name
+    if not path.is_file():
+        return pygame.font.Font(None, size)
+    try:
+        font = pygame.font.Font(path, size)
+        # pygame-ce nạp file font hỏng mà không báo lỗi, tới lúc vẽ chữ mới ném pygame.error,
+        # nên thử đo một chữ ngay tại đây
+        font.size("A")
+        return font
+    except (pygame.error, OSError, ValueError) as err:
+        print(f"Warning: cannot load {path}: {err}", file=sys.stderr)
+        return pygame.font.Font(None, size)
