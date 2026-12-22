@@ -1,7 +1,7 @@
 [
   {
     "level": "A1",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "She ___ a student.",
     "choices": [
       "is",
@@ -13,91 +13,475 @@
   },
   {
     "level": "A1",
-    "topic": "vocabulary",
+    "topic": "VOCABULARY",
     "question": "What is the opposite of 'big'?",
     "choices": [
-      "small",
       "tall",
+      "small",
       "long",
       "fast"
     ],
-    "answer": 1
+    "answer": 2
   },
   {
     "level": "A1",
-    "topic": "daily life",
+    "topic": "VOCABULARY",
     "question": "What do you say when you meet someone in the morning?",
     "choices": [
       "Good night",
-      "Good morning",
       "Goodbye",
+      "Good morning",
       "Thank you"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "I ___ breakfast every day.",
+    "choices": [
+      "eats",
+      "eating",
+      "ate",
+      "eat"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "My brother ___ two dogs.",
+    "choices": [
+      "has",
+      "have",
+      "haves",
+      "having"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "There ___ a book on the table.",
+    "choices": [
+      "are",
+      "is",
+      "be",
+      "were"
     ],
     "answer": 2
   },
   {
     "level": "A1",
-    "topic": "grammar",
-    "question": "I ___ breakfast every day.",
+    "topic": "GRAMMAR",
+    "question": "___ you like pizza?",
     "choices": [
-      "eat",
-      "eats",
-      "eating",
-      "ate"
-    ],
-    "answer": 1
-  },
-  {
-    "level": "A2",
-    "topic": "grammar",
-    "question": "Yesterday I ___ to the market.",
-    "choices": [
-      "go",
-      "goes",
-      "went",
-      "going"
+      "Does",
+      "Are",
+      "Do",
+      "Is"
     ],
     "answer": 3
   },
   {
-    "level": "A2",
-    "topic": "grammar",
-    "question": "She is ___ than her sister.",
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "This is ___ apple.",
     "choices": [
-      "tall",
-      "taller",
-      "tallest",
-      "more tall"
+      "a",
+      "any",
+      "many",
+      "an"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "They ___ from Japan.",
+    "choices": [
+      "are",
+      "is",
+      "am",
+      "be"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "I ___ TV now.",
+    "choices": [
+      "watch",
+      "am watching",
+      "watches",
+      "watched"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "Where ___ your mother?",
+    "choices": [
+      "are",
+      "do",
+      "is",
+      "does"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question": "She doesn't ___ coffee.",
+    "choices": [
+      "drinks",
+      "drinking",
+      "drank",
+      "drink"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "What colour is the sky on a sunny day?",
+    "choices": [
+      "blue",
+      "green",
+      "black",
+      "red"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "Which word is a fruit?",
+    "choices": [
+      "chair",
+      "banana",
+      "pencil",
+      "window"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "How many days are there in a week?",
+    "choices": [
+      "five",
+      "ten",
+      "seven",
+      "twelve"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "A place where you can borrow books is a ___.",
+    "choices": [
+      "kitchen",
+      "garden",
+      "bakery",
+      "library"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "What is the opposite of 'hot'?",
+    "choices": [
+      "cold",
+      "old",
+      "new",
+      "slow"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "Which one is a family member?",
+    "choices": [
+      "teacher",
+      "sister",
+      "doctor",
+      "driver"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "You wear ___ on your feet.",
+    "choices": [
+      "gloves",
+      "hats",
+      "shoes",
+      "scarves"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A1",
+    "topic": "VOCABULARY",
+    "question": "The opposite of 'day' is ___.",
+    "choices": [
+      "week",
+      "noon",
+      "year",
+      "night"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "Yesterday I ___ to the market.",
+    "choices": [
+      "go",
+      "went",
+      "goes",
+      "going"
     ],
     "answer": 2
   },
   {
     "level": "A2",
-    "topic": "vocabulary",
+    "topic": "GRAMMAR",
+    "question": "She is ___ than her sister.",
+    "choices": [
+      "tall",
+      "tallest",
+      "taller",
+      "more tall"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
     "question": "What does 'expensive' mean?",
     "choices": [
-      "costing a lot of money",
       "very cheap",
       "easy to find",
-      "hard to carry"
+      "hard to carry",
+      "costing a lot of money"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "We ___ watching TV when the phone rang.",
+    "choices": [
+      "were",
+      "are",
+      "was",
+      "be"
     ],
     "answer": 1
   },
   {
     "level": "A2",
-    "topic": "grammar",
-    "question": "We ___ watching TV when the phone rang.",
+    "topic": "GRAMMAR",
+    "question": "You ___ smoke in the hospital. It is against the rules.",
     "choices": [
-      "are",
-      "was",
-      "were",
-      "be"
+      "must",
+      "mustn't",
+      "can",
+      "should"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "She is the ___ student in our class.",
+    "choices": [
+      "better",
+      "good",
+      "best",
+      "more good"
     ],
     "answer": 3
   },
   {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "We are going to ___ our grandparents next weekend.",
+    "choices": [
+      "visited",
+      "visiting",
+      "visits",
+      "visit"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "How ___ water do you drink every day?",
+    "choices": [
+      "much",
+      "many",
+      "few",
+      "a lot"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "If you heat ice, it ___.",
+    "choices": [
+      "melt",
+      "melts",
+      "melted",
+      "will melting"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "He didn't ___ the homework yesterday.",
+    "choices": [
+      "did",
+      "does",
+      "do",
+      "done"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A2",
+    "topic": "GRAMMAR",
+    "question": "This book is ___ interesting than that one.",
+    "choices": [
+      "most",
+      "much",
+      "very",
+      "more"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "A person who cooks in a restaurant is a ___.",
+    "choices": [
+      "chef",
+      "pilot",
+      "nurse",
+      "farmer"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "Which word means 'not the same'?",
+    "choices": [
+      "similar",
+      "different",
+      "equal",
+      "alike"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "The opposite of 'arrive' is ___.",
+    "choices": [
+      "enter",
+      "stay",
+      "leave",
+      "begin"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "What do you use to cut paper?",
+    "choices": [
+      "a spoon",
+      "a brush",
+      "a mirror",
+      "a pair of scissors"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "I feel ___ because I didn't sleep last night.",
+    "choices": [
+      "tired",
+      "hungry",
+      "angry",
+      "cold"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "A ___ is a person who flies an aeroplane.",
+    "choices": [
+      "driver",
+      "pilot",
+      "waiter",
+      "dentist"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "Which month comes after March?",
+    "choices": [
+      "May",
+      "February",
+      "April",
+      "June"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "'Delicious' describes food that tastes ___.",
+    "choices": [
+      "very bad",
+      "very hot",
+      "very old",
+      "very good"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "A2",
+    "topic": "VOCABULARY",
+    "question": "Which of these is a type of weather?",
+    "choices": [
+      "storm",
+      "pillow",
+      "carpet",
+      "ladder"
+    ],
+    "answer": 1
+  },
+  {
     "level": "B1",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "If it rains tomorrow, we ___ at home.",
     "choices": [
       "stay",
@@ -109,31 +493,31 @@
   },
   {
     "level": "B1",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "She has lived here ___ 2015.",
     "choices": [
       "for",
-      "since",
       "from",
-      "during"
+      "during",
+      "since"
     ],
-    "answer": 2
+    "answer": 4
   },
   {
     "level": "B1",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "The report ___ by the manager yesterday.",
     "choices": [
-      "wrote",
       "was written",
+      "wrote",
       "has written",
       "is writing"
     ],
-    "answer": 2
+    "answer": 1
   },
   {
     "level": "B1",
-    "topic": "vocabulary",
+    "topic": "VOCABULARY",
     "question": "Which word is closest in meaning to 'reduce'?",
     "choices": [
       "increase",
@@ -144,99 +528,675 @@
     "answer": 2
   },
   {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "If I ___ you, I would take the job.",
+    "choices": [
+      "am",
+      "will be",
+      "were",
+      "have been"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "By next year, she ___ her degree.",
+    "choices": [
+      "finishes",
+      "has finished",
+      "finished",
+      "will have finished"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "She told me she ___ the film the week before.",
+    "choices": [
+      "had seen",
+      "sees",
+      "will see",
+      "has seen"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "I'm not used to ___ up so early.",
+    "choices": [
+      "get",
+      "getting",
+      "got",
+      "gets"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "The man ___ lives next door is a doctor.",
+    "choices": [
+      "which",
+      "whose",
+      "who",
+      "whom"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "I ___ my keys, so I couldn't open the door.",
+    "choices": [
+      "have lost",
+      "lose",
+      "was losing",
+      "had lost"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B1",
+    "topic": "GRAMMAR",
+    "question": "You don't have to come, ___?",
+    "choices": [
+      "do you",
+      "don't you",
+      "have you",
+      "are you"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "A synonym of 'huge' is ___.",
+    "choices": [
+      "tiny",
+      "enormous",
+      "narrow",
+      "quiet"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "If you 'postpone' a meeting, you ___ it.",
+    "choices": [
+      "cancel it and never hold it",
+      "start it earlier than planned",
+      "move it to a later time",
+      "forget that it was planned"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "A person you work with is your ___.",
+    "choices": [
+      "neighbour",
+      "relative",
+      "stranger",
+      "colleague"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "'Reliable' describes someone you can ___.",
+    "choices": [
+      "trust",
+      "avoid",
+      "copy",
+      "ignore"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "When you ___ a book from a library, you must return it.",
+    "choices": [
+      "lend",
+      "borrow",
+      "sell",
+      "lose"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "The opposite of 'accept' is ___.",
+    "choices": [
+      "agree",
+      "allow",
+      "refuse",
+      "admit"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "A ___ is a long period of dry weather with no rain.",
+    "choices": [
+      "flood",
+      "breeze",
+      "frost",
+      "drought"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "To 'cancel' a flight means to ___.",
+    "choices": [
+      "decide it will not happen",
+      "change it to a much faster plane",
+      "book a better seat for the trip",
+      "pay extra money for more luggage"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B1",
+    "topic": "VOCABULARY",
+    "question": "Which word means 'a feeling of being worried about something'?",
+    "choices": [
+      "delight",
+      "anxiety",
+      "courage",
+      "patience"
+    ],
+    "answer": 2
+  },
+  {
     "level": "B2",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "I wish I ___ more time to study last year.",
     "choices": [
       "have",
       "had",
-      "had had",
-      "would have"
+      "would have",
+      "had had"
     ],
-    "answer": 3
+    "answer": 4
   },
   {
     "level": "B2",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "He suggested ___ a taxi to avoid the traffic.",
     "choices": [
-      "to take",
       "taking",
+      "to take",
       "take",
       "took"
     ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "By the time we arrived, the film ___.",
+    "choices": [
+      "already started",
+      "had already started",
+      "has already started",
+      "was already starting"
+    ],
     "answer": 2
   },
   {
     "level": "B2",
-    "topic": "grammar",
-    "question": "By the time we arrived, the film ___.",
+    "topic": "VOCABULARY",
+    "question": "Which word means 'unwilling to change your opinion'?",
     "choices": [
-      "already started",
-      "has already started",
-      "had already started",
-      "was already starting"
+      "flexible",
+      "generous",
+      "stubborn",
+      "curious"
     ],
     "answer": 3
   },
   {
     "level": "B2",
-    "topic": "vocabulary",
-    "question": "Which word means 'unwilling to change your opinion'?",
+    "topic": "GRAMMAR",
+    "question": "Had I known about the traffic, I ___ earlier.",
     "choices": [
-      "flexible",
-      "stubborn",
-      "generous",
-      "curious"
+      "would leave",
+      "had left",
+      "left",
+      "would have left"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "She is said ___ the best surgeon in the country.",
+    "choices": [
+      "to be",
+      "being",
+      "be",
+      "to being"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "The more you practise, ___ you become.",
+    "choices": [
+      "better",
+      "the better",
+      "the best",
+      "best"
     ],
     "answer": 2
   },
   {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "Despite ___ hard, he failed the exam.",
+    "choices": [
+      "he studied",
+      "to study",
+      "studying",
+      "studied"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "No sooner had we sat down ___ the music started.",
+    "choices": [
+      "when",
+      "then",
+      "that",
+      "than"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "She denied ___ the money.",
+    "choices": [
+      "taking",
+      "to take",
+      "take",
+      "took"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "GRAMMAR",
+    "question": "If only I ___ harder when I was at school!",
+    "choices": [
+      "studied",
+      "had studied",
+      "study",
+      "would study"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "A person who is 'ambitious' has a strong desire to ___.",
+    "choices": [
+      "relax",
+      "hide",
+      "succeed",
+      "obey"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "To 'overcome' a problem means to ___ it.",
+    "choices": [
+      "ignore it and hope it disappears",
+      "make it bigger than before",
+      "explain it to everyone twice",
+      "deal with it successfully"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "Which word is closest in meaning to 'reluctant'?",
+    "choices": [
+      "unwilling",
+      "eager",
+      "careful",
+      "lucky"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "A 'deadline' is ___.",
+    "choices": [
+      "a line drawn on a map to show borders",
+      "the time by which something must be finished",
+      "a long queue of people waiting to enter",
+      "a short break taken in the middle of work"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "If an event is 'inevitable', it ___.",
+    "choices": [
+      "is very unlikely",
+      "happens every day",
+      "cannot be avoided",
+      "is always dangerous"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "To 'inherit' something means to ___ it from someone who has died.",
+    "choices": [
+      "steal",
+      "design",
+      "repair",
+      "receive"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "Which word means 'happening once a year'?",
+    "choices": [
+      "annual",
+      "monthly",
+      "weekly",
+      "daily"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "A 'pessimist' is someone who ___.",
+    "choices": [
+      "always laughs",
+      "expects the worst",
+      "never sleeps",
+      "loves taking risks"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "B2",
+    "topic": "VOCABULARY",
+    "question": "To 'hesitate' means to ___ before doing something.",
+    "choices": [
+      "hurry",
+      "shout",
+      "pause",
+      "agree"
+    ],
+    "answer": 3
+  },
+  {
     "level": "C1",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "Not only ___ late, but he also forgot the documents.",
     "choices": [
-      "he arrived",
       "did he arrive",
+      "he arrived",
       "he did arrive",
       "arrived he"
     ],
-    "answer": 2
+    "answer": 1
   },
   {
     "level": "C1",
-    "topic": "vocabulary",
+    "topic": "VOCABULARY",
     "question": "The committee's decision was ___ by a lack of evidence.",
     "choices": [
-      "undermined",
       "underlined",
+      "undermined",
       "undertaken",
       "underestimated"
     ],
-    "answer": 1
+    "answer": 2
   },
   {
     "level": "C1",
-    "topic": "grammar",
+    "topic": "GRAMMAR",
     "question": "Which sentence is correct?",
     "choices": [
-      "Hardly had she left when the phone rang.",
       "Hardly she had left when the phone rang.",
       "Hardly had she left than the phone rang.",
+      "Hardly had she left when the phone rang.",
       "Hardly she left when did the phone ring."
     ],
-    "answer": 1
+    "answer": 3
   },
   {
     "level": "C1",
-    "topic": "vocabulary",
+    "topic": "VOCABULARY",
     "question": "'Ubiquitous' most nearly means:",
     "choices": [
       "rare",
-      "found everywhere",
       "dangerous",
-      "ancient"
+      "ancient",
+      "found everywhere"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "Rarely ___ such a talented young pianist.",
+    "choices": [
+      "have I seen",
+      "I have seen",
+      "I saw",
+      "seen I"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "It is high time the government ___ action.",
+    "choices": [
+      "takes",
+      "took",
+      "will take",
+      "take"
     ],
     "answer": 2
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "Had it not been for your advice, we ___ a terrible mistake.",
+    "choices": [
+      "will make",
+      "made",
+      "would have made",
+      "would make"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "Under no circumstances ___ the door be left unlocked.",
+    "choices": [
+      "does",
+      "is",
+      "has",
+      "should"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "The proposal, ___ details were kept secret, caused controversy.",
+    "choices": [
+      "whose",
+      "which",
+      "that",
+      "of which"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "She would sooner ___ than apologise.",
+    "choices": [
+      "resigns",
+      "resign",
+      "resigned",
+      "resigning"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "Such was the noise ___ nobody could sleep.",
+    "choices": [
+      "than",
+      "as",
+      "that",
+      "which"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "C1",
+    "topic": "GRAMMAR",
+    "question": "Little ___ he know that the decision would change his life.",
+    "choices": [
+      "does",
+      "had",
+      "was",
+      "did"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "A 'meticulous' worker pays great attention to ___.",
+    "choices": [
+      "detail",
+      "money",
+      "praise",
+      "holidays"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "Which phrase is closest in meaning to 'scrutinise'?",
+    "choices": [
+      "ignore completely",
+      "examine closely",
+      "admire openly",
+      "copy exactly"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "A 'candid' opinion is one that is ___.",
+    "choices": [
+      "kept secret",
+      "copied from others",
+      "honest and direct",
+      "extremely short"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "To 'mitigate' the effects of a crisis means to ___ them.",
+    "choices": [
+      "predict them exactly",
+      "make them worse",
+      "hide them from the public",
+      "make them less severe"
+    ],
+    "answer": 4
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "'Ephemeral' describes something that lasts ___.",
+    "choices": [
+      "a very short time",
+      "for centuries",
+      "only in winter",
+      "for ever"
+    ],
+    "answer": 1
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "A 'dilemma' is a situation in which you must ___.",
+    "choices": [
+      "wait for someone else to decide for you",
+      "choose between two difficult options",
+      "repeat the same task many times",
+      "refuse to make any decision at all"
+    ],
+    "answer": 2
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "Which word best describes someone who is 'gullible'?",
+    "choices": [
+      "very angry",
+      "extremely rich",
+      "easily tricked",
+      "always late"
+    ],
+    "answer": 3
+  },
+  {
+    "level": "C1",
+    "topic": "VOCABULARY",
+    "question": "If a plan is 'feasible', it is ___.",
+    "choices": [
+      "very dangerous",
+      "too expensive",
+      "already finished",
+      "possible to do"
+    ],
+    "answer": 4
   }
 ]
