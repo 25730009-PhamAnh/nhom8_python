@@ -1,4 +1,4 @@
-"""Điểm khởi chạy của game: tạo bus chung, mở cửa sổ và chạy vòng lặp của Game Core.
+"""Điểm khởi chạy của game: tạo bus chung, mở cửa sổ, tạo Game Manager rồi chạy vòng lặp của Game Core.
 
 Thoát game thì bus đưa nốt các event đang chờ rồi dừng.
 """
@@ -10,10 +10,12 @@ from game.manager import GameManager
 
 def main() -> None:
     with EventBus() as bus:
-        # Tạo Manager trước Game: Manager phải nghe bus trước khi Core gửi event đầu tiên,
-        # nếu không event bị bỏ. Bus giữ handler của Manager nên không cần giữ biến
+        game = Game(bus)
+        # Tạo Manager sau Game: Manager gửi HighScoreChanged ngay khi được tạo, Core phải nghe trước,
+        # nếu không event bị bỏ. Game.__init__ không gửi event nào nên Manager không lỡ event nào của Core.
+        # Bus giữ handler của Manager nên không cần giữ biến
         GameManager(bus)
-        Game(bus).run()
+        game.run()
 
 
 if __name__ == "__main__":

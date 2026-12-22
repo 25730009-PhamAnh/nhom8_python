@@ -1,0 +1,70 @@
+"""Số của một lượt chơi: tim, số lần đụng, điểm, cấp độ và điểm cao (logic thuần, không gửi event).
+
+File này là Python thuần, không dùng pygame và không import Core (quy tắc ở game/events/definitions.py).
+GameManager đọc các số ở đây rồi gửi event; RunState không biết gì về bus.
+"""
+
+from game.events.definitions import LEVELS
+from game.manager.config import GameConfig
+
+
+def level_for(score: int, points_per_level: int) -> str:
+    """Cấp độ theo điểm: cứ `points_per_level` điểm lên một cấp, tới C1 thì dừng.
+
+    Với 500 điểm mỗi cấp: 0–499 là A1, 500–999 là A2, ..., từ 2000 trở lên là C1.
+    Điểm âm được coi là 0, nên kết quả luôn nằm trong LEVELS.
+    """
+    index = max(score, 0) // points_per_level
+    return LEVELS[min(index, len(LEVELS) - 1)]
+
+
+class RunState:
+    """Giữ số của lượt đang chơi. Mọi con số lấy từ game config, không viết cứng.
+
+    Luật (spec mục 5, 6, 7, 9):
+    - Va chạm chỉ tăng số lần đụng (`hit`), không trừ tim.
+    - Trả lời sai hoặc hết giờ mới mất 1 tim (`lose_life`); hết tim là thua.
+    - `saved_best` là kỷ lục đã lưu, chốt lúc bắt đầu lượt. `best` (số hiện ở BEST) là max của kỷ lục
+      đã lưu và điểm hiện tại; `new_best` so điểm với kỷ lục đã lưu.
+    """
+
+    def __init__(self, config: GameConfig) -> None:
+        self._config = config
+        self.max_lives = config.lives  # GameConfig đã kiểm tra là int > 0
+        self.start(0)
+
+    def start(self, saved_best: int) -> None:
+        """Bắt đầu lượt mới: tim đầy, chưa đụng lần nào, điểm 0, nhớ kỷ lục đã lưu."""
+        self.lives = self.max_lives
+        self.deaths = 0  # số lần đụng của lượt này, Core hiện là "Death #N"
+        self.score = 0
+        self.saved_best = saved_best
+
+    @property
+    def level(self) -> str:
+        """Cấp độ tính thẳng từ điểm, nên không bao giờ lệch với điểm."""
+        return level_for(self.score, self._config.points_per_level)
+
+    @property
+    def best(self) -> int:
+        """Điểm cao hiển thị: kỷ lục đã lưu, hoặc điểm hiện tại nếu đã vượt."""
+        return max(self.saved_best, self.score)
+
+    @property
+    def new_best(self) -> bool:
+        """True nếu điểm lượt này cao hơn kỷ lục đã lưu lúc bắt đầu lượt."""
+        return self.score > self.saved_best
+
+    @property
+    def out_of_lives(self) -> bool:
+        """True khi hết tim, tức là thua."""
+        return self.lives == 0
+
+    def hit(self) -> int:
+        """Nhân vật đụng chướng ngại vật: tăng số lần đụng rồi trả về số đó. Không trừ tim."""
+        self.deaths += 1
+        return self.deaths
+
+    def lose_life(self) -> None:
+        """Trả lời sai hoặc hết giờ: mất 1 tim, không xuống dưới 0."""
+        self.lives = max(self.lives - 1, 0)
