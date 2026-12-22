@@ -81,7 +81,7 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
 │   └── events/      gửi và nhận event giữa các module (#24)
-├── tests/           unit test (hiện chỉ module event)
+├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
