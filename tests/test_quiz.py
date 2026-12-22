@@ -57,6 +57,14 @@ class QuizBankTest(unittest.TestCase):
             self.assertIsNotNone(question)
             self.assertEqual(question.level, level)
 
+    def test_real_data_topics_and_answer_positions(self) -> None:
+        """Topic chỉ là GRAMMAR hoặc VOCABULARY; đáp án đúng rải đều ở cả 4 vị trí."""
+        rows = json.loads((ROOT / "data" / "quiz" / "questions.json").read_text(encoding="utf-8"))
+        self.assertLessEqual({r["topic"] for r in rows}, {"GRAMMAR", "VOCABULARY"})
+        for position in range(1, 5):
+            used = sum(1 for r in rows if r["answer"] == position)
+            self.assertGreaterEqual(used, len(rows) * 0.15, f"answer {position} is rare")
+
     # --- Trả câu hỏi ---
 
     def test_question_has_text_four_choices_answer_and_topic(self) -> None:
@@ -131,6 +139,12 @@ class QuizBankTest(unittest.TestCase):
         self.assertEqual(bank.get_question("B2").level, "B2")
         self.assertEqual(bank.get_question("B2").level, "A2")  # B2 hết, B1 trống -> A2
         self.assertIsNotNone(bank.get_question("B2"))  # hết sạch -> lặp lại, không phải None
+
+    def test_falls_back_to_the_nearest_lower_level_first(self) -> None:
+        """Có câu ở A1 và B1, hỏi B2 thì phải ra B1 trước, không nhảy thẳng xuống A1."""
+        bank, _ = self.bank([row("A1", "easy"), row("B1", "middle")])
+        self.assertEqual(bank.get_question("B2").text, "middle")
+        self.assertEqual(bank.get_question("B2").text, "easy")
 
     def test_level_missing_from_file_falls_back_too(self) -> None:
         bank, _ = self.bank([row("A1", "easy")])
