@@ -59,7 +59,7 @@ class Player(pygame.sprite.Sprite):
     def reset(self) -> None:
         """Về trạng thái lúc mới vào game: đứng trên mặt đất ở PLAYER_X, không nhảy, không cúi, tốc độ gốc.
 
-        Dùng khi chơi lại từ đầu (Game.restart) để giữ nguyên object thay vì tạo Player mới.
+        Dùng khi dọn cảnh (Game.reset_scene) để giữ nguyên object thay vì tạo Player mới.
         """
         # Tốc độ chạy (px/giây). Nhân vật không tự đi ngang: mặt đất và chướng ngại vật
         # đọc số này để trôi sang trái, nên chạy nhanh hơn thì mọi thứ trôi nhanh hơn.
