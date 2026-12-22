@@ -1,0 +1,268 @@
+# Kiến trúc hệ thống
+
+> Nhóm Ctrl S · Đồ án Lập trình Python · 2026-12-17
+> Luật chơi chi tiết: `3_game_spec.md` · Ý tưởng ban đầu: `1_brainstorm.md`
+
+## 1. Tổng quan
+
+Đây là game chạy né chướng ngại vật trên máy tính. Khi đụng chướng ngại vật, người chơi phải trả lời một câu hỏi tiếng Anh thì mới được chơi tiếp. Game chạy hoàn toàn trên máy, không cần mạng và không có server.
+
+Game gồm **3 module**:
+
+1. **Game Core:** phần chơi và phần hiển thị.
+2. **Quiz:** cung cấp câu hỏi và đáp án.
+3. **Game Manager:** quản lý các chỉ số của game.
+
+## 2. Công nghệ
+
+| Hạng mục | Lựa chọn |
+|---|---|
+| Ngôn ngữ | Python 3.14 |
+| Thư viện game | pygame-ce (vòng lặp game, vẽ, va chạm, âm thanh, bàn phím/chuột) |
+| Dữ liệu | File JSON (bộ câu hỏi, cấu hình game, điểm cao) |
+| Kiểm thử | `unittest` có sẵn của Python, hiện chỉ cho module event; GitHub Actions tự chạy cho mỗi PR và mỗi lần có code mới vào `main` |
+
+## 3. Sơ đồ module
+
+![Sơ đồ module](module_diagram_old.png)
+
+*Hình: sơ đồ ban đầu, trước #24; sơ đồ chữ bên dưới là bản mới.*
+
+```
+                    ┌────────────────────────────────────────┐
+                    │               GAME CORE                │
+                    │  nhảy, chướng ngại vật, va chạm,       │
+                    │  hiển thị tim / điểm / câu hỏi         │
+                    └──┬──────────▲────────────┬─────────▲───┘
+           yêu cầu câu │          │ trả về     │ CORE    │ MANAGER
+           hỏi cấp B1  │          │ câu hỏi    │         │
+                       ▼          │ + đáp án   ▼         │
+                 ┌─────────────────┐       ┌──────────────────────┐
+                 │      QUIZ       │       │      EVENT BUS       │
+                 └────────┬────────┘       │     game/events/     │
+                          │                └───┬─────────▲────────┘
+                          │                    │ CORE    │ MANAGER
+                     bộ câu hỏi                ▼         │
+                                           ┌──────────────────────┐
+                                           │     GAME MANAGER     │
+                                           └──────────┬───────────┘
+                                                      │
+                                         điểm · mạng · tốc độ · game config
+```
+
+- **Game Core và Game Manager không gọi nhau** mà gửi event qua bus (`game/events/`). Game Core gửi lên `Channel.CORE`, Game Manager gửi lên `Channel.MANAGER`. Mỗi channel có hàng đợi và luồng riêng.
+- **Game Core vẫn gọi thẳng Quiz** để lấy câu hỏi. Chuyển Quiz sang event tính sau.
+- **Quiz** và **Game Manager** không biết nhau và cũng không biết Game Core. Quiz chỉ trả lời khi Game Core hỏi. Game Manager chỉ nghe event trên `Channel.CORE` và gửi event lên `Channel.MANAGER`.
+- Quiz và Game Manager **không vẽ gì lên màn hình và không dùng pygame**. Đây là hai module logic thuần Python. Mọi thứ người chơi nhìn thấy đều nằm trong Game Core.
+
+## 4. Các module
+
+### 4.1. Game Core: logic chơi và hiển thị
+
+**Nhiệm vụ**
+
+- Chạy vòng lặp game, nhận phím và chuột.
+- Logic chơi: nhân vật chạy, nhảy, cúi; sinh và di chuyển chướng ngại vật; phát hiện va chạm.
+- Trong lúc hỏi: hiện bảng câu hỏi, đếm giờ, nhận đáp án người chơi chọn (phím 1–4 hoặc chuột) rồi so với đáp án đúng do Quiz trả về.
+- Hiển thị:
+  - HUD gồm tim, điểm, cấp độ và điểm cao;
+  - bảng câu hỏi;
+  - màn hình bắt đầu và màn hình thua;
+  - đếm ngược 3‑2‑1.
+- Nạp hình, âm thanh, font. Thiếu file thì dùng đồ thay thế (khối xám, im lặng, font mặc định).
+
+**Làm việc với module khác**
+
+- Gửi **event** lên `Channel.CORE` mỗi khi có chuyện xảy ra trong lúc chơi.
+- Nghe `Channel.MANAGER` và làm theo **game event** mà Game Manager báo lại, ví dụ đổi tốc độ, đổi cấp độ hoặc chuyển sang màn hình thua.
+- Khi va chạm, dùng cấp độ mới nhất đã nhận qua event rồi yêu cầu Quiz đưa một câu hỏi ở cấp đó.
+- Game Core **không tự đổi** điểm, số tim hay tốc độ. Nó giữ con số mới nhất nhận qua event để dùng và hiển thị.
+- Handler của Game Core chạy trên luồng của channel `MANAGER`, không phải vòng lặp game: chỉ ghi lại số hoặc bật cờ, không gọi pygame.
+
+### 4.2. Quiz: lấy câu hỏi và đáp án
+
+**Nhiệm vụ**
+
+- Đọc bộ câu hỏi từ file JSON và kiểm tra câu hỏi nào hợp lệ.
+- Khi được yêu cầu một cấp độ (A1, A2, B1, B2 hoặc C1), trả về **một câu hỏi** gồm câu hỏi, 4 lựa chọn, đáp án đúng và chủ đề.
+- Chọn câu hỏi theo luật:
+  - chọn ngẫu nhiên;
+  - không lặp lại câu đã hỏi trong cùng một lượt chơi;
+  - cấp độ hết câu thì lấy câu ở cấp thấp hơn.
+
+**Nhận vào**
+
+- Cấp độ cần hỏi.
+- Lệnh "bắt đầu lượt mới" để xoá danh sách câu đã hỏi.
+
+**Trả ra**
+
+- Một câu hỏi kèm đáp án.
+- Hoặc báo "không có câu hỏi hợp lệ" khi file câu hỏi bị hỏng hoặc trống.
+
+Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim. Những việc đó thuộc về Game Core và Game Manager.
+
+### 4.3. Game Manager: quản lý chỉ số
+
+**Nhiệm vụ**
+
+| Chỉ số | Game Manager làm gì |
+|---|---|
+| **Điểm** | Tăng theo quãng đường chạy được. Giữ điểm cao và đọc/ghi điểm cao vào file. |
+| **Mạng** | Giữ số tim, trừ tim khi trả lời sai, đếm số lần va chạm. |
+| **Tốc độ** | Tính tốc độ và cấp độ theo quãng đường, có giới hạn tối đa. |
+| **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ (ví dụ chướng ngại vật bay chỉ có từ A2) cũng là việc của Game Manager. Từ #15, Game Manager giữ file `data/obstacles/patterns.json`; trước đó Game Core tạm tự gửi pattern cho chính mình. |
+
+**Event nhận từ Game Core** (trên `Channel.CORE`)
+
+- Bắt đầu lượt mới (`RunStarted`)
+- Chạy thêm được một đoạn
+- Va chạm (`PlayerHitObstacle`)
+- Trả lời đúng
+- Trả lời sai (hết giờ cũng tính là sai)
+- Xin pattern (`PatternRequested`): hàng đợi pattern của Core trống. Vẫn trống thì Core xin lại sau mỗi giây.
+
+**Game event báo lại cho Game Core** (trên `Channel.MANAGER`). Tim, điểm, cấp độ, điểm cao: mỗi con số một event riêng.
+
+- Số tim (`LivesChanged`, kèm số tim còn lại và số tim tối đa): gửi lúc bắt đầu lượt và mỗi lần mất tim.
+- Điểm (`ScoreChanged`): gửi lúc bắt đầu lượt và mỗi lần điểm đổi.
+- Cấp độ (`LevelChanged`, kèm cấp mới): gửi lúc bắt đầu lượt và mỗi lần lên cấp.
+- Điểm cao (`HighScoreChanged`): gửi ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
+- Đổi tốc độ
+- Hết tim, tức là thua (`OutOfLives`, kèm điểm cuối và có phá kỷ lục hay không). Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
+- Pattern (`PatternsAdded`): một hoặc nhiều pattern, mỗi pattern có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
+
+Game Core không hỏi thẳng Game Manager. Giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
+
+## 5. Luồng hoạt động
+
+**Vòng lặp game:** mỗi khung hình (60 lần/giây), Game Core làm 3 việc theo thứ tự:
+
+```
+Nhận input (phím, chuột) ──► Cập nhật trạng thái ──► Vẽ lên màn hình
+```
+
+**Event:** mỗi channel có hàng đợi và luồng riêng, không nằm trong vòng lặp game. Thứ tự giữ đúng trong từng channel. Mọi mũi tên giữa Game Core và Game Manager bên dưới là event đi qua bus.
+
+**Khi đang chạy**
+
+```
+Game Core ── event "chạy thêm được một đoạn" ──► Game Manager
+          ◄── game event "lên cấp" / "đổi tốc độ" (nếu có) ──
+```
+
+**Pattern chướng ngại vật**
+
+```
+Game Core ── event "xin pattern" (hàng đợi trống; vẫn trống thì 1 giây sau xin lại) ──► Game Manager
+          ◄── game event "pattern" (một hoặc nhiều, gửi lúc nào cũng được) ──
+```
+
+Hai bên không chờ nhau. Hàng đợi trống thì không có chướng ngại vật, nhân vật vẫn chạy. Pattern mới luôn cách pattern trước ít nhất một khoảng nghỉ cố định.
+
+**Khi va chạm**
+
+```
+Game Core phát hiện va chạm, dừng cảnh chơi
+      │
+      ├── event "va chạm" ─────────────────────► Game Manager (đếm số lần va chạm)
+      ├── dùng cấp độ mới nhất đã nhận qua event "lên cấp", ví dụ "B1"
+      └── yêu cầu câu hỏi cấp "B1" ────────────► Quiz ──► câu hỏi + đáp án
+      │
+      ▼
+Game Core hiện bảng câu hỏi, đếm giờ, chờ người chơi chọn rồi so với đáp án
+      │
+      ├── Đúng ──► event "trả lời đúng" ──► Game Manager
+      │            Game Core dọn chướng ngại vật, đếm 3‑2‑1, chạy tiếp
+      │
+      └── Sai / hết giờ ──► event "trả lời sai" ──► Game Manager
+                 │
+                 ├── game event "mất tim" ──► Game Core xin Quiz câu khác, hỏi tiếp
+                 └── game event "hết tim" ──► Game Core hiện màn hình thua
+```
+
+Chi tiết từng bước (thời gian, cách hiển thị đúng/sai, độ khó…) nằm trong `3_game_spec.md`.
+
+## 6. Nguyên tắc thiết kế
+
+1. **Game Core và Game Manager chỉ nói chuyện qua event.** Hai bên không import nhau, chỉ import `game/events/`. Channel và event định nghĩa ở một chỗ: `game/events/definitions.py`. Game Core vẫn gọi thẳng Quiz. Quiz và Game Manager không gọi nhau và không gọi ngược lên Game Core. Mỗi module vì vậy làm và chạy thử được một mình.
+2. **Mỗi dữ liệu có đúng một chủ.** Câu hỏi thuộc Quiz. Điểm, mạng, tốc độ và config thuộc Game Manager. Game Core giữ con số mới nhất nhận qua event để dùng và hiển thị, nhưng chỉ Game Manager được đổi số.
+3. **Game Core chỉ báo chuyện, Game Manager quyết định con số.** Ví dụ, Game Core báo "trả lời sai" chứ không tự trừ tim. Game Manager trừ tim và báo lại "mất tim" hay "hết tim".
+4. **Phần hiển thị tách khỏi phần logic.** Chỉ Game Core dùng pygame. Quiz và Game Manager là Python thuần, nên chạy thử được bằng một đoạn script nhỏ mà không cần mở cửa sổ game.
+5. **Trao đổi bằng dữ liệu đơn giản.** Giữa các module chỉ truyền số, chữ, đúng/sai và câu hỏi dạng dữ liệu (câu hỏi, 4 lựa chọn, đáp án).
+6. **Dữ liệu tách khỏi code.** Câu hỏi nằm trong file JSON, các con số nằm trong game config. Thêm câu hỏi hay chỉnh độ khó không cần sửa code.
+7. **Không bao giờ văng vì thiếu file.** Thiếu hình, âm thanh hoặc font thì dùng đồ thay thế. File câu hỏi lỗi thì báo cho người chơi biết thay vì crash.
+8. **Handler chạy trên luồng của channel.** Handler của Game Core chỉ ghi lại số hoặc bật cờ, không gọi pygame; vòng lặp game đọc lại khi cập nhật và vẽ. Module nghe từ hai channel trở lên phải tự khoá dữ liệu dùng chung. Bus theo kiểu fire and forget: handler tự bắt lỗi của mình; lỗi lọt ra thì bus chỉ in một dòng cảnh báo rồi chạy tiếp.
+9. **Cả chương trình chỉ có một bus.** `EventBus` là singleton: gọi `EventBus()` ở đâu cũng nhận cùng một bus. `main.py` tạo bus rồi truyền vào các module qua constructor. Chỉ `main.py` được dừng bus.
+
+## 7. Tổ chức mã nguồn
+
+```
+nhom8_python/
+├── main.py          điểm khởi chạy
+├── game/
+│   ├── core/        Module 1 · Game Core
+│   ├── quiz/        Module 2 · Quiz
+│   ├── manager/     Module 3 · Game Manager
+│   └── events/      gửi và nhận event giữa các module
+├── tests/           unit test (hiện chỉ module event)
+├── .github/         GitHub tự chạy unit test (workflows/test.yml)
+├── data/            bộ câu hỏi, game config, điểm cao
+└── assets/          hình, âm thanh, font
+```
+
+### Dữ liệu chướng ngại vật (`data/obstacles/`)
+
+Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, không phải sửa code. File JSON không ghi được chú thích, nên cách viết ghi ở đây.
+
+**Danh mục chướng ngại vật** `obstacles.json` (thuộc Game Core):
+
+```json
+[
+  {"id": "cactus", "type": "ground", "frames": ["obstacle_cactus.png"]},
+  {"id": "bee",    "type": "air",    "frames": ["obstacle_bee_1.png", "obstacle_bee_2.png"]}
+]
+```
+
+- `id`: tên để pattern gọi tới, không trùng nhau.
+- `type`: `ground` (đặt trên mặt đất) hoặc `air` (đặt ở độ cao ghi trong pattern). Loại chỉ quyết định chỗ vẽ, ngoài ra mọi chướng ngại vật xử lý giống nhau.
+- `frames`: tên file hình trong `assets/images/`. Một file là hình đứng yên, nhiều file là hình động. Spec mục 10 yêu cầu chướng ngại vật bay có từ 2 khung trở lên; đây là yêu cầu cho người vẽ, code không kiểm tra.
+- Thêm chướng ngại vật mới: chép hình vào `assets/images/`, thêm một dòng vào danh mục, rồi dùng `id` đó trong pattern.
+
+**Pattern** `patterns.json` (từ #15 thuộc Game Manager):
+
+```json
+[
+  {"name": "hai xuong rong", "obstacles": [["cactus", 0], ["cactus", 380]]},
+  {"name": "da roi ong", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
+]
+```
+
+- `name` chỉ để đọc cho dễ và để in cảnh báo; `obstacles` là danh sách chướng ngại vật của pattern.
+- Chướng ngại vật dưới đất viết `[id, vị trí]`. Chướng ngại vật bay viết `[id, vị trí, độ cao]`, với độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
+- Vị trí tính bằng px ở tốc độ gốc, đo từ mép trái của chướng ngại vật đầu tiên. Khi nhân vật chạy nhanh hơn, game tự giãn khoảng cách theo tỉ lệ tốc độ, nên thời gian để né vẫn y như lúc thiết kế. Pattern có né kịp không thì người thiết kế tự chơi thử.
+- Độ cao `head` tính từ hình nhân vật thật (giữa đỉnh đầu lúc cúi và lúc đứng), nên đổi hình nhân vật thì không phải sửa pattern.
+- Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới (ví dụ `"min_level"`) không phải đổi cách viết.
+
+**File sai:** một dòng danh mục sai thì bỏ dòng đó; một pattern có chỗ sai thì bỏ cả pattern đó. Mỗi lần bỏ đều in một dòng cảnh báo ra stderr ghi rõ chỗ sai. File thiếu, hỏng, hoặc không còn gì hợp lệ thì dùng dữ liệu viết sẵn trong code. Người chơi không thấy gì.
+
+## 8. Xử lý lỗi
+
+Mọi chỗ đọc file đều bắt ngoại lệ và có phương án dự phòng:
+
+- **Hình, âm thanh, font** (Game Core): dùng đồ thay thế.
+- **Game config** (Game Manager): dùng giá trị mặc định.
+- **Điểm cao** (Game Manager): coi như bằng 0.
+
+Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào. Khi đó Game Core báo lỗi ở màn hình bắt đầu.
+
+## 9. Các hướng đã cân nhắc
+
+| Quyết định | Đã chọn | Không chọn | Lý do |
+|---|---|---|---|
+| Thư viện | pygame-ce | PyQt6 | pygame-ce có sẵn công cụ cho game 2D. PyQt6 hợp với ứng dụng dạng form, phải tự làm vòng lặp game và va chạm. `pygame` bản gốc chưa hỗ trợ Python 3.14. |
+| Ai vẽ bảng câu hỏi | Game Core | Quiz | Mọi thứ trên màn hình nằm một chỗ thì giao diện đồng bộ, còn Quiz chỉ lo dữ liệu nên đơn giản và chạy thử được không cần pygame. |
+| Ai giữ điểm, mạng, tốc độ | Game Manager | Rải rác trong Game Core | Gom về một chỗ thì luật tính điểm, trừ tim, tăng tốc dễ đọc và dễ chỉnh. Game Core không phình to. |
+| Ai chấm đáp án | Game Core so với đáp án Quiz trả về | Quiz chấm | Quiz chỉ trả câu hỏi kèm đáp án, không cần biết người chơi đã chọn gì. Kết quả đúng/sai đi thẳng sang Game Manager. |
+| Câu hỏi hiển thị ở đâu | Một chế độ bên trong màn hình chơi | Màn hình riêng | Cảnh chơi phải đứng yên phía sau bảng câu hỏi. |

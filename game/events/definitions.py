@@ -8,12 +8,13 @@ Thêm một event:
 - Docstring ghi rõ bên nào gửi và gửi lên channel nào.
 - Dữ liệu chỉ là số, chữ, đúng/sai hoặc tuple.
 
-Ví dụ (chưa phải event thật, issue nào cần thì thêm):
+Ví dụ (rút gọn từ `LivesChanged` ở dưới):
 
     @dataclass(frozen=True)
     class LivesChanged:
-        # Manager gửi lên Channel.MANAGER khi số tim đổi (event thật thì viết thành docstring)
+        # Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần số tim đổi (bản thật viết thành docstring)
         lives: int
+        max_lives: int
 
 Bên nhận viết một handler chỉ nhận đúng loại event đó, bus đọc loại từ chú thích kiểu:
 
@@ -67,3 +68,68 @@ class PatternsAdded:
 @dataclass(frozen=True)
 class PlayerHitObstacle:
     """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần."""
+
+
+# HUD, màn hình bắt đầu và màn hình thua (#9, #13)
+
+
+@dataclass(frozen=True)
+class RunStarted:
+    """Core gửi lên Channel.CORE khi người chơi bấm Space ở màn hình bắt đầu hoặc màn hình thua.
+
+    Manager đặt lại số của lượt mới rồi gửi LivesChanged, ScoreChanged, LevelChanged và HighScoreChanged.
+    """
+
+
+@dataclass(frozen=True)
+class LivesChanged:
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần số tim đổi.
+
+    `max_lives` là số tim lúc bắt đầu lượt (lấy từ game config), để Core biết vẽ mấy tim rỗng.
+    """
+
+    lives: int
+    max_lives: int
+
+
+@dataclass(frozen=True)
+class ScoreChanged:
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần điểm đổi."""
+
+    score: int
+
+
+# Các cấp độ, từ dễ tới khó
+LEVELS = ("A1", "A2", "B1", "B2", "C1")
+
+
+@dataclass(frozen=True)
+class LevelChanged:
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần đổi cấp.
+
+    `level` là một trong LEVELS.
+    """
+
+    level: str
+
+
+@dataclass(frozen=True)
+class HighScoreChanged:
+    """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
+
+    Lượt nào phá kỷ lục thì gửi event này trước OutOfLives, để màn hình thua hiện đúng điểm cao mới.
+    """
+
+    high_score: int
+
+
+@dataclass(frozen=True)
+class OutOfLives:
+    """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
+
+    Gửi ngay, trước việc chậm như ghi file điểm cao. Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
+    `final_score` là điểm cuối của lượt, `new_best` cho biết lượt này có phá kỷ lục không.
+    """
+
+    final_score: int
+    new_best: bool

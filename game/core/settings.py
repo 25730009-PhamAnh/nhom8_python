@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật và hình thay thế."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật, hình thay thế, chữ, HUD và hai màn hình."""
 
 # Cửa sổ
 WIDTH = 960
@@ -40,3 +40,19 @@ OBSTACLE_PLACEHOLDER_SIZE = (40, 40)  # cỡ khối xám khi thiếu hình chư�
 # Khối xám vẽ thay khi thiếu hình
 PLACEHOLDER_COLOR = (150, 150, 150)
 PLACEHOLDER_DARK = (90, 90, 90)
+
+# Chữ và HUD
+FONT_FILE = "pixel.ttf"  # Pixelify Sans, trong assets/fonts; không có file thì dùng font mặc định của pygame
+TEXT_COLOR = (40, 40, 40)  # xám đậm, đơn sắc
+# Pixelify Sans vẽ trên lưới ô vuông, mỗi ô cao khoảng 1/11 cỡ chữ. Cỡ chữ là bội của 11 thì mỗi ô
+# vừa đúng một số nguyên điểm ảnh, nét chữ đều nhau. Đổi font thì chỉnh lại cả ba cỡ chữ.
+HUD_FONT_SIZE = 22
+HUD_MARGIN = 16  # px, lề từ mép màn hình tới tim và chữ của HUD
+HEART_SIZE = (32, 32)  # hình tim phải đúng cỡ này, code không thu phóng
+HEART_GAP = 6  # px giữa hai tim
+
+# Màn hình bắt đầu và màn hình thua
+TITLE_FONT_SIZE = 77  # chữ to: "English Dash", "GAME OVER"
+SCREEN_FONT_SIZE = 33  # các dòng còn lại
+OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cảnh chơi ở màn hình thua
+GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được

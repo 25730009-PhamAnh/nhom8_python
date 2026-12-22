@@ -125,7 +125,7 @@ class EventBus:
         """Bỏ event vào hàng đợi của channel rồi trả về ngay, không chờ handler."""
         _check_channel(channel)
         if not dataclasses.is_dataclass(event) or isinstance(event, type):
-            raise TypeError(f"send() needs an event object such as LivesChanged(lives=2), got {event!r}")
+            raise TypeError(f"send() needs an event object such as LivesChanged(lives=2, max_lives=3), got {event!r}")
         with self._lock:
             q = self._open_channel(channel)
             if q is None:

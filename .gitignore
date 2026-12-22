@@ -10,3 +10,6 @@ __pycache__/
 
 # Điểm cao sinh ra khi chơi, mỗi máy một file riêng
 data/highscore.json
+
+# Spec và plan do Superpowers sinh ra, chỉ dùng cục bộ
+Docs/SuperPower/
