@@ -1,4 +1,4 @@
-"""Màn hình bắt đầu và màn hình thua (spec mục 2): chữ canh giữa, vẽ đè lên cảnh chơi đang đứng yên."""
+"""Chữ của màn hình bắt đầu, màn hình thua (spec mục 2) và số đếm ngược, vẽ đè lên cảnh chơi đang đứng yên."""
 
 import pygame
 
@@ -13,7 +13,7 @@ _LINE_GAP = 14  # px giữa hai dòng chữ thường
 
 
 class Screens:
-    """Vẽ chữ của màn hình bắt đầu và màn hình thua, số lấy từ ManagerStats.
+    """Vẽ chữ của màn hình bắt đầu, màn hình thua và số đếm ngược, số lấy từ ManagerStats.
 
     Phải tạo sau pygame.display.set_mode().
     """
@@ -22,12 +22,20 @@ class Screens:
         self.stats = stats
         self.title_font = load_font(settings.FONT_FILE, settings.TITLE_FONT_SIZE)
         self.text_font = load_font(settings.FONT_FILE, settings.SCREEN_FONT_SIZE)
+        self.countdown_font = load_font(settings.FONT_FILE, settings.COUNTDOWN_FONT_SIZE)
         self._overlay = pygame.Surface((settings.WIDTH, settings.HEIGHT), pygame.SRCALPHA)
         self._overlay.fill((255, 255, 255, settings.OVERLAY_ALPHA))
 
-    def draw_start(self, surface: pygame.Surface) -> None:
-        """Tên game, lời nhắc bấm Space, và điểm cao nếu Manager đã gửi."""
-        lines = [(self.title_font, "English Dash"), (self.text_font, "PRESS SPACE TO START")]
+    def draw_start(self, surface: pygame.Surface, quiz_error: bool = False) -> None:
+        """Tên game, lời nhắc bấm Space, và điểm cao nếu Manager đã gửi.
+
+        `quiz_error` là Quiz không có câu hỏi nào: không chơi được nên báo lỗi thay cho lời nhắc.
+        """
+        lines = [(self.title_font, "English Dash")]
+        if quiz_error:
+            lines += [(self.text_font, "NO VALID QUESTIONS"), (self.text_font, "CHECK THE QUESTION FILE")]
+        else:
+            lines.append((self.text_font, "PRESS SPACE TO START"))
         high_score = self.stats.high_score
         if high_score is not None:
             lines.append((self.text_font, f"BEST {high_score}"))
@@ -48,6 +56,11 @@ class Screens:
         if show_prompt:
             lines.append((self.text_font, "PRESS SPACE TO PLAY AGAIN"))
         self._draw_lines(surface, lines)
+
+    def draw_countdown(self, surface: pygame.Surface, number: int) -> None:
+        """Số đếm ngược to ở giữa màn hình, trước khi chạy tiếp."""
+        image = self.countdown_font.render(str(number), True, settings.TEXT_COLOR)
+        surface.blit(image, image.get_rect(center=(settings.WIDTH // 2, settings.HEIGHT // 2)))
 
     def _draw_lines(self, surface: pygame.Surface, lines: list[tuple[pygame.font.Font, str]]) -> None:
         """Vẽ từng dòng canh giữa theo chiều ngang, xếp từ _TOP xuống, phía trên mặt đất."""
