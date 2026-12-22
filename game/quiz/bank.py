@@ -4,16 +4,19 @@ File này là Python thuần, không dùng pygame và không gọi module khác 
 
 Cách dùng:
     bank = QuizBank()
-    question = bank.get_question("B1")   # Question hoặc None
+    question = bank.get_question("B1")   # Question, hoặc None khi không có câu nào để hỏi
     if question is None:
-        ...                              # hết câu hoặc file hỏng (xem bank.is_empty)
-    question.is_correct(2)               # người chơi chọn lựa chọn thứ 3 (đếm từ 0)
-    bank.new_round()                     # bắt đầu lượt chơi mới: được hỏi lại mọi câu
+        ...                              # ngân hàng rỗng (file thiếu/hỏng/trống), xem bank.is_empty
+    question.is_correct(2)               # người chơi chọn lựa chọn thứ 3 (vị trí đếm từ 0)
+    bank.new_round()                     # bắt đầu lượt chơi mới: xoá danh sách câu đã hỏi
+
+Hết câu chưa hỏi ở cấp (và các cấp thấp hơn) thì câu hỏi được phép lặp lại.
 
 Định dạng data/quiz/questions.json: một list, mỗi phần tử là một câu hỏi:
     {"level": "A1", "topic": "grammar", "question": "...",
      "choices": ["...", "...", "...", "..."], "answer": 0}
-`answer` là vị trí (đếm từ 0) của đáp án đúng trong `choices`.
+`answer` là số thứ tự 1-4 của đáp án đúng trong `choices` (3 = lựa chọn thứ ba).
+Trong `Question.answer` đáp án được đổi thành vị trí đếm từ 0 (3 -> 2) để dùng làm chỉ số.
 """
 
 import json
@@ -32,7 +35,7 @@ NUM_CHOICES = 4
 
 @dataclass(frozen=True)
 class Question:
-    """Một câu hỏi: nội dung, 4 lựa chọn, vị trí đáp án đúng (đếm từ 0), chủ đề và cấp độ."""
+    """Một câu hỏi: nội dung, 4 lựa chọn, đáp án đúng (vị trí trong `choices`, đếm từ 0), chủ đề, cấp độ."""
 
     level: str
     topic: str
@@ -41,7 +44,7 @@ class Question:
     answer: int
 
     def is_correct(self, choice_index: int) -> bool:
-        """True nếu người chơi chọn đúng đáp án."""
+        """True nếu người chơi chọn đúng. `choice_index` đếm từ 0: phím 1-4 thì truyền phím - 1."""
         return choice_index == self.answer
 
 
@@ -84,8 +87,8 @@ def _problem(row: object) -> str | None:
         return '"choices" must not contain duplicates'
     answer = row.get("answer")
     # bool là con của int trong Python nên phải loại riêng (true không phải vị trí 1)
-    if isinstance(answer, bool) or not isinstance(answer, int) or not 0 <= answer < NUM_CHOICES:
-        return f'"answer" must be an integer from 0 to {NUM_CHOICES - 1}'
+    if isinstance(answer, bool) or not isinstance(answer, int) or not 1 <= answer <= NUM_CHOICES:
+        return f'"answer" must be an integer from 1 to {NUM_CHOICES}'
     return None
 
 
@@ -116,7 +119,7 @@ class QuizBank:
                 topic=row["topic"].strip(),
                 text=row["question"].strip(),
                 choices=tuple(c.strip() for c in row["choices"]),
-                answer=row["answer"],
+                answer=row["answer"] - 1,  # JSON ghi 1-4, bên trong dùng chỉ số 0-3
             )
             if question.text in seen:  # trùng nội dung thì người chơi sẽ thấy "lặp câu"
                 _warn(f"{self._path.name} item {number}: duplicate question, skipped")
@@ -139,12 +142,25 @@ class QuizBank:
         """Lấy ngẫu nhiên một câu chưa hỏi trong lượt này ở cấp `level`.
 
         Cấp đó hết câu thì lấy ở cấp thấp hơn kế bên (B2 -> B1 -> A2 -> A1).
-        Trả None khi không còn câu nào chưa hỏi từ cấp đó trở xuống, hoặc ngân hàng rỗng
-        (phân biệt bằng `is_empty`). `level` sai là lỗi của người gọi nên báo ValueError.
+        Hết sạch câu chưa hỏi từ cấp đó trở xuống thì cho lặp lại: bỏ đánh dấu "đã hỏi"
+        của các cấp này rồi chọn lại, nên vẫn trả được câu hỏi.
+        Chỉ trả None khi không có câu hợp lệ nào ở cấp `level` trở xuống (ngân hàng rỗng,
+        hay chỉ có câu ở cấp cao hơn); `is_empty` cho biết ngân hàng có rỗng hay không.
+        `level` sai là lỗi của người gọi nên báo ValueError.
         """
         if level not in LEVELS:
             raise ValueError(f"level must be one of {', '.join(LEVELS)}, got {level!r}")
-        for current in reversed(LEVELS[: LEVELS.index(level) + 1]):
+        levels = tuple(reversed(LEVELS[: LEVELS.index(level) + 1]))  # từ level xuống A1
+        question = self._pick_unasked(levels)
+        if question is None and any(self._by_level[current] for current in levels):
+            for current in levels:  # hết sạch -> cho lặp lại
+                self._asked.difference_update(self._by_level[current])
+            question = self._pick_unasked(levels)
+        return question
+
+    def _pick_unasked(self, levels: tuple[str, ...]) -> Question | None:
+        """Chọn ngẫu nhiên một câu chưa hỏi, thử lần lượt từng cấp trong `levels`."""
+        for current in levels:
             pool = [q for q in self._by_level[current] if q not in self._asked]
             if pool:
                 question = self._rng.choice(pool)
