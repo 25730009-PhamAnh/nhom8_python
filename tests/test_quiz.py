@@ -18,8 +18,8 @@ from game.quiz import LEVELS, Question, QuizBank
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def row(level: str, text: str, answer: int = 0) -> dict:
-    """Một câu hỏi hợp lệ để dựng file JSON cho test."""
+def row(level: str, text: str, answer: int = 1) -> dict:
+    """Một câu hỏi hợp lệ để dựng file JSON cho test (`answer` đếm 1-4 như trong file JSON)."""
     return {
         "level": level,
         "topic": "grammar",
@@ -60,13 +60,22 @@ class QuizBankTest(unittest.TestCase):
     # --- Trả câu hỏi ---
 
     def test_question_has_text_four_choices_answer_and_topic(self) -> None:
-        bank, _ = self.bank([row("A1", "Q1", answer=2)])
+        bank, _ = self.bank([row("A1", "Q1", answer=3)])
         question = bank.get_question("A1")
         self.assertEqual(question.text, "Q1")
         self.assertEqual(question.choices, ("a", "b", "c", "d"))
         self.assertEqual(question.topic, "grammar")
+        self.assertEqual(question.answer, 2)  # JSON ghi 3 (số thứ tự) -> chỉ số 2
         self.assertTrue(question.is_correct(2))
-        self.assertFalse(question.is_correct(0))
+        self.assertFalse(question.is_correct(3))
+
+    def test_json_answer_is_one_based(self) -> None:
+        """Spec §8: answer là số thứ tự 1-4, 1 là lựa chọn đầu, 4 là lựa chọn cuối."""
+        for number, expected_text in enumerate(("a", "b", "c", "d"), start=1):
+            with self.subTest(answer=number):
+                bank, _ = self.bank([row("A1", "q", answer=number)])
+                question = bank.get_question("A1")
+                self.assertEqual(question.choices[question.answer], expected_text)
 
     def test_returns_question_of_requested_level(self) -> None:
         bank, _ = self.bank([row("A1", "x"), row("B1", "y"), row("C1", "z")])
@@ -82,15 +91,38 @@ class QuizBankTest(unittest.TestCase):
     def test_no_repeat_within_a_round(self) -> None:
         bank, _ = self.bank([row("A1", f"q{i}") for i in range(5)])
         got = [bank.get_question("A1") for _ in range(5)]
-        self.assertEqual(len({q.text for q in got}), 5)
-        self.assertIsNone(bank.get_question("A1"))  # hết câu thì báo None, không lặp lại
+        self.assertEqual(len({q.text for q in got}), 5)  # 5 câu đầu đều khác nhau
 
-    def test_new_round_allows_asking_again(self) -> None:
-        bank, _ = self.bank([row("A1", "only")])
-        self.assertIsNotNone(bank.get_question("A1"))
-        self.assertIsNone(bank.get_question("A1"))
-        bank.new_round()
-        self.assertEqual(bank.get_question("A1").text, "only")
+    def test_exhausted_questions_may_repeat_instead_of_returning_none(self) -> None:
+        """Spec §8: hết sạch thì cho lặp lại, None chỉ dành cho ngân hàng rỗng."""
+        bank, _ = self.bank([row("A1", f"q{i}") for i in range(3)])
+        first_pass = [bank.get_question("A1").text for _ in range(3)]
+        self.assertEqual(len(set(first_pass)), 3)
+        for _ in range(7):  # qua nhiều vòng vẫn luôn có câu
+            self.assertIn(bank.get_question("A1").text, first_pass)
+
+    def test_repeat_starts_a_fresh_pass_without_repeats_inside_it(self) -> None:
+        bank, _ = self.bank([row("A1", f"q{i}") for i in range(4)])
+        for _ in range(4):
+            bank.get_question("A1")
+        second_pass = [bank.get_question("A1").text for _ in range(4)]
+        self.assertEqual(len(set(second_pass)), 4)  # vòng mới cũng không lặp trong vòng
+
+    def test_new_round_forgets_asked_questions(self) -> None:
+        """Hai câu: hỏi 1 câu rồi new_round thì câu đó phải có thể được hỏi lại ngay.
+
+        Nếu new_round không xoá gì thì lần hỏi thứ hai luôn ra câu còn lại, không bao giờ
+        trùng câu đầu. Seed cố định nên kết quả mỗi lần chạy giống nhau.
+        """
+        repeated = 0
+        for seed in range(20):
+            path = self.dir / "questions.json"
+            path.write_text(json.dumps([row("A1", "x"), row("A1", "y")]), encoding="utf-8")
+            bank = QuizBank(path, rng=random.Random(seed))
+            first = bank.get_question("A1")
+            bank.new_round()
+            repeated += bank.get_question("A1") == first
+        self.assertGreater(repeated, 0)
 
     # --- Hết câu ở cấp thì xuống cấp thấp hơn ---
 
@@ -98,7 +130,7 @@ class QuizBankTest(unittest.TestCase):
         bank, _ = self.bank([row("A2", "low"), row("B2", "high")])
         self.assertEqual(bank.get_question("B2").level, "B2")
         self.assertEqual(bank.get_question("B2").level, "A2")  # B2 hết, B1 trống -> A2
-        self.assertIsNone(bank.get_question("B2"))
+        self.assertIsNotNone(bank.get_question("B2"))  # hết sạch -> lặp lại, không phải None
 
     def test_level_missing_from_file_falls_back_too(self) -> None:
         bank, _ = self.bank([row("A1", "easy")])
@@ -106,7 +138,8 @@ class QuizBankTest(unittest.TestCase):
 
     def test_never_goes_up_to_a_higher_level(self) -> None:
         bank, _ = self.bank([row("C1", "hard")])
-        self.assertIsNone(bank.get_question("A1"))
+        self.assertFalse(bank.is_empty)
+        self.assertIsNone(bank.get_question("A1"))  # không có câu nào ở A1 trở xuống
 
     # --- Kiểm tra câu hỏi hợp lệ ---
 
@@ -117,7 +150,9 @@ class QuizBankTest(unittest.TestCase):
             {**row("A1", "three choices"), "choices": ["a", "b", "c"]},
             {**row("A1", "same choices"), "choices": ["a", "a", "b", "c"]},
             {**row("A1", "empty choice"), "choices": ["a", "b", "c", " "]},
-            {**row("A1", "answer too big"), "answer": 4},
+            {**row("A1", "answer too big"), "answer": 5},
+            {**row("A1", "answer is zero"), "answer": 0},
+            {**row("A1", "answer is negative"), "answer": -1},
             {**row("A1", "answer is bool"), "answer": True},
             {**row("A1", "answer is text"), "answer": "1"},
             {**row("A1", "   ")},
