@@ -14,10 +14,12 @@ from game.events.definitions import PlayerHitObstacle
 
 
 class GameState(Enum):
-    """Trạng thái của cảnh chơi. Core 5 và Core 8 sẽ thêm trạng thái mới (câu hỏi, đếm ngược, màn hình thua)."""
+    """Trạng thái của cảnh chơi.
+
+    Core 8 thêm màn hình bắt đầu và màn hình thua (START, GAME_OVER); Core 5 thêm câu hỏi và đếm ngược.
+    """
 
     RUNNING = auto()  # đang chạy
-    HIT = auto()  # vừa đụng chướng ngại vật, cả cảnh đứng yên
 
 
 class Game:
@@ -73,12 +75,7 @@ class Game:
             elif event.type == pygame.KEYDOWN and event.key in (pygame.K_SPACE, pygame.K_UP):
                 # Chỉ lúc vừa bấm mới bắt đầu nhảy; pygame mặc định không lặp phím
                 # nên giữ Space không nhảy liên tục. Giữ lâu cao hơn: xem Player.update.
-                # Lúc cảnh đứng yên (HIT) thì không nhảy: Space chơi lại, ↑ không làm gì.
-                if self.state is GameState.RUNNING:
-                    self.player.jump()
-                elif event.key == pygame.K_SPACE:
-                    # Tạm: Core 5 thay bằng bảng câu hỏi
-                    self.restart()
+                self.player.jump()
 
     def restart(self) -> None:
         """Chơi lại từ đầu: dọn mọi chướng ngại vật, đặt lại nhân vật và spawner rồi chạy tiếp.
@@ -86,30 +83,35 @@ class Game:
         Giữ nguyên các object (không tạo Player, spawner hay Game mới) vì spawner đã đăng ký
         handler trên bus. Core 8 dùng lại hàm này cho "PRESS SPACE TO PLAY AGAIN".
         """
-        # kill() trả chướng ngại vật về pool; Group.empty() thì không. sprites() trả về một bản sao
-        # nên vừa duyệt vừa kill() được
-        for obstacle in self.obstacles.sprites():
-            obstacle.kill()
+        self._clear_obstacles()
         self.player.reset()
         self.spawner.reset()
         self.state = GameState.RUNNING
 
+    def _clear_obstacles(self) -> None:
+        """Dọn mọi chướng ngại vật trên màn hình và trả chúng về pool."""
+        # kill() trả chướng ngại vật về pool; Group.empty() thì không. sprites() trả về một bản sao
+        # nên vừa duyệt vừa kill() được
+        for obstacle in self.obstacles.sprites():
+            obstacle.kill()
+
     def update(self, dt: float) -> None:
         """Cập nhật mọi sprite, sinh chướng ngại vật mới rồi kiểm tra va chạm, `dt` tính bằng giây.
 
-        Đụng thì chuyển sang HIT và gửi PlayerHitObstacle lên Channel.CORE. Ở HIT không làm gì cả:
-        không cập nhật nên cả cảnh đứng yên (kể cả con trỏ pattern), và không gửi event lần nữa.
+        Đụng thì gửi PlayerHitObstacle lên Channel.CORE, dọn hết chướng ngại vật, bỏ phần còn lại của
+        pattern đang sinh rồi chạy tiếp (tạm tới Core 5). Nhân vật giữ nguyên: đang nhảy thì cứ rơi xuống.
+        Đã dọn hết nên khung sau không đụng lại: mỗi lần đụng gửi đúng một event.
+        Core không tự trừ tim: Game Manager nghe PlayerHitObstacle và quyết định.
         """
-        if self.state is not GameState.RUNNING:
-            return
         self.all_sprites.update(dt)
         # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
         self.spawner.update(dt)
-        # Kiểm tra sau cùng để khung hình đứng yên cho thấy đúng lúc chạm. So theo pixel (mask)
+        # Kiểm tra sau cùng, theo vị trí đã cập nhật của khung này. So theo pixel (mask)
         # chứ không theo rect, nếu không thì cúi vẫn bị tính là đụng chướng ngại vật bay ngang đầu
         if pygame.sprite.spritecollideany(self.player, self.obstacles, pygame.sprite.collide_mask):
-            self.state = GameState.HIT
             self.bus.send(Channel.CORE, PlayerHitObstacle())
+            self._clear_obstacles()
+            self.spawner.drop_current_pattern()
 
     def draw(self) -> None:
         """Vẽ nền và mọi sprite theo thứ tự lớp rồi đưa lên màn hình."""

@@ -156,6 +156,17 @@ class ObstacleSpawner:
         self._cursor = 0.0
         self._retry_in = 0.0  # còn bao nhiêu giây nữa thì được xin pattern lại
 
+    def drop_current_pattern(self) -> None:
+        """Bỏ phần còn lại của pattern đang sinh dở rồi nghỉ PATTERN_GAP trước pattern kế tiếp.
+
+        Dùng khi nhân vật đụng chướng ngại vật (tạm tới Core 5); Core 5 dùng lại sau khi trả lời đúng.
+        Pattern còn trong hàng đợi giữ nguyên, lịch xin pattern (`_retry_in`) cũng giữ nguyên.
+        """
+        self._pattern = None
+        self._index = 0
+        # Con trỏ âm: pattern kế tiếp bắt đầu sau PATTERN_GAP px (ở tốc độ gốc) tính từ lúc này
+        self._cursor = -settings.PATTERN_GAP
+
     def update(self, dt: float) -> None:
         """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái).
 
