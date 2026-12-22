@@ -56,3 +56,13 @@ TITLE_FONT_SIZE = 77  # chữ to: "English Dash", "GAME OVER"
 SCREEN_FONT_SIZE = 33  # các dòng còn lại
 OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cảnh chơi ở màn hình thua
 GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được
+
+# Bảng câu hỏi (giây)
+ANSWER_TIME = 20.0  # thời gian trả lời một câu
+TIMER_BLINK_FROM = 5.0  # còn chừng này giây thì thanh thời gian nhấp nháy
+CORRECT_SHOW_TIME = 1.0  # hiện kết quả đúng
+WRONG_SHOW_TIME = 1.5  # hiện kết quả sai
+
+# Đếm ngược 3-2-1 trước khi chạy tiếp
+COUNTDOWN_FROM = 3
+COUNTDOWN_STEP = 1.0  # giây cho mỗi số

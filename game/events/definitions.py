@@ -67,7 +67,11 @@ class PatternsAdded:
 
 @dataclass(frozen=True)
 class PlayerHit:
-    """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần."""
+    """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần.
+
+    Manager đếm lần đụng rồi trả lời bằng ShowQuiz (còn tim) hoặc GameOver (hết tim).
+    Va chạm không trực tiếp làm mất tim.
+    """
 
 
 # HUD, màn hình bắt đầu và màn hình thua (#9, #13)
@@ -127,9 +131,38 @@ class HighScoreChanged:
 class GameOver:
     """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
 
-    Gửi ngay, trước việc chậm như ghi file điểm cao. Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
+    Gửi sau PlayerHit hoặc WrongAnswer, thay cho ShowQuiz. Gửi ngay, trước việc chậm như ghi file điểm cao.
+    Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
     `final_score` là điểm cuối của lượt, `new_best` cho biết lượt này có phá kỷ lục không.
     """
 
     final_score: int
     new_best: bool
+
+
+# Bảng câu hỏi (#10)
+
+
+@dataclass(frozen=True)
+class ShowQuiz:
+    """Manager gửi lên Channel.MANAGER sau PlayerHit hoặc WrongAnswer, khi người chơi còn tim.
+
+    Core hỏi Quiz một câu ở cấp hiện tại rồi hiện bảng câu hỏi. Hết tim thì Manager gửi GameOver thay vì event này.
+    `death` là số lần đụng của lượt này, tính cả lần vừa đụng (bảng câu hỏi hiện `Death #N`).
+    Trả lời sai thì `death` giữ nguyên vì chưa đụng thêm.
+    """
+
+    death: int
+
+
+@dataclass(frozen=True)
+class RightAnswer:
+    """Core gửi lên Channel.CORE ngay lúc người chơi chọn đúng đáp án."""
+
+
+@dataclass(frozen=True)
+class WrongAnswer:
+    """Core gửi lên Channel.CORE ngay lúc người chơi chọn sai hoặc hết giờ.
+
+    Manager trừ một tim, gửi LivesChanged, rồi gửi ShowQuiz nếu còn tim hoặc GameOver nếu hết tim.
+    """
