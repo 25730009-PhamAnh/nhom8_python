@@ -1,4 +1,4 @@
-# Nguồn hình ảnh
+# Nguồn hình ảnh và font
 
 Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhóm sẽ vẽ hình riêng và thay vào sau (giữ nguyên tên file; hình tim phải đúng 32×32 vì code không thu phóng).
 
@@ -26,3 +26,13 @@ Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhó
 | `heart_empty.png` | `Sprites/Tiles/Default/hud_heart_empty.png` |
 
 Đã chỉnh so với bản gốc: 4 hình nhân vật được cắt bỏ viền trống theo một khung chung (để chân luôn ở cùng một chỗ) rồi thu nhỏ còn 75% (63×76); hình mặt đất thu nhỏ còn 48×48. Hình chướng ngại vật được cắt bỏ viền trống (2 hình ong cắt theo một khung chung để con ong không nhảy lên xuống khi vỗ cánh) rồi thu nhỏ còn 75%. 2 hình tim thu nhỏ từ 64×64 còn 32×32.
+
+# Font
+
+`assets/fonts/pixel.ttf` là font **Pixelify Sans** (bản Regular), dùng cho mọi chữ trong game.
+
+- Tác giả: Stefie Justprince, Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
+- Lấy từ: `fonts/ttf/PixelifySans-Regular.ttf` trong https://github.com/googlefonts/Pixelify-Sans, commit `39df74aba80df8157546034b878e8be1eb565ced` (cùng commit mà Google Fonts dùng)
+- Giấy phép: SIL Open Font License 1.1, toàn văn ở `assets/fonts/OFL.txt`. Được dùng, sửa và phát hành lại miễn phí, kể cả kèm trong phần mềm; khi phát hành lại phải để kèm giấy phép và không được bán riêng file font.
+
+Đã chỉnh so với bản gốc: chỉ đổi tên file thành `pixel.ttf`, nội dung font giữ nguyên.

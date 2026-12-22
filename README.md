@@ -93,6 +93,6 @@ nhom8_python/
     └── fonts/
 ```
 
-## Nguồn hình ảnh
+## Nguồn hình ảnh và font
 
-Hình lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).
+Hình lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Font là [Pixelify Sans](https://github.com/googlefonts/Pixelify-Sans) (giấy phép SIL OFL 1.1). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).

@@ -7,7 +7,7 @@ from game.core.assets import load_font
 from game.core.stats import ManagerStats
 from game.events.definitions import OutOfLives
 
-_TOP = 90  # px, mép trên của dòng đầu tiên; các dòng xếp từ trên xuống nên dòng mới hiện thêm không đẩy dòng cũ
+_TOP = 60  # px, mép trên của dòng đầu tiên; các dòng xếp từ trên xuống nên dòng mới hiện thêm không đẩy dòng cũ
 _TITLE_GAP = 28  # px dưới dòng chữ to
 _LINE_GAP = 14  # px giữa hai dòng chữ thường
 

@@ -143,7 +143,7 @@ RUNNING ───────────► QUIZ ──đúng──► COUNTDOW
 
 **Phong cách:** đơn sắc (trắng – xám – đen), pixel tối giản. Nhân vật và chướng ngại vật do nhóm tự thiết kế, không dùng hình của Chrome Dino.
 
-**Chữ trong game:** toàn bộ bằng tiếng Anh, vì font pixel thường không có dấu tiếng Việt và đây là game học tiếng Anh. Font pixel do nhóm chọn (gợi ý: Pixelify Sans).
+**Chữ trong game:** toàn bộ bằng tiếng Anh, vì font pixel thường không có dấu tiếng Việt và đây là game học tiếng Anh. Font pixel: Pixelify Sans (giấy phép SIL OFL 1.1), file `assets/fonts/pixel.ttf`.
 
 **Hình cần có**
 
