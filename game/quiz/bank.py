@@ -14,7 +14,7 @@ Hết câu chưa hỏi ở cấp (và các cấp thấp hơn) thì câu hỏi đ
 
 Định dạng data/quiz/questions.json: một list, mỗi phần tử là một câu hỏi:
     {"level": "A1", "topic": "grammar", "question": "...",
-     "choices": ["...", "...", "...", "..."], "answer": 0}
+     "choices": ["...", "...", "...", "..."], "answer": 1}
 `answer` là số thứ tự 1-4 của đáp án đúng trong `choices` (3 = lựa chọn thứ ba).
 Trong `Question.answer` đáp án được đổi thành vị trí đếm từ 0 (3 -> 2) để dùng làm chỉ số.
 """
