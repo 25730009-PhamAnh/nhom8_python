@@ -28,7 +28,8 @@ class Question:
         return choice_index == self.answer
 
 
-# Lấy theo bộ câu hỏi của PR #31, mỗi cấp một câu; câu cuối có đáp án dài để thử xuống dòng
+# Lấy theo bộ câu hỏi của PR #31. Mỗi cấp hai câu, để trả lời sai thì có câu khác cùng cấp;
+# câu "Which sentence is correct?" có đáp án dài để thử xuống dòng
 QUESTIONS = (
     Question(
         level="B1",
@@ -70,11 +71,46 @@ QUESTIONS = (
         ),
         answer=0,
     ),
+    Question(
+        level="A1",
+        topic="grammar",
+        text="She ___ a student.",
+        choices=("is (correct)", "are", "am", "be"),
+        answer=0,
+    ),
+    Question(
+        level="A2",
+        topic="grammar",
+        text="Yesterday I ___ to the market.",
+        choices=("go", "went (correct)", "goes", "going"),
+        answer=1,
+    ),
+    Question(
+        level="B1",
+        topic="vocabulary",
+        text="Which word is closest in meaning to 'reduce'?",
+        choices=("increase", "decrease (correct)", "repeat", "explain"),
+        answer=1,
+    ),
+    Question(
+        level="B2",
+        topic="vocabulary",
+        text="Which word means 'unwilling to change your opinion'?",
+        choices=("flexible", "generous", "stubborn (correct)", "curious"),
+        answer=2,
+    ),
+    Question(
+        level="C1",
+        topic="grammar",
+        text="Rarely ___ such a talented young pianist.",
+        choices=("have I seen (correct)", "I have seen", "I saw", "seen I"),
+        answer=0,
+    ),
 )
 
 
 class QuizBank:
-    """Trả lần lượt các câu trong QUESTIONS rồi quay vòng, chưa xét cấp độ."""
+    """Trả lần lượt các câu của cấp được hỏi rồi quay vòng, không chọn ngẫu nhiên."""
 
     def __init__(self) -> None:
         self._next = 0
@@ -85,10 +121,11 @@ class QuizBank:
         return EMPTY
 
     def get_question(self, level: str) -> Question | None:
-        """Câu kế tiếp; None khi không có câu hỏi nào. Bản giả bỏ qua `level`."""
-        if EMPTY:
+        """Câu kế tiếp ở đúng cấp `level`; None khi không có câu nào ở cấp đó."""
+        questions = [question for question in QUESTIONS if question.level == level]
+        if EMPTY or not questions:
             return None
-        question = QUESTIONS[self._next % len(QUESTIONS)]
+        question = questions[self._next % len(questions)]
         self._next += 1
         return question
 
