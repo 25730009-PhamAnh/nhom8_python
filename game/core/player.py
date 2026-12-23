@@ -74,6 +74,20 @@ class Player(pygame.sprite.Sprite):
         self.mask = self.masks["run"][0]
         self.rect = self.image.get_rect(midbottom=self.pos)
 
+    def land(self) -> None:
+        """Đặt nhân vật đứng trên mặt đất, giữ nguyên tốc độ chạy.
+
+        Dùng sau khi trả lời đúng: nhân vật có thể đã đụng chướng ngại vật lúc đang nhảy hoặc đang cúi.
+        """
+        self.pos.y = self.ground_y
+        self.velocity.y = 0
+        self.on_ground = True
+        self.ducking = False
+        self._anim_ms = 0.0
+        self.image = self.frames["run"][0]
+        self.mask = self.masks["run"][0]
+        self.rect = self.image.get_rect(midbottom=(round(self.pos.x), round(self.pos.y)))
+
     def visible_heights(self) -> tuple[int, int]:
         """(đứng, cúi): nhân vật cao bao nhiêu px tính từ mặt đất, chỉ đếm phần có hình.
 

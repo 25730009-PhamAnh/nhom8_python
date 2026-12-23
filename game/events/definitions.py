@@ -66,8 +66,13 @@ class PatternsAdded:
 
 
 @dataclass(frozen=True)
-class PlayerHitObstacle:
-    """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần."""
+class PlayerHit:
+    """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần.
+
+    Core gửi ScoreChanged ngay trước event này, nên Manager đã có đúng điểm lúc đụng.
+    Manager đếm lần đụng rồi trả lời bằng ShowQuiz (còn tim) hoặc GameOver (hết tim).
+    Va chạm không trực tiếp làm mất tim.
+    """
 
 
 # HUD, màn hình bắt đầu và màn hình thua (#9, #13)
@@ -77,7 +82,8 @@ class PlayerHitObstacle:
 class RunStarted:
     """Core gửi lên Channel.CORE khi người chơi bấm Space ở màn hình bắt đầu hoặc màn hình thua.
 
-    Manager đặt lại số của lượt mới rồi gửi LivesChanged, ScoreChanged, LevelChanged và HighScoreChanged.
+    Manager đặt lại số của lượt mới rồi gửi LivesChanged, LevelChanged và HighScoreChanged.
+    Điểm do Core tự đếm và tự đưa về 0.
     """
 
 
@@ -94,7 +100,11 @@ class LivesChanged:
 
 @dataclass(frozen=True)
 class ScoreChanged:
-    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần điểm đổi."""
+    """Core gửi lên Channel.CORE mỗi khi điểm qua một mốc 100, và ngay trước mỗi PlayerHit.
+
+    Core đếm điểm theo quãng đường; Manager dùng `score` để tính cấp độ và so với kỷ lục.
+    Điểm đứng yên từ lúc đụng, nên lần gửi trước PlayerHit cũng là điểm cuối nếu người chơi thua.
+    """
 
     score: int
 
@@ -115,21 +125,50 @@ class LevelChanged:
 
 @dataclass(frozen=True)
 class HighScoreChanged:
-    """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
+    """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và lúc thua nếu phá kỷ lục.
 
-    Lượt nào phá kỷ lục thì gửi event này trước OutOfLives, để màn hình thua hiện đúng điểm cao mới.
+    Lượt nào phá kỷ lục thì gửi event này ngay trước GameOver, để màn hình thua hiện đúng điểm cao mới.
     """
 
     high_score: int
 
 
 @dataclass(frozen=True)
-class OutOfLives:
+class GameOver:
     """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
 
-    Gửi ngay, trước việc chậm như ghi file điểm cao. Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
+    Gửi sau PlayerHit hoặc WrongAnswer, thay cho ShowQuiz. Gửi ngay, trước việc chậm như ghi file điểm cao.
+    Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
     `final_score` là điểm cuối của lượt, `new_best` cho biết lượt này có phá kỷ lục không.
     """
 
     final_score: int
     new_best: bool
+
+
+# Bảng câu hỏi (#10)
+
+
+@dataclass(frozen=True)
+class ShowQuiz:
+    """Manager gửi lên Channel.MANAGER sau PlayerHit hoặc WrongAnswer, khi người chơi còn tim.
+
+    Core hỏi Quiz một câu ở cấp hiện tại rồi hiện bảng câu hỏi. Hết tim thì Manager gửi GameOver thay vì event này.
+    `death` là số lần đụng của lượt này, tính cả lần vừa đụng (bảng câu hỏi hiện `Death #N`).
+    Trả lời sai thì `death` giữ nguyên vì chưa đụng thêm.
+    """
+
+    death: int
+
+
+@dataclass(frozen=True)
+class RightAnswer:
+    """Core gửi lên Channel.CORE ngay lúc người chơi chọn đúng đáp án."""
+
+
+@dataclass(frozen=True)
+class WrongAnswer:
+    """Core gửi lên Channel.CORE ngay lúc người chơi chọn sai hoặc hết giờ.
+
+    Manager trừ một tim, gửi LivesChanged, rồi gửi ShowQuiz nếu còn tim hoặc GameOver nếu hết tim.
+    """

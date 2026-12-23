@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật, hình thay thế, chữ, HUD và hai màn hình."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình và bảng câu hỏi."""
 
 # Cửa sổ
 WIDTH = 960
@@ -30,6 +30,10 @@ JUMP_CUT_SPEED = 550.0  # thả phím nhảy sớm thì vận tốc đi lên b�
 FAST_FALL_SPEED = 1400.0  # bấm ↓ trên không thì rơi ít nhất với vận tốc này
 ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 
+# Điểm
+PIXELS_PER_POINT = 10  # chạy chừng này px thì được 1 điểm; bằng pixels_per_point trong data/config.json, đổi thì sửa cả hai
+SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager một lần
+
 # Chướng ngại vật
 PATTERN_GAP = 420.0  # px ở tốc độ gốc (nên > 0), nghỉ từ chướng ngại vật cuối của pattern tới chướng ngại vật đầu của pattern sau
 PATTERN_REQUEST_RETRY = 1.0  # giây; hàng đợi pattern vẫn trống thì sau chừng này giây xin Game Manager lại
@@ -56,3 +60,21 @@ TITLE_FONT_SIZE = 77  # chữ to: "English Dash", "GAME OVER"
 SCREEN_FONT_SIZE = 33  # các dòng còn lại
 OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cảnh chơi ở màn hình thua
 GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được
+
+# Bảng câu hỏi (thời gian tính bằng giây)
+ANSWER_TIME = 20.0  # thời gian trả lời một câu
+TIMER_BLINK_FROM = 5.0  # còn chừng này giây thì thanh thời gian nhấp nháy
+CORRECT_SHOW_TIME = 1.0  # hiện kết quả đúng
+WRONG_SHOW_TIME = 1.5  # hiện kết quả sai
+BLINK_PERIOD = 0.25  # nhấp nháy: chừng này giây thì đổi đậm nhạt một lần
+
+QUIZ_RECT = (80, 56, 800, 468)  # x, y, rộng, cao của bảng; nằm dưới HUD để không che tim và điểm
+QUIZ_OVERLAY = (90, 90, 90, 150)  # lớp xám mờ phủ lên cảnh chơi phía sau bảng, số cuối là độ đục (0..255)
+QUIZ_TIMER_TRACK = (225, 225, 225)  # phần đã trôi qua của thanh thời gian
+QUIZ_BIG_FONT_SIZE = 33  # tiêu đề, câu hỏi và đáp án ngắn
+QUIZ_SMALL_FONT_SIZE = 22  # các dòng còn lại, và câu hỏi hay đáp án dài
+
+# Đếm ngược 3-2-1 trước khi chạy tiếp
+COUNTDOWN_FROM = 3
+COUNTDOWN_STEP = 1.0  # giây cho mỗi số
+COUNTDOWN_FONT_SIZE = 110
