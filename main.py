@@ -3,7 +3,6 @@
 Thoát game thì bus đưa nốt các event đang chờ rồi dừng.
 """
 
-from game.core.fake_manager import FakeGameManager
 from game.core.game import Game
 from game.events import EventBus
 from game.manager import GameManager
@@ -16,8 +15,6 @@ def main() -> None:
         # Bus giữ handler của Manager nên không cần giữ biến
         game = Game(bus)
         GameManager(bus)
-        # Tạm, phải tạo sau Manager thật: làm những việc Manager thật chưa làm. Khi nào bỏ được thì xem fake_manager.py
-        FakeGameManager(bus)
         game.run()
 
 

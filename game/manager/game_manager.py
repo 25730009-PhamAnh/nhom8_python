@@ -4,13 +4,18 @@ import sys
 
 from game.events import Channel, EventBus
 from game.events.definitions import (
+    GameOver,
     HighScoreChanged,
     LevelChanged,
     LivesChanged,
     PatternRequested,
     PatternsAdded,
+    PlayerHit,
+    RightAnswer,
     RunStarted,
     ScoreChanged,
+    ShowQuiz,
+    WrongAnswer,
 )
 from game.manager.config import load_config
 from game.manager.pattern_bank import PatternBank
@@ -26,11 +31,14 @@ def _warn(message: str) -> None:
 class GameManager:
     """Nghe `Channel.CORE` (những chuyện Core báo) và trả lời lên `Channel.MANAGER`.
 
-    Hiện làm các việc:
     - Vừa tạo xong: gửi `HighScoreChanged` để màn hình bắt đầu có điểm cao.
-    - `RunStarted`: đặt lại số của lượt mới rồi gửi tim, điểm, cấp độ, điểm cao.
+    - `RunStarted`: đặt lại số của lượt mới rồi gửi `LivesChanged`, `LevelChanged`, `HighScoreChanged`.
+    - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`.
+    - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
+    - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `ShowQuiz` hoặc `GameOver`.
+    - `RightAnswer`: chưa có gì để làm.
     - `PatternRequested`: bốc một pattern từ patterns.json và gửi `PatternsAdded`.
-    Va chạm và trả lời câu hỏi sẽ thêm vào đây khi có event của Core. Mọi con số đọc từ data/config.json.
+    Mọi con số đọc từ data/config.json. BEST đứng yên trong lượt, chỉ đổi lúc thua nếu phá kỷ lục.
 
     Phải tạo GameManager SAU Game (xem main.py): Manager gửi `HighScoreChanged` ngay trong constructor,
     và bus bỏ event lúc chưa có ai nghe. Bus giữ handler nên không cần giữ biến GameManager ở main.py.
@@ -41,16 +49,28 @@ class GameManager:
         # Mọi con số chỉnh được (số tim, tốc độ, điểm mỗi cấp...) lấy từ đây, không viết cứng trong code
         self._config = load_config()
         self._score_store = ScoreStore(self._config.high_score_path)
-        # Kỷ lục đã lưu trong file. Chỉ đổi khi lượt phá kỷ lục kết thúc và ghi file xong
+        # Kỷ lục hiện tại: đọc từ file lúc mở game, đổi khi một lượt phá kỷ lục kết thúc
         self._high_score = self._score_store.load()
         self._run = RunState(self._config)
+        self._run.start(self._high_score)
+        # Lượt này đã gửi GameOver chưa. Rồi thì event tới muộn chỉ được nhắc lại kết quả, không đổi số
+        # và không ghi file lần nữa
+        self._game_over_sent = False
         self._pattern_bank = PatternBank()
         # Handler chạy trên luồng của channel CORE chứ không phải vòng lặp game. Mọi handler của
         # Manager đều nghe channel này nên chạy lần lượt trên một luồng, không cần khoá dữ liệu
         bus.listen(Channel.CORE, self._on_pattern_requested)
         bus.listen(Channel.CORE, self._on_run_started)
+        bus.listen(Channel.CORE, self._on_score_changed)
+        bus.listen(Channel.CORE, self._on_player_hit)
+        bus.listen(Channel.CORE, self._on_wrong_answer)
+        bus.listen(Channel.CORE, self._on_right_answer)
         # Gửi sau cùng, khi Manager đã sẵn sàng: Core (tạo trước) đang nghe nên nhận được ngay
-        bus.send(Channel.MANAGER, HighScoreChanged(self._high_score))
+        self._send(HighScoreChanged(self._high_score))
+
+    def _send(self, event: object) -> None:
+        """Gửi một event lên Channel.MANAGER."""
+        self._bus.send(Channel.MANAGER, event)
 
     def _on_pattern_requested(self, event: PatternRequested) -> None:
         """Core xin pattern: bốc một pattern rồi gửi PatternsAdded lên Channel.MANAGER, không chờ.
@@ -58,21 +78,106 @@ class GameManager:
         Mỗi lần trả đúng một pattern: Core xin lại ngay khi hàng đợi trống nên không thiếu pattern,
         và cấp độ mới (sau này) có hiệu lực từ pattern kế tiếp.
         """
-        self._bus.send(Channel.MANAGER, PatternsAdded((self._pattern_bank.pick(),)))
+        self._send(PatternsAdded((self._pattern_bank.pick(),)))
 
     def _on_run_started(self, event: RunStarted) -> None:
-        """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1; rồi gửi đủ bốn số theo đúng thứ tự.
+        """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1; rồi gửi đủ ba số theo đúng thứ tự.
 
-        Thứ tự: LivesChanged, ScoreChanged, LevelChanged, HighScoreChanged. Lượt bị bỏ dở bằng Esc
-        không cần xử lý gì: lượt sau bắt đầu ở đây và không ghi file điểm cao.
+        Thứ tự: LivesChanged, LevelChanged, HighScoreChanged. Điểm do Core tự đếm và tự đưa về 0 nên không gửi.
+        Lượt bị bỏ dở bằng Esc không cần xử lý gì: lượt sau bắt đầu ở đây và không ghi file điểm cao.
         """
         try:
             run = self._run
             run.start(self._high_score)
-            self._bus.send(Channel.MANAGER, LivesChanged(run.lives, run.max_lives))
-            self._bus.send(Channel.MANAGER, ScoreChanged(run.score))
-            self._bus.send(Channel.MANAGER, LevelChanged(run.level))
-            self._bus.send(Channel.MANAGER, HighScoreChanged(run.best))
+            self._game_over_sent = False
+            self._send(LivesChanged(run.lives, run.max_lives))
+            self._send(LevelChanged(run.level))
+            self._send(HighScoreChanged(run.saved_best))
         except Exception as err:
             # Bus cũng bắt lỗi, nhưng tự báo ở đây cho rõ event nào hỏng
             _warn(f"Game Manager could not start the run: {type(err).__name__}: {err}")
+
+    def _on_score_changed(self, event: ScoreChanged) -> None:
+        """Core báo điểm (mỗi mốc 100 điểm và ngay trước PlayerHit): nhớ điểm, đổi cấp thì gửi LevelChanged.
+
+        Không gửi HighScoreChanged ở đây: BEST đứng yên trong lượt. Điểm sai thì in cảnh báo và giữ điểm cũ.
+        """
+        if self._game_over_sent:
+            return  # lượt đã thua, điểm cuối đã chốt
+        try:
+            if self._run.set_score(event.score):
+                self._send(LevelChanged(self._run.level))
+        except ValueError as err:
+            _warn(f"{event!r} from Core skipped: {err}")
+        except Exception as err:
+            _warn(f"Game Manager could not use the score: {type(err).__name__}: {err}")
+
+    def _on_player_hit(self, event: PlayerHit) -> None:
+        """Đụng chướng ngại vật: đếm thêm một lần đụng, không trừ tim, rồi trả lời Core.
+
+        Core đứng yên chờ sau PlayerHit, nên lỗi gì cũng phải trả lời (xem `_answer`).
+        """
+        try:
+            if not self._game_over_sent:  # lượt đã thua thì event tới muộn không được đếm thêm
+                self._run.hit()
+        except Exception as err:
+            _warn(f"Game Manager could not count the hit: {type(err).__name__}: {err}")
+        self._answer()
+
+    def _on_wrong_answer(self, event: WrongAnswer) -> None:
+        """Trả lời sai hoặc hết giờ: mất một tim, gửi LivesChanged, rồi trả lời Core.
+
+        Core đứng yên chờ sau WrongAnswer, nên lỗi gì cũng phải trả lời (xem `_answer`).
+        """
+        try:
+            if not self._game_over_sent:  # lượt đã thua thì không trừ tim nữa
+                self._run.lose_life()
+                self._send(LivesChanged(self._run.lives, self._run.max_lives))
+        except Exception as err:
+            _warn(f"Game Manager could not take a life: {type(err).__name__}: {err}")
+        self._answer()
+
+    def _on_right_answer(self, event: RightAnswer) -> None:
+        """Trả lời đúng: chưa có gì để làm (Core tự đếm 3-2-1 rồi chạy tiếp, điểm do Core đếm).
+
+        Vẫn nghe để sau này dùng, ví dụ thống kê số câu trả lời đúng.
+        """
+
+    def _answer(self) -> None:
+        """Trả lời Core sau PlayerHit hoặc WrongAnswer: còn tim thì ShowQuiz, hết tim thì GameOver.
+
+        Luôn gửi một trong hai, kể cả khi có lỗi, vì Core đứng yên chờ: không trả lời là game treo.
+        Lỗi bất ngờ thì in cảnh báo rồi kết thúc lượt bằng GameOver, vì lúc đó số trong Manager không còn đáng tin.
+        """
+        try:
+            if self._run.out_of_lives:
+                self._end_run()
+            else:
+                self._send(ShowQuiz(self._run.deaths))
+        except Exception as err:
+            _warn(f"Game Manager could not answer Core ({type(err).__name__}: {err}), ending the run")
+            if not self._game_over_sent:
+                self._game_over_sent = True
+                self._send(GameOver(final_score=0, new_best=False))
+
+    def _end_run(self) -> None:
+        """Hết tim: báo thua ngay, ghi file điểm cao sau.
+
+        Điểm cuối là điểm Core báo ngay trước PlayerHit; từ lúc đụng điểm đứng yên nên số này đúng.
+        Lượt phá kỷ lục thì gửi HighScoreChanged ngay trước GameOver, để màn hình thua hiện đúng điểm cao mới.
+        Event tới muộn sau khi đã thua thì chỉ gửi lại GameOver của lượt đó, không ghi file lần nữa.
+        """
+        run = self._run
+        final_score, new_best = run.score, run.new_best
+        if self._game_over_sent:
+            self._send(GameOver(final_score, new_best))
+            return
+        self._game_over_sent = True
+        if new_best:
+            self._send(HighScoreChanged(final_score))
+        # Gửi trước việc chậm (ghi file), để Core chuyển sang màn hình thua ngay
+        self._send(GameOver(final_score, new_best))
+        if new_best:
+            # Nhớ kỷ lục mới cả khi ghi file lỗi (ScoreStore đã in cảnh báo), để các lượt sau trong lần chơi này vẫn đúng
+            self._high_score = final_score
+            self._score_store.save(final_score)
