@@ -79,9 +79,14 @@ class Hud:
             parts.append(f"LV {level}")
         if high_score is not None:
             parts.append(f"BEST {high_score}")
-        parts.append(f"SCORE {self.score.value}")
-        text = self.font.render("   ".join(parts), True, settings.TEXT_COLOR)
-        # Mép phải cách mép màn hình HUD_MARGIN, canh giữa theo chiều dọc với hàng tim
+        parts.append("SCORE ")
+        score = str(self.score.value)
+        # Chữ số "1" hẹp hơn các chữ số khác. Chừa chỗ cho điểm như thể chữ số nào cũng rộng bằng "0",
+        # để LV và BEST đứng yên khi điểm tăng liên tục
+        score_left = settings.WIDTH - settings.HUD_MARGIN - self.font.size("0" * len(score))[0]
+        # Canh giữa theo chiều dọc với hàng tim
         middle = settings.HUD_MARGIN + settings.HEART_SIZE[1] // 2
-        rect = text.get_rect(midright=(settings.WIDTH - settings.HUD_MARGIN, middle))
-        surface.blit(text, rect)
+        labels = self.font.render("   ".join(parts), True, settings.TEXT_COLOR)
+        surface.blit(labels, labels.get_rect(midright=(score_left, middle)))
+        number = self.font.render(score, True, settings.TEXT_COLOR)
+        surface.blit(number, number.get_rect(midleft=(score_left, middle)))
