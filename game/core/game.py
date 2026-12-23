@@ -5,7 +5,7 @@ from enum import Enum, auto
 import pygame
 
 from game.core import settings
-from game.core.fake_quiz import QuizBank  # tạm, #15 đổi thành: from game.quiz import QuizBank
+from game.core.fake_quiz import QuizBank  # tạm, ghép Quiz thật thì đổi thành: from game.quiz import QuizBank
 from game.core.ground import Ground
 from game.core.hud import Hud
 from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
@@ -13,6 +13,7 @@ from game.core.obstacle_data import load_obstacle_data
 from game.core.player import Player
 from game.core.quiz_panel import QuizPanel
 from game.core.quiz_round import QuizPhase, QuizRound
+from game.core.score import RunScore
 from game.core.screens import Screens
 from game.core.stats import ManagerStats
 from game.events import Channel, EventBus
@@ -50,7 +51,7 @@ class Game:
     """Cửa sổ game và vòng lặp chính."""
 
     def __init__(self, bus: EventBus) -> None:
-        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern, Game gửi PlayerHit,
+        # Bus chung của cả game. Spawner dùng bus để xin và nhận pattern, Game gửi PlayerHit, RunScore báo điểm,
         # ManagerStats nhận số của Game Manager; các issue sau dùng thêm.
         # Handler chạy trên luồng của channel chứ không phải vòng lặp game,
         # nên chỉ ghi lại giá trị, không gọi pygame.
@@ -61,10 +62,11 @@ class Game:
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
 
-        # Số mới nhất Game Manager gửi về (tim, điểm, cấp độ, điểm cao, lệnh hiện câu hỏi, kết quả thua).
+        self.score = RunScore(bus)  # điểm của lượt, Core tự đếm
+        # Số mới nhất Game Manager gửi về (tim, cấp độ, điểm cao, lệnh hiện câu hỏi, kết quả thua).
         # HUD, các màn hình và bảng câu hỏi tạo sau set_mode vì có nạp hình và font
         self.stats = ManagerStats(bus)
-        self.hud = Hud(self.stats)
+        self.hud = Hud(self.stats, self.score)
         self.screens = Screens(self.stats)
 
         # Core gọi thẳng Quiz để lấy câu hỏi. Không có câu nào thì màn hình bắt đầu báo lỗi, không cho vào chơi
@@ -165,9 +167,10 @@ class Game:
     def start_run(self) -> None:
         """Bắt đầu lượt mới (Space ở START hoặc GAME_OVER): dọn cảnh, báo Game Manager rồi chạy.
 
-        Manager nhận RunStarted thì đặt lại số của lượt mới và gửi về (tim, điểm, cấp độ, điểm cao).
+        Manager nhận RunStarted thì đặt lại số của lượt mới và gửi về (tim, cấp độ, điểm cao).
         """
         self.reset_scene()
+        self.score.reset()
         # Quên số và kết quả thua của lượt trước, để lượt mới không hiện số cũ hay bị kết thúc nhầm
         self.stats.start_run()
         self.quiz.new_round()
@@ -215,12 +218,14 @@ class Game:
                 self._update_running(dt)
 
     def _update_running(self, dt: float) -> None:
-        """Cập nhật mọi sprite, sinh chướng ngại vật mới rồi kiểm tra va chạm.
+        """Cập nhật mọi sprite, cộng điểm, sinh chướng ngại vật mới rồi kiểm tra va chạm.
 
-        Đụng thì cảnh đứng yên (chướng ngại vật vừa đụng vẫn còn đó), gửi PlayerHit và chờ Game Manager.
-        Sang QUIZ rồi nên không kiểm tra va chạm nữa: mỗi lần đụng gửi đúng một event.
+        Đụng thì cảnh đứng yên (chướng ngại vật vừa đụng vẫn còn đó), báo điểm, gửi PlayerHit và chờ Game Manager.
+        Sang QUIZ rồi nên không kiểm tra va chạm nữa: mỗi lần đụng gửi đúng một PlayerHit.
+        Chỉ hàm này cộng điểm, nên điểm đứng yên lúc trả lời câu hỏi và lúc đếm 3-2-1.
         """
         self.all_sprites.update(dt)
+        self.score.add_distance(self.player.speed * dt)  # đúng đoạn cảnh vừa trôi trong khung này
         # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
         self.spawner.update(dt)
         # Kiểm tra sau cùng, theo vị trí đã cập nhật của khung này. So theo pixel (mask)
@@ -228,6 +233,8 @@ class Game:
         if pygame.sprite.spritecollideany(self.player, self.obstacles, pygame.sprite.collide_mask):
             self.quiz_round.start()
             self.state = GameState.QUIZ
+            # Điểm đi trước PlayerHit: Manager có đúng điểm lúc đụng rồi mới quyết định hỏi hay thua
+            self.score.report()
             self.bus.send(Channel.CORE, PlayerHit())
 
     def _update_quiz(self, dt: float) -> None:

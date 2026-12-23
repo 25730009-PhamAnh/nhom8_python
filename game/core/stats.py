@@ -1,6 +1,6 @@
-"""Giữ con số mới nhất mà Game Manager gửi về: tim, điểm, cấp độ, điểm cao, lệnh hiện câu hỏi và kết quả thua.
+"""Giữ con số mới nhất mà Game Manager gửi về: tim, cấp độ, điểm cao, lệnh hiện câu hỏi và kết quả thua.
 
-HUD, màn hình bắt đầu và màn hình thua chỉ đọc số từ đây. Core không tự đặt ra hay tự đổi số nào.
+Core không tự đặt ra hay tự đổi số nào ở đây. Điểm của lượt do Core đếm, nằm ở score.py.
 Python thuần, không import pygame.
 """
 
@@ -14,7 +14,6 @@ from game.events.definitions import (
     HighScoreChanged,
     LevelChanged,
     LivesChanged,
-    ScoreChanged,
     ShowQuiz,
 )
 
@@ -35,7 +34,7 @@ def _skip(event: object, reason: str) -> None:
 
 
 class ManagerStats:
-    """Nghe 6 event trên Channel.MANAGER và giữ số mới nhất của từng thứ.
+    """Nghe 5 event trên Channel.MANAGER và giữ số mới nhất của từng thứ.
 
     Số nào chưa nhận thì là None, và phần đó chưa vẽ.
     Handler chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên chỉ ghi giá trị vào thuộc tính.
@@ -47,7 +46,6 @@ class ManagerStats:
 
     def __init__(self, bus: EventBus) -> None:
         self.lives: tuple[int, int] | None = None  # (lives, max_lives)
-        self.score: int | None = None
         self.level: str | None = None
         self.high_score: int | None = None
         # Kết quả thua đang chờ vòng lặp game xử lý. Luồng của bus thêm vào, vòng lặp game lấy ra:
@@ -57,7 +55,6 @@ class ManagerStats:
         # Đã nhận LivesChanged của lượt này chưa. Chưa thì GameOver nhận được là của lượt trước tới trễ
         self._lives_received = False
         bus.listen(Channel.MANAGER, self._on_lives_changed)
-        bus.listen(Channel.MANAGER, self._on_score_changed)
         bus.listen(Channel.MANAGER, self._on_level_changed)
         bus.listen(Channel.MANAGER, self._on_high_score_changed)
         bus.listen(Channel.MANAGER, self._on_game_over)
@@ -83,7 +80,6 @@ class ManagerStats:
         self._game_over.clear()
         self._show_quiz.clear()
         self.lives = None
-        self.score = None
         self.level = None
 
     def _on_lives_changed(self, event: LivesChanged) -> None:
@@ -95,12 +91,6 @@ class ManagerStats:
             _skip(event, "max_lives must be at least 1")
         else:
             self.lives = (event.lives, event.max_lives)
-
-    def _on_score_changed(self, event: ScoreChanged) -> None:
-        if not _is_score(event.score):
-            _skip(event, "score must be a non-negative int")
-        else:
-            self.score = event.score
 
     def _on_level_changed(self, event: LevelChanged) -> None:
         if event.level not in LEVELS:
@@ -121,7 +111,7 @@ class ManagerStats:
         final_score, new_best = event.final_score, event.new_best
         if not _is_score(final_score) or not isinstance(new_best, bool):
             if not _is_score(final_score):
-                final_score = self.score or 0
+                final_score = 0
             if not isinstance(new_best, bool):
                 new_best = False
             print(
