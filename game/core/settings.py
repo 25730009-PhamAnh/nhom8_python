@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình và bảng câu hỏi."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình và bảng câu hỏi."""
 
 # Cửa sổ
 WIDTH = 960
@@ -29,6 +29,10 @@ JUMP_SPEED = 950.0  # vận tốc lúc bật nhảy
 JUMP_CUT_SPEED = 550.0  # thả phím nhảy sớm thì vận tốc đi lên bị cắt còn mức này
 FAST_FALL_SPEED = 1400.0  # bấm ↓ trên không thì rơi ít nhất với vận tốc này
 ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
+
+# Điểm
+PIXELS_PER_POINT = 10  # chạy chừng này px thì được 1 điểm; bằng pixels_per_point trong data/config.json, đổi thì sửa cả hai
+SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager một lần
 
 # Chướng ngại vật
 PATTERN_GAP = 420.0  # px ở tốc độ gốc (nên > 0), nghỉ từ chướng ngại vật cuối của pattern tới chướng ngại vật đầu của pattern sau
