@@ -5,7 +5,7 @@ from enum import Enum, auto
 import pygame
 
 from game.core import settings
-from game.core.fake_quiz import QuizBank  # tạm, #15 đổi thành: from game.quiz import QuizBank
+from game.core.fake_quiz import QuizBank  # tạm, ghép Quiz thật thì đổi thành: from game.quiz import QuizBank
 from game.core.ground import Ground
 from game.core.hud import Hud
 from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
@@ -225,7 +225,7 @@ class Game:
         Chỉ hàm này cộng điểm, nên điểm đứng yên lúc trả lời câu hỏi và lúc đếm 3-2-1.
         """
         self.all_sprites.update(dt)
-        self.score.run(self.player.speed * dt)  # đúng đoạn cảnh vừa trôi trong khung này
+        self.score.add_distance(self.player.speed * dt)  # đúng đoạn cảnh vừa trôi trong khung này
         # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
         self.spawner.update(dt)
         # Kiểm tra sau cùng, theo vị trí đã cập nhật của khung này. So theo pixel (mask)

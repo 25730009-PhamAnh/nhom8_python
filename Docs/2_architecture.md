@@ -32,7 +32,7 @@ Game gồm **3 module**:
                     ┌────────────────────────────────────────┐
                     │               GAME CORE                │
                     │  nhảy, chướng ngại vật, va chạm,       │
-                    │  hiển thị tim / điểm / câu hỏi         │
+                    │  đếm điểm, hiển thị tim / câu hỏi      │
                     └──┬──────────▲────────────┬─────────▲───┘
            yêu cầu câu │          │ trả về     │ CORE    │ MANAGER
            hỏi cấp B1  │          │ câu hỏi    │         │
@@ -47,7 +47,7 @@ Game gồm **3 module**:
                                            │     GAME MANAGER     │
                                            └──────────┬───────────┘
                                                       │
-                                         điểm · mạng · tốc độ · game config
+                                    điểm cao · cấp độ · mạng · tốc độ · game config
 ```
 
 - **Game Core và Game Manager không gọi nhau** mà gửi event qua bus (`game/events/`). Game Core gửi lên `Channel.CORE`, Game Manager gửi lên `Channel.MANAGER`. Mỗi channel có hàng đợi và luồng riêng.
@@ -112,13 +112,13 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 | **Điểm cao** | So điểm cuối lượt (Game Core đếm và báo) với kỷ lục. Giữ điểm cao và đọc/ghi điểm cao vào file. |
 | **Mạng** | Giữ số tim, trừ tim khi trả lời sai, đếm số lần va chạm. |
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
-| **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core chưa đọc được config: thời gian trả lời và số pixel mỗi điểm đang có thêm một bản trong `game/core/settings.py`, đổi thì sửa cả hai chỗ. |
-| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ (ví dụ chướng ngại vật bay chỉ có từ A2) cũng là việc của Game Manager. Từ #15, Game Manager giữ file `data/obstacles/patterns.json`; trước đó Game Core tạm tự gửi pattern cho chính mình. |
+| **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core chưa đọc được config: thời gian trả lời, tốc độ đầu và số pixel mỗi điểm đang có thêm một bản trong `game/core/settings.py`, đổi thì sửa cả hai chỗ. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ (ví dụ chướng ngại vật bay chỉ có từ A2) cũng là việc của Game Manager. Game Manager giữ file `data/obstacles/patterns.json`. Game Core hiện vẫn tạm tự gửi thêm một pattern cho chính mình mỗi lần xin; phần này sẽ bỏ khi ghép xong. |
 
 **Event nhận từ Game Core** (trên `Channel.CORE`)
 
 - Bắt đầu lượt mới (`RunStarted`)
-- Điểm (`ScoreChanged`): mỗi khi tròn 100 điểm, và mỗi lần đụng thì gửi ngay trước `PlayerHit`. Điểm đứng yên từ lúc đụng, nên nếu lượt kết thúc ở lần đụng đó thì đây là điểm cuối.
+- Điểm (`ScoreChanged`): mỗi khi qua một mốc 100 điểm (số gửi có thể lố vài điểm, ví dụ 201), và mỗi lần đụng thì gửi ngay trước `PlayerHit`. Điểm đứng yên từ lúc đụng, nên nếu lượt kết thúc ở lần đụng đó thì đây là điểm cuối.
 - Va chạm (`PlayerHit`)
 - Trả lời đúng (`RightAnswer`)
 - Trả lời sai (`WrongAnswer`, hết giờ cũng tính là sai)
@@ -134,7 +134,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 - Hết tim, tức là thua (`GameOver`, kèm điểm cuối và có phá kỷ lục hay không): gửi sau `PlayerHit` hoặc `WrongAnswer` khi hết tim, thay cho `ShowQuiz`. Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
 - Pattern (`PatternsAdded`): một hoặc nhiều pattern, mỗi pattern có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
 
-Game Core không hỏi thẳng Game Manager. Giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
+Game Core không hỏi thẳng Game Manager. Trừ điểm của lượt do Core tự đếm, giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
 
 ## 5. Luồng hoạt động
 
@@ -168,9 +168,9 @@ Hai bên không chờ nhau. Hàng đợi trống thì không có chướng ngạ
 Game Core phát hiện va chạm, dừng cảnh chơi
       │
       └── ScoreChanged, PlayerHit ──► Game Manager (nhớ điểm, đếm số lần va chạm)
-                             │
-                             ├── còn tim ──► ShowQuiz ──► Game Core hỏi Quiz (bên dưới)
-                             └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
+                                           │
+                                           ├── còn tim ──► ShowQuiz ──► Game Core hỏi Quiz (bên dưới)
+                                           └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
 
 Game Core nhận ShowQuiz
       │
@@ -237,7 +237,7 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 - `frames`: tên file hình trong `assets/images/`. Một file là hình đứng yên, nhiều file là hình động. Spec mục 10 yêu cầu chướng ngại vật bay có từ 2 khung trở lên; đây là yêu cầu cho người vẽ, code không kiểm tra.
 - Thêm chướng ngại vật mới: chép hình vào `assets/images/`, thêm một dòng vào danh mục, rồi dùng `id` đó trong pattern.
 
-**Pattern** `patterns.json` (từ #15 thuộc Game Manager):
+**Pattern** `patterns.json` (thuộc Game Manager):
 
 ```json
 [

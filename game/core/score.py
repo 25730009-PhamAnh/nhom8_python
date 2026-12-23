@@ -26,7 +26,7 @@ class RunScore:
         self._distance = 0.0  # px đã chạy trong lượt
         self._steps = 0  # số mốc SCORE_REPORT_STEP đã báo
 
-    def run(self, pixels: float) -> None:
+    def add_distance(self, pixels: float) -> None:
         """Chạy thêm `pixels` px. Qua mốc mới thì báo một lần, kể cả khi một khung nhảy qua nhiều mốc."""
         self._distance += pixels
         steps = self.value // settings.SCORE_REPORT_STEP

@@ -1,8 +1,11 @@
 """Game Manager GIẢ, làm tạm những việc Manager thật (game/manager/) chưa làm, để Core chơi được trọn một lượt.
 
 main.py chạy cả hai cùng lúc. Hiện Manager thật chỉ trả lời PatternRequested, còn lại nằm ở đây.
-Manager thật làm thêm event nào thì bỏ event đó ở đây, nếu không Core nhận hai câu trả lời khác nhau.
-Không còn gì thì xoá file này và dòng tạo nó trong main.py.
+
+Bốn handler ở đây dùng chung tim, điểm, cấp độ và kỷ lục, nên đừng bỏ lẻ từng cái: bỏ mỗi _on_run_started
+thì tim không được đặt lại, từ lượt thứ hai đụng một lần là thua. Giữ nguyên file này tới khi Manager thật
+làm đủ RunStarted, ScoreChanged, PlayerHit và WrongAnswer, rồi xoá cả file và dòng tạo nó trong main.py.
+Trong lúc cả hai cùng trả lời một event thì số của bản giả được dùng, vì nó được tạo sau nên gửi sau.
 
 Python thuần: chỉ import game.events, không import pygame hay file nào khác của Core.
 """

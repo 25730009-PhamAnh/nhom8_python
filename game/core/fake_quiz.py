@@ -1,6 +1,6 @@
 """Quiz GIẢ, chỉ để Core có câu hỏi mà hiện lên trước khi có Quiz thật.
 
-#15 ghép Quiz thật thì xoá file này và đổi dòng import trong game.py thành `from game.quiz import QuizBank`.
+Ghép Quiz thật thì xoá file này và đổi dòng import trong game.py thành `from game.quiz import QuizBank`.
 Tên class, tên hàm và các trường giống hệt Quiz thật (PR #31, game/quiz/bank.py) nên không phải sửa gì khác.
 
 Python thuần: không import pygame hay file nào khác của Core. Câu hỏi viết thẳng trong code, không đọc file JSON.
