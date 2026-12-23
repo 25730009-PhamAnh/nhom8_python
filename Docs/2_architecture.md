@@ -13,6 +13,8 @@ Game gồm **3 module**:
 2. **Quiz:** cung cấp câu hỏi và đáp án.
 3. **Game Manager:** quản lý các chỉ số của game.
 
+Ngoài game còn có **Quiz Manager**: một chương trình riêng, mở bằng trình duyệt, để quản lý câu hỏi trong database MySQL (mục 4.4). Hiện module Quiz vẫn đọc câu hỏi từ file JSON nên chơi game chưa cần MySQL. Nối Quiz vào database là việc làm sau.
+
 ## 2. Công nghệ
 
 | Hạng mục | Lựa chọn |
@@ -20,6 +22,8 @@ Game gồm **3 module**:
 | Ngôn ngữ | Python 3.14 |
 | Thư viện game | pygame-ce (vòng lặp game, vẽ, va chạm, âm thanh, bàn phím/chuột) |
 | Dữ liệu | File JSON (bộ câu hỏi, cấu hình game, điểm cao) |
+| Database | MySQL (câu hỏi, do Quiz Manager quản lý), nối bằng `mysql-connector-python` |
+| Trang quản lý câu hỏi | Flask (chỉ Quiz Manager dùng) |
 | Kiểm thử | `unittest` có sẵn của Python, hiện chỉ cho module event; GitHub Actions tự chạy cho mỗi PR và mỗi lần có code mới vào `main` |
 
 ## 3. Sơ đồ module
@@ -54,6 +58,12 @@ Game gồm **3 module**:
 - **Game Core vẫn gọi thẳng Quiz** để lấy câu hỏi. Chuyển Quiz sang event tính sau.
 - **Quiz** và **Game Manager** không biết nhau và cũng không biết Game Core. Quiz chỉ trả lời khi Game Core hỏi. Game Manager chỉ nghe event trên `Channel.CORE` và gửi event lên `Channel.MANAGER`.
 - Quiz và Game Manager **không vẽ gì lên màn hình và không dùng pygame**. Đây là hai module logic thuần Python. Mọi thứ người chơi nhìn thấy đều nằm trong Game Core.
+
+**Quiz Manager** đứng ngoài game, chỉ gặp module Quiz ở bảng `questions`:
+
+```
+trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄── QUIZ (nối sau)
+```
 
 ## 4. Các module
 
@@ -136,6 +146,30 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 
 Game Core không hỏi thẳng Game Manager. Giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
 
+### 4.4. Quiz Manager: quản lý câu hỏi trong MySQL
+
+Chương trình riêng, thư mục `quiz_manager/`. Quiz Manager và `game/` không import nhau.
+
+**Nhiệm vụ**
+
+- `python -m quiz_manager.setup_database`: tạo database, tạo bảng `questions`, nạp câu hỏi ban đầu từ `data/quiz/questions.json`. Chỉ nạp khi bảng trống, nên chạy lại không bị trùng và không mất câu đã sửa.
+- `python -m quiz_manager`: mở trang web ở `http://127.0.0.1:5001` để xem, thêm, sửa, xoá, tìm và lọc câu hỏi. Chỉ máy đang chạy mở được trang này nên không cần đăng nhập. Không dùng cổng 5000 vì macOS thường giữ cổng đó cho AirPlay.
+
+**Bảng `questions`** (cột nào cũng bắt buộc, bảng mã `utf8mb4`)
+
+| Cột | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | `INT` | Khoá chính, tự tăng |
+| `level` | `ENUM('A1','A2','B1','B2','C1')` | Cấp độ |
+| `topic` | `ENUM('GRAMMAR','VOCABULARY')` | Loại |
+| `question` | `VARCHAR(255)` | Không trùng nhau |
+| `choice_1` … `choice_4` | `VARCHAR(100)` | 4 đáp án |
+| `answer` | `TINYINT` | Số thứ tự đáp án đúng, từ 1 tới 4 |
+
+**Câu hợp lệ:** đủ thông tin, 4 đáp án khác nhau, đáp án đúng từ 1 tới 4, không trùng câu đã có. Câu hỏi tối đa 200 ký tự, mỗi đáp án tối đa 45 ký tự; dài hơn thì bảng câu hỏi trong game dễ phải cắt chữ.
+
+**Kết nối:** host, port, user, password và tên database ghi trong `data/database.json`. File này không đưa lên git; repo có file mẫu `data/database.example.json`. Mỗi máy dùng MySQL của mình, nên câu thêm trên máy này không tự có trên máy khác. Muốn dùng chung thì các máy trỏ `host` về cùng một MySQL.
+
 ## 5. Luồng hoạt động
 
 **Vòng lặp game:** mỗi khung hình (60 lần/giây), Game Core làm 3 việc theo thứ tự:
@@ -202,6 +236,7 @@ Chi tiết từng bước (thời gian, cách hiển thị đúng/sai, độ kh�
 7. **Không bao giờ văng vì thiếu file.** Thiếu hình, âm thanh hoặc font thì dùng đồ thay thế. File câu hỏi lỗi thì báo cho người chơi biết thay vì crash.
 8. **Handler chạy trên luồng của channel.** Handler của Game Core chỉ ghi lại số hoặc bật cờ, không gọi pygame; vòng lặp game đọc lại khi cập nhật và vẽ. Module nghe từ hai channel trở lên phải tự khoá dữ liệu dùng chung. Bus theo kiểu fire and forget: handler tự bắt lỗi của mình; lỗi lọt ra thì bus chỉ in một dòng cảnh báo rồi chạy tiếp.
 9. **Cả chương trình chỉ có một bus.** `EventBus` là singleton: gọi `EventBus()` ở đâu cũng nhận cùng một bus. `main.py` tạo bus rồi truyền vào các module qua constructor. Chỉ `main.py` được dừng bus.
+10. **Quiz Manager độc lập với game.** Hai bên không import nhau. Chỗ gặp nhau duy nhất là bảng `questions`.
 
 ## 7. Tổ chức mã nguồn
 
@@ -213,6 +248,7 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz
 │   ├── manager/     Module 3 · Game Manager
 │   └── events/      gửi và nhận event giữa các module
+├── quiz_manager/    chương trình riêng: quản lý câu hỏi trong MySQL
 ├── tests/           unit test (hiện chỉ module event)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
@@ -262,6 +298,8 @@ Mọi chỗ đọc file đều bắt ngoại lệ và có phương án dự phò
 - **Game config** (Game Manager): dùng giá trị mặc định.
 - **Điểm cao** (Game Manager): coi như bằng 0.
 
+Quiz Manager không nối được MySQL, chưa có bảng hoặc chưa có `data/database.json` thì hiện trang báo lỗi kèm cách sửa, không văng. Lỗi này không ảnh hưởng tới game.
+
 Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào. Khi đó Game Core báo lỗi ở màn hình bắt đầu.
 
 ## 9. Các hướng đã cân nhắc
@@ -273,3 +311,4 @@ Chỉ có một lỗi làm người chơi không chơi được: Quiz không có
 | Ai giữ điểm, mạng, tốc độ | Game Manager | Rải rác trong Game Core | Gom về một chỗ thì luật tính điểm, trừ tim, tăng tốc dễ đọc và dễ chỉnh. Game Core không phình to. |
 | Ai chấm đáp án | Game Core so với đáp án Quiz trả về | Quiz chấm | Quiz chỉ trả câu hỏi kèm đáp án, không cần biết người chơi đã chọn gì. Kết quả đúng/sai đi thẳng sang Game Manager. |
 | Câu hỏi hiển thị ở đâu | Một chế độ bên trong màn hình chơi | Màn hình riêng | Cảnh chơi phải đứng yên phía sau bảng câu hỏi. |
+| Màn hình quản lý câu hỏi | Trang web Flask, chương trình riêng | Cửa sổ PyQt6; màn hình pygame trong game | Flask nhẹ và dễ làm giao diện. PyQt6 nặng hơn nhiều. Làm trong game thì phải tự viết ô nhập, bảng cuộn và dính vào Game Core. |
