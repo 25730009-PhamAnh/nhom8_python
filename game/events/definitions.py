@@ -69,6 +69,7 @@ class PatternsAdded:
 class PlayerHit:
     """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần.
 
+    Core gửi ScoreChanged ngay trước event này, nên Manager đã có đúng điểm lúc đụng.
     Manager đếm lần đụng rồi trả lời bằng ShowQuiz (còn tim) hoặc GameOver (hết tim).
     Va chạm không trực tiếp làm mất tim.
     """
@@ -81,7 +82,8 @@ class PlayerHit:
 class RunStarted:
     """Core gửi lên Channel.CORE khi người chơi bấm Space ở màn hình bắt đầu hoặc màn hình thua.
 
-    Manager đặt lại số của lượt mới rồi gửi LivesChanged, ScoreChanged, LevelChanged và HighScoreChanged.
+    Manager đặt lại số của lượt mới rồi gửi LivesChanged, LevelChanged và HighScoreChanged.
+    Điểm do Core tự đếm và tự đưa về 0.
     """
 
 
@@ -98,7 +100,11 @@ class LivesChanged:
 
 @dataclass(frozen=True)
 class ScoreChanged:
-    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần điểm đổi."""
+    """Core gửi lên Channel.CORE mỗi khi điểm qua một mốc 100, và ngay trước mỗi PlayerHit.
+
+    Core đếm điểm theo quãng đường; Manager dùng `score` để tính cấp độ và so với kỷ lục.
+    Điểm đứng yên từ lúc đụng, nên lần gửi trước PlayerHit cũng là điểm cuối nếu người chơi thua.
+    """
 
     score: int
 
@@ -119,9 +125,9 @@ class LevelChanged:
 
 @dataclass(frozen=True)
 class HighScoreChanged:
-    """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và mỗi lần kỷ lục đổi.
+    """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và lúc thua nếu phá kỷ lục.
 
-    Lượt nào phá kỷ lục thì gửi event này trước GameOver, để màn hình thua hiện đúng điểm cao mới.
+    Lượt nào phá kỷ lục thì gửi event này ngay trước GameOver, để màn hình thua hiện đúng điểm cao mới.
     """
 
     high_score: int
