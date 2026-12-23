@@ -59,10 +59,11 @@ python main.py
 | `Space` | Bắt đầu (ở màn hình bắt đầu), nhảy (giữ lâu nhảy cao hơn), chơi lại (ở màn hình thua) |
 | `↑` | Nhảy (giữ lâu nhảy cao hơn) |
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
-| `Esc` | Đang chơi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
+| `1` – `4` hoặc click | Chọn đáp án khi đang hiện bảng câu hỏi |
+| `Esc` | Đang chơi, đang trả lời câu hỏi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
 | Nút đóng cửa sổ | Thoát |
 
-Đụng chướng ngại vật thì mất một tim (tạm thời, tới Core 5 sẽ hiện câu hỏi). Hết tim thì sang màn hình thua.
+Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì đếm 3‑2‑1 rồi chạy tiếp. Sai hoặc hết giờ thì mất một tim và phải trả lời câu khác. Hết tim thì sang màn hình thua.
 
 ## Unit test
 
