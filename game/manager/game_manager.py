@@ -19,7 +19,7 @@ from game.events.definitions import (
 )
 from game.manager.config import load_config
 from game.manager.pattern_bank import PatternBank
-from game.manager.run_state import RunState
+from game.manager.run_state import RunPhase, RunState
 from game.manager.score_store import ScoreStore
 
 
@@ -36,8 +36,9 @@ class GameManager:
     - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`.
     - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `ShowQuiz` hoặc `GameOver`.
-    - `RightAnswer`: chưa có gì để làm.
+    - `RightAnswer`: lượt chạy tiếp, không gửi gì.
     - `PatternRequested`: bốc một pattern từ patterns.json và gửi `PatternsAdded`.
+    Event tới sai thời điểm (xem `RunPhase`) không làm đổi số nào.
     Mọi con số đọc từ data/config.json. BEST đứng yên trong lượt, chỉ đổi lúc thua nếu phá kỷ lục.
 
     Phải tạo GameManager SAU Game (xem main.py): Manager gửi `HighScoreChanged` ngay trong constructor,
@@ -53,8 +54,7 @@ class GameManager:
         self._high_score = self._score_store.load()
         self._run = RunState(self._config)
         self._run.start(self._high_score)
-        # Lượt này đã gửi GameOver chưa. Rồi thì event tới muộn chỉ được nhắc lại kết quả, không đổi số
-        # và không ghi file lần nữa
+        # Lượt này đã gửi GameOver chưa. Rồi thì event tới muộn chỉ được nhắc lại kết quả, không ghi file lần nữa
         self._game_over_sent = False
         self._pattern_bank = PatternBank()
         # Handler chạy trên luồng của channel CORE chứ không phải vòng lặp game. Mọi handler của
@@ -101,9 +101,8 @@ class GameManager:
         """Core báo điểm (mỗi mốc 100 điểm và ngay trước PlayerHit): nhớ điểm, đổi cấp thì gửi LevelChanged.
 
         Không gửi HighScoreChanged ở đây: BEST đứng yên trong lượt. Điểm sai thì in cảnh báo và giữ điểm cũ.
+        Đang hỏi hoặc đã thua thì RunState bỏ qua, điểm đứng yên.
         """
-        if self._game_over_sent:
-            return  # lượt đã thua, điểm cuối đã chốt
         try:
             if self._run.set_score(event.score):
                 self._send(LevelChanged(self._run.level))
@@ -118,8 +117,7 @@ class GameManager:
         Core đứng yên chờ sau PlayerHit, nên lỗi gì cũng phải trả lời (xem `_answer`).
         """
         try:
-            if not self._game_over_sent:  # lượt đã thua thì event tới muộn không được đếm thêm
-                self._run.hit()
+            self._run.hit()
         except Exception as err:
             _warn(f"Game Manager could not count the hit: {type(err).__name__}: {err}")
         self._answer()
@@ -130,27 +128,24 @@ class GameManager:
         Core đứng yên chờ sau WrongAnswer, nên lỗi gì cũng phải trả lời (xem `_answer`).
         """
         try:
-            if not self._game_over_sent:  # lượt đã thua thì không trừ tim nữa
-                self._run.lose_life()
+            if self._run.lose_life():
                 self._send(LivesChanged(self._run.lives, self._run.max_lives))
         except Exception as err:
             _warn(f"Game Manager could not take a life: {type(err).__name__}: {err}")
         self._answer()
 
     def _on_right_answer(self, event: RightAnswer) -> None:
-        """Trả lời đúng: chưa có gì để làm (Core tự đếm 3-2-1 rồi chạy tiếp, điểm do Core đếm).
-
-        Vẫn nghe để sau này dùng, ví dụ thống kê số câu trả lời đúng.
-        """
+        """Trả lời đúng: lượt quay lại đang chạy. Không gửi gì, Core tự đếm 3-2-1 rồi chạy tiếp."""
+        self._run.resume()
 
     def _answer(self) -> None:
         """Trả lời Core sau PlayerHit hoặc WrongAnswer: còn tim thì ShowQuiz, hết tim thì GameOver.
 
-        Luôn gửi một trong hai, kể cả khi có lỗi, vì Core đứng yên chờ: không trả lời là game treo.
+        Luôn gửi một trong hai, kể cả khi có lỗi hoặc event tới sai thời điểm, vì Core đứng yên chờ: không trả lời là game treo.
         Lỗi bất ngờ thì in cảnh báo rồi kết thúc lượt bằng GameOver, vì lúc đó số trong Manager không còn đáng tin.
         """
         try:
-            if self._run.out_of_lives:
+            if self._run.phase is RunPhase.OVER:
                 self._end_run()
             else:
                 self._send(ShowQuiz(self._run.deaths))

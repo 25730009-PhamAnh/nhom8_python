@@ -121,6 +121,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 |---|---|
 | **Điểm cao** | So điểm cuối lượt (Game Core đếm và báo) với kỷ lục. Giữ điểm cao và đọc/ghi điểm cao vào file. |
 | **Mạng** | Giữ số tim, trừ tim khi trả lời sai, đếm số lần va chạm. |
+| **Trạng thái lượt** | Đang chạy, đang hỏi hoặc đã thua. Va chạm thì sang đang hỏi, trả lời đúng thì chạy tiếp, hết tim thì thua; `RunStarted` đặt lại từ đầu, trừ điểm cao. Event tới sai thời điểm không làm đổi số nào (ví dụ báo điểm khi đang hỏi). |
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
 | **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core chưa đọc được config: thời gian trả lời, tốc độ đầu và số pixel mỗi điểm đang có thêm một bản trong `game/core/settings.py`, đổi thì sửa cả hai chỗ. |
 | **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ (ví dụ chướng ngại vật bay chỉ có từ A2) cũng là việc của Game Manager. Game Manager giữ file `data/obstacles/patterns.json`. Game Core hiện vẫn tạm tự gửi thêm một pattern cho chính mình mỗi lần xin; phần này sẽ bỏ khi ghép xong. |
