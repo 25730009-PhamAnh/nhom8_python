@@ -82,7 +82,7 @@ class PlayerHit:
 class RunStarted:
     """Core gửi lên Channel.CORE khi người chơi bấm Space ở màn hình bắt đầu hoặc màn hình thua.
 
-    Manager đặt lại số của lượt mới rồi gửi LivesChanged, LevelChanged và HighScoreChanged.
+    Manager đặt lại số của lượt mới rồi gửi LivesChanged, LevelChanged, SpeedChanged và HighScoreChanged.
     Điểm do Core tự đếm và tự đưa về 0.
     """
 
@@ -121,6 +121,16 @@ class LevelChanged:
     """
 
     level: str
+
+
+@dataclass(frozen=True)
+class SpeedChanged:
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần đổi tốc độ.
+
+    `speed` là tốc độ chạy của nhân vật (px/giây), luôn lớn hơn 0 và không vượt `max_speed` trong game config.
+    """
+
+    speed: float
 
 
 @dataclass(frozen=True)

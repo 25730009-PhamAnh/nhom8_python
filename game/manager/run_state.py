@@ -1,8 +1,8 @@
-"""Số và trạng thái của một lượt chơi: tim, số lần đụng, điểm, cấp độ và kỷ lục (logic thuần, không gửi event).
+"""Số và trạng thái của một lượt chơi: tim, số lần đụng, điểm, cấp độ, tốc độ và kỷ lục (logic thuần, không gửi event).
 
 File này là Python thuần, không dùng pygame và không import Core (quy tắc ở game/events/definitions.py).
 GameManager đọc các số ở đây rồi gửi event; RunState không biết gì về bus.
-Điểm do Core đếm và báo qua ScoreChanged; RunState chỉ ghi lại để tính cấp độ và so với kỷ lục.
+Điểm do Core đếm và báo qua ScoreChanged; RunState chỉ ghi lại để tính cấp độ, tốc độ và so với kỷ lục.
 """
 
 from enum import Enum, auto
@@ -19,6 +19,16 @@ def level_for(score: int, points_per_level: int) -> str:
     """
     index = max(score, 0) // points_per_level
     return LEVELS[min(index, len(LEVELS) - 1)]
+
+
+def speed_for(score: int, config: GameConfig) -> float:
+    """Tốc độ (px/giây) theo điểm: cứ `speed_step_points` điểm tăng `speed_step_increase`, tới `max_speed` thì dừng.
+
+    Với config mặc định: 0–99 điểm là 360, 100–199 là 378, ..., từ 2000 điểm trở lên là 720.
+    Điểm âm được coi là 0.
+    """
+    steps = max(score, 0) // config.speed_step_points
+    return min(config.initial_speed + steps * config.speed_step_increase, config.max_speed)
 
 
 class RunPhase(Enum):
@@ -39,7 +49,7 @@ class RunState:
     Luật (spec mục 5, 6, 7, 9):
     - Va chạm chỉ tăng số lần đụng (`hit`), không trừ tim.
     - Trả lời sai hoặc hết giờ mới mất 1 tim (`lose_life`); hết tim là thua.
-    - Cấp độ tính từ điểm Core báo (`set_score`).
+    - Cấp độ và tốc độ tính từ điểm Core báo (`set_score`).
     - `saved_best` là kỷ lục đã lưu, chốt lúc bắt đầu lượt, và cũng là số BEST trong suốt lượt
       (giữa lượt BEST không đổi). `new_best` so điểm cuối với kỷ lục đó.
     - Gọi sai thời điểm (ví dụ báo điểm khi đang hỏi) thì bỏ qua, không số nào đổi.
@@ -65,23 +75,26 @@ class RunState:
         return level_for(self.score, self._config.points_per_level)
 
     @property
+    def speed(self) -> float:
+        """Tốc độ (px/giây) tính thẳng từ điểm, nên lượt mới tự về tốc độ đầu."""
+        return speed_for(self.score, self._config)
+
+    @property
     def new_best(self) -> bool:
         """True nếu điểm lượt này cao hơn kỷ lục đã lưu lúc bắt đầu lượt."""
         return self.score > self.saved_best
 
-    def set_score(self, score: object) -> bool:
-        """Ghi điểm Core vừa báo. Trả True nếu vì thế mà cấp độ đổi.
+    def set_score(self, score: object) -> None:
+        """Ghi điểm Core vừa báo; cấp độ và tốc độ đổi theo.
 
         Chỉ nhận khi đang chạy: từ lúc đụng tới lúc trả lời đúng, và sau khi thua, điểm đứng yên.
         Điểm phải là `int` không âm (`bool` không tính); sai thì ném ValueError và giữ điểm cũ.
         """
         if self.phase is not RunPhase.RUNNING:
-            return False
+            return
         if not isinstance(score, int) or isinstance(score, bool) or score < 0:
             raise ValueError(f"score must be a non-negative int, got {score!r}")
-        old_level = self.level
         self.score = score
-        return self.level != old_level
 
     def hit(self) -> None:
         """Nhân vật đụng chướng ngại vật: tăng số lần đụng rồi chuyển sang đang hỏi. Không trừ tim."""
