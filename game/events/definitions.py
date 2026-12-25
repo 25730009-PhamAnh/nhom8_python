@@ -135,7 +135,10 @@ class HighScoreChanged:
 
 @dataclass(frozen=True)
 class GameOver:
-    """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
+    """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua.
+
+    Mỗi lượt gửi một lần. Riêng PlayerHit hoặc WrongAnswer tới muộn sau khi đã thua thì Manager gửi lại,
+    vì Core đứng yên chờ sau hai event đó.
 
     Gửi sau PlayerHit hoặc WrongAnswer, thay cho ShowQuiz. Gửi ngay, trước việc chậm như ghi file điểm cao.
     Core bỏ event này nếu lượt mới chưa có LivesChanged nào.

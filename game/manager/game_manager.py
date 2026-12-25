@@ -148,7 +148,8 @@ class GameManager:
             if self._run.phase is RunPhase.OVER:
                 self._end_run()
             else:
-                self._send(ShowQuiz(self._run.deaths))
+                # WrongAnswer tới khi chưa đụng lần nào thì deaths là 0, mà `death` phải từ 1 trở lên
+                self._send(ShowQuiz(max(self._run.deaths, 1)))
         except Exception as err:
             _warn(f"Game Manager could not answer Core ({type(err).__name__}: {err}), ending the run")
             if not self._game_over_sent:
