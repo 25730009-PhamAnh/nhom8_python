@@ -1,9 +1,11 @@
-"""Số của một lượt chơi: tim, số lần đụng, điểm, cấp độ và kỷ lục (logic thuần, không gửi event).
+"""Số và trạng thái của một lượt chơi: tim, số lần đụng, điểm, cấp độ và kỷ lục (logic thuần, không gửi event).
 
 File này là Python thuần, không dùng pygame và không import Core (quy tắc ở game/events/definitions.py).
 GameManager đọc các số ở đây rồi gửi event; RunState không biết gì về bus.
 Điểm do Core đếm và báo qua ScoreChanged; RunState chỉ ghi lại để tính cấp độ và so với kỷ lục.
 """
+
+from enum import Enum, auto
 
 from game.events.definitions import LEVELS
 from game.manager.config import GameConfig
@@ -19,8 +21,20 @@ def level_for(score: int, points_per_level: int) -> str:
     return LEVELS[min(index, len(LEVELS) - 1)]
 
 
+class RunPhase(Enum):
+    """Trạng thái của lượt chơi.
+
+    RUNNING ──hit──► ASKING ──resume──► RUNNING
+                     ASKING ──lose_life, hết tim──► OVER ──start──► RUNNING
+    """
+
+    RUNNING = auto()  # đang chạy (gồm cả lúc Core đếm 3-2-1)
+    ASKING = auto()  # đã đụng, đang chờ người chơi trả lời đúng
+    OVER = auto()  # đã thua, chờ lượt mới
+
+
 class RunState:
-    """Giữ số của lượt đang chơi. Mọi con số lấy từ game config, không viết cứng.
+    """Giữ số và trạng thái (`phase`) của lượt đang chơi. Mọi con số lấy từ game config, không viết cứng.
 
     Luật (spec mục 5, 6, 7, 9):
     - Va chạm chỉ tăng số lần đụng (`hit`), không trừ tim.
@@ -28,6 +42,8 @@ class RunState:
     - Cấp độ tính từ điểm Core báo (`set_score`).
     - `saved_best` là kỷ lục đã lưu, chốt lúc bắt đầu lượt, và cũng là số BEST trong suốt lượt
       (giữa lượt BEST không đổi). `new_best` so điểm cuối với kỷ lục đó.
+    - Gọi sai thời điểm (ví dụ báo điểm khi đang hỏi) thì bỏ qua, không số nào đổi.
+      Riêng `start` lúc nào cũng được, vì người chơi có thể bỏ dở lượt bằng Esc.
     """
 
     def __init__(self, config: GameConfig) -> None:
@@ -37,6 +53,7 @@ class RunState:
 
     def start(self, saved_best: int) -> None:
         """Bắt đầu lượt mới: tim đầy, chưa đụng lần nào, điểm 0, nhớ kỷ lục đã lưu."""
+        self.phase = RunPhase.RUNNING
         self.lives = self.max_lives
         self.deaths = 0  # số lần đụng của lượt này, Core hiện là "Death #N"
         self.score = 0
@@ -52,27 +69,36 @@ class RunState:
         """True nếu điểm lượt này cao hơn kỷ lục đã lưu lúc bắt đầu lượt."""
         return self.score > self.saved_best
 
-    @property
-    def out_of_lives(self) -> bool:
-        """True khi hết tim, tức là thua."""
-        return self.lives == 0
-
     def set_score(self, score: object) -> bool:
         """Ghi điểm Core vừa báo. Trả True nếu vì thế mà cấp độ đổi.
 
+        Chỉ nhận khi đang chạy: từ lúc đụng tới lúc trả lời đúng, và sau khi thua, điểm đứng yên.
         Điểm phải là `int` không âm (`bool` không tính); sai thì ném ValueError và giữ điểm cũ.
         """
+        if self.phase is not RunPhase.RUNNING:
+            return False
         if not isinstance(score, int) or isinstance(score, bool) or score < 0:
             raise ValueError(f"score must be a non-negative int, got {score!r}")
         old_level = self.level
         self.score = score
         return self.level != old_level
 
-    def hit(self) -> int:
-        """Nhân vật đụng chướng ngại vật: tăng số lần đụng rồi trả về số đó. Không trừ tim."""
-        self.deaths += 1
-        return self.deaths
+    def hit(self) -> None:
+        """Nhân vật đụng chướng ngại vật: tăng số lần đụng rồi chuyển sang đang hỏi. Không trừ tim."""
+        if self.phase is RunPhase.RUNNING:
+            self.deaths += 1
+            self.phase = RunPhase.ASKING
 
-    def lose_life(self) -> None:
-        """Trả lời sai hoặc hết giờ: mất 1 tim, không xuống dưới 0."""
-        self.lives = max(self.lives - 1, 0)
+    def resume(self) -> None:
+        """Trả lời đúng: quay lại đang chạy."""
+        if self.phase is RunPhase.ASKING:
+            self.phase = RunPhase.RUNNING
+
+    def lose_life(self) -> bool:
+        """Trả lời sai hoặc hết giờ: mất 1 tim, hết tim thì chuyển sang đã thua. Trả True nếu có trừ tim."""
+        if self.phase is not RunPhase.ASKING:
+            return False
+        self.lives -= 1  # đang hỏi thì còn ít nhất 1 tim, nên không xuống dưới 0
+        if self.lives == 0:
+            self.phase = RunPhase.OVER
+        return True
