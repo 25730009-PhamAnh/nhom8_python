@@ -1,7 +1,8 @@
-"""Số của một lượt chơi: tim, số lần đụng, điểm, cấp độ và điểm cao (logic thuần, không gửi event).
+"""Số của một lượt chơi: tim, số lần đụng, điểm, cấp độ và kỷ lục (logic thuần, không gửi event).
 
 File này là Python thuần, không dùng pygame và không import Core (quy tắc ở game/events/definitions.py).
 GameManager đọc các số ở đây rồi gửi event; RunState không biết gì về bus.
+Điểm do Core đếm và báo qua ScoreChanged; RunState chỉ ghi lại để tính cấp độ và so với kỷ lục.
 """
 
 from game.events.definitions import LEVELS
@@ -24,8 +25,9 @@ class RunState:
     Luật (spec mục 5, 6, 7, 9):
     - Va chạm chỉ tăng số lần đụng (`hit`), không trừ tim.
     - Trả lời sai hoặc hết giờ mới mất 1 tim (`lose_life`); hết tim là thua.
-    - `saved_best` là kỷ lục đã lưu, chốt lúc bắt đầu lượt. `best` (số hiện ở BEST) là max của kỷ lục
-      đã lưu và điểm hiện tại; `new_best` so điểm với kỷ lục đã lưu.
+    - Cấp độ tính từ điểm Core báo (`set_score`).
+    - `saved_best` là kỷ lục đã lưu, chốt lúc bắt đầu lượt, và cũng là số BEST trong suốt lượt
+      (giữa lượt BEST không đổi). `new_best` so điểm cuối với kỷ lục đó.
     """
 
     def __init__(self, config: GameConfig) -> None:
@@ -46,11 +48,6 @@ class RunState:
         return level_for(self.score, self._config.points_per_level)
 
     @property
-    def best(self) -> int:
-        """Điểm cao hiển thị: kỷ lục đã lưu, hoặc điểm hiện tại nếu đã vượt."""
-        return max(self.saved_best, self.score)
-
-    @property
     def new_best(self) -> bool:
         """True nếu điểm lượt này cao hơn kỷ lục đã lưu lúc bắt đầu lượt."""
         return self.score > self.saved_best
@@ -59,6 +56,17 @@ class RunState:
     def out_of_lives(self) -> bool:
         """True khi hết tim, tức là thua."""
         return self.lives == 0
+
+    def set_score(self, score: object) -> bool:
+        """Ghi điểm Core vừa báo. Trả True nếu vì thế mà cấp độ đổi.
+
+        Điểm phải là `int` không âm (`bool` không tính); sai thì ném ValueError và giữ điểm cũ.
+        """
+        if not isinstance(score, int) or isinstance(score, bool) or score < 0:
+            raise ValueError(f"score must be a non-negative int, got {score!r}")
+        old_level = self.level
+        self.score = score
+        return self.level != old_level
 
     def hit(self) -> int:
         """Nhân vật đụng chướng ngại vật: tăng số lần đụng rồi trả về số đó. Không trừ tim."""
