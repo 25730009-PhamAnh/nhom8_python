@@ -167,11 +167,12 @@ class GameManager:
         if self._game_over_sent:
             self._send(GameOver(final_score, new_best))
             return
-        self._game_over_sent = True
         if new_best:
             self._send(HighScoreChanged(final_score))
         # Gửi trước việc chậm (ghi file), để Core chuyển sang màn hình thua ngay
         self._send(GameOver(final_score, new_best))
+        # Chỉ đánh dấu khi đã gửi xong: lỗi trước đó thì `_answer` còn biết để gửi GameOver thay
+        self._game_over_sent = True
         if new_best:
             # Nhớ kỷ lục mới cả khi ghi file lỗi (ScoreStore đã in cảnh báo), để các lượt sau trong lần chơi này vẫn đúng
             self._high_score = final_score
