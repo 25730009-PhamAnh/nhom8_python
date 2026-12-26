@@ -63,7 +63,7 @@ python main.py
 | `Esc` | Đang chơi, đang trả lời câu hỏi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
 | Nút đóng cửa sổ | Thoát |
 
-Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì đếm 3‑2‑1 rồi chạy tiếp. Sai hoặc hết giờ thì mất một tim và phải trả lời câu khác. Hết tim thì sang màn hình thua.
+Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì chạy tiếp ngay. Sai hoặc hết giờ thì mất một tim và phải trả lời câu khác. Hết tim thì sang màn hình thua.
 
 ## Game Manager
 
@@ -175,6 +175,6 @@ nhom8_python/
     └── fonts/
 ```
 
-## Nguồn hình ảnh và font
+## Nguồn hình ảnh, âm thanh và font
 
-Hình lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Font là [Pixelify Sans](https://github.com/googlefonts/Pixelify-Sans) (giấy phép SIL OFL 1.1). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).
+Hình và âm thanh lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Font là [Pixelify Sans](https://github.com/googlefonts/Pixelify-Sans) (giấy phép SIL OFL 1.1). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).

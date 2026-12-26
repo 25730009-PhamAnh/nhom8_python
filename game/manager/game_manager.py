@@ -155,7 +155,7 @@ class GameManager:
         self._answer()
 
     def _on_right_answer(self, event: RightAnswer) -> None:
-        """Trả lời đúng: lượt quay lại đang chạy. Không gửi gì, Core tự đếm 3-2-1 rồi chạy tiếp."""
+        """Trả lời đúng: lượt quay lại đang chạy. Không gửi gì, Core tự chạy tiếp."""
         self._run.resume()
 
     def _answer(self) -> None:

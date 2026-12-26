@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình và bảng câu hỏi."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình, âm thanh và bảng câu hỏi."""
 
 # Cửa sổ
 WIDTH = 960
@@ -59,6 +59,9 @@ SCREEN_FONT_SIZE = 33  # các dòng còn lại
 OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cảnh chơi ở màn hình thua
 GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được
 
+# Âm thanh
+SOUND_VOLUME = 0.6  # âm lượng của mọi tiếng, từ 0 (im lặng) tới 1 (to nhất)
+
 # Bảng câu hỏi (thời gian tính bằng giây)
 TIMER_BLINK_FROM = 5.0  # còn chừng này giây thì thanh thời gian nhấp nháy
 CORRECT_SHOW_TIME = 1.0  # hiện kết quả đúng
@@ -70,8 +73,3 @@ QUIZ_OVERLAY = (90, 90, 90, 150)  # lớp xám mờ phủ lên cảnh chơi phí
 QUIZ_TIMER_TRACK = (225, 225, 225)  # phần đã trôi qua của thanh thời gian
 QUIZ_BIG_FONT_SIZE = 33  # tiêu đề, câu hỏi và đáp án ngắn
 QUIZ_SMALL_FONT_SIZE = 22  # các dòng còn lại, và câu hỏi hay đáp án dài
-
-# Đếm ngược 3-2-1 trước khi chạy tiếp
-COUNTDOWN_FROM = 3
-COUNTDOWN_STEP = 1.0  # giây cho mỗi số
-COUNTDOWN_FONT_SIZE = 110

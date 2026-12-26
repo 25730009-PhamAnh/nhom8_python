@@ -102,10 +102,10 @@ class Player(pygame.sprite.Sprite):
 
         return min(map(height, self.frames["run"])), max(map(height, self.frames["duck"]))
 
-    def jump(self) -> None:
-        """Bật nhảy; chỉ có tác dụng khi đang đứng trên đất và không cúi."""
+    def jump(self) -> bool:
+        """Bật nhảy; chỉ có tác dụng khi đang đứng trên đất và không cúi. Trả True nếu nhảy được."""
         if not self.on_ground:
-            return
+            return False
         # Đọc lại phím ↓ ngay lúc này vì Game xử lý phím trước khi gọi update():
         # nhả ↓ và bấm Space trong cùng một khung thì vẫn nhảy được
         self.ducking = pygame.key.get_pressed()[pygame.K_DOWN]
@@ -113,6 +113,7 @@ class Player(pygame.sprite.Sprite):
             self.velocity.y = -settings.JUMP_SPEED
             # Rời đất ngay để lần bấm thứ hai giữa không trung không có tác dụng
             self.on_ground = False
+        return not self.ducking
 
     def update(self, dt: float) -> None:
         """Đọc phím đang giữ, tính rơi/nhảy, rồi chọn khung hình."""

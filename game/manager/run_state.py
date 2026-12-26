@@ -38,7 +38,7 @@ class RunPhase(Enum):
                      ASKING ──lose_life, hết tim──► OVER ──start──► RUNNING
     """
 
-    RUNNING = auto()  # đang chạy (gồm cả lúc Core đếm 3-2-1)
+    RUNNING = auto()  # đang chạy
     ASKING = auto()  # đã đụng, đang chờ người chơi trả lời đúng
     OVER = auto()  # đã thua, chờ lượt mới
 
