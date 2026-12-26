@@ -4,29 +4,31 @@ File này là Python thuần, không dùng pygame và không import Core (quy t�
 """
 
 import json
-import math
 import random
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
-from game.events.definitions import LEVELS
+from game.events.definitions import LEVELS, Pattern, PatternItem
 
 # Tính từ vị trí file này nên chạy game từ thư mục nào cũng tìm được dữ liệu
 PATTERNS_FILE = Path(__file__).resolve().parents[2] / "data" / "obstacles" / "patterns.json"
 
-# Một pattern đúng dạng của PatternsAdded: (name, obstacles).
-# Mỗi chướng ngại vật là (id, x) với vật dưới đất, hoặc (id, x, height) với vật bay.
-Pattern = tuple[str, tuple[tuple, ...]]
 
-# (cấp thấp nhất được dùng, pattern). Cấp chỉ Manager dùng để chọn, không gửi cho Core
-LeveledPattern = tuple[str, Pattern]
+@dataclass(frozen=True)
+class LeveledPattern:
+    """Một pattern kèm cấp thấp nhất được dùng. Cấp chỉ Manager dùng để chọn, không gửi cho Core."""
+
+    min_level: str
+    pattern: Pattern
+
 
 # Dữ liệu dự phòng khi file thiếu, hỏng hoặc không còn pattern hợp lệ: game vẫn chơi được.
 # Phải có ít nhất một pattern dùng được từ A1, để cấp nào cũng bốc được
-DEFAULT_PATTERNS: tuple[LeveledPattern, ...] = (
-    ("A1", ("mot cuc da", (("rock", 0),))),
-    ("A2", ("ong ngang dau", (("bee", 0, "head"),))),
-    ("A2", ("ong thap", (("bee", 0, "low"),))),
+DEFAULT_PATTERNS = (
+    LeveledPattern("A1", Pattern("mot cuc da", (PatternItem("rock", 0),))),
+    LeveledPattern("A2", Pattern("ong ngang dau", (PatternItem("bee", 0, "head"),))),
+    LeveledPattern("A2", Pattern("ong thap", (PatternItem("bee", 0, "low"),))),
 )
 
 
@@ -50,29 +52,15 @@ def _read_list(path: Path) -> list | None:
     return data
 
 
-def _parse_obstacle(entry: object) -> tuple:
-    """Đổi một phần tử `[id, x]` hoặc `[id, x, độ cao]` thành tuple; sai dạng thì ném ValueError.
+def _parse_item(entry: object) -> PatternItem:
+    """Đổi một phần tử `[id, x]` hoặc `[id, x, độ cao]` thành PatternItem; sai thì ném ValueError.
 
-    Chỉ kiểm tra dạng dữ liệu. Id có trong obstacles.json hay không, độ cao có đúng không
-    là việc của Core khi nhận pattern (Core in cảnh báo kèm tên pattern rồi bỏ pattern sai).
+    PatternItem tự kiểm tra dữ liệu. Id có trong obstacles.json hay không là việc của Core khi nhận pattern
+    (Core in cảnh báo kèm tên pattern rồi bỏ pattern sai).
     """
     if not isinstance(entry, list) or len(entry) not in (2, 3):
         raise ValueError(f"{entry!r} is not [id, x] or [id, x, height]")
-    obstacle_id, x = entry[0], entry[1]
-    if not isinstance(obstacle_id, str) or not obstacle_id:
-        raise ValueError(f"bad obstacle id {obstacle_id!r}")
-    # bool là lớp con của int trong Python nên phải loại riêng true/false.
-    # NaN và Infinity (json của Python đọc được) làm pattern kẹt mãi nên cũng loại
-    if (
-        not isinstance(x, (int, float))
-        or isinstance(x, bool)
-        or (isinstance(x, float) and not math.isfinite(x))
-        or x < 0
-    ):
-        raise ValueError(f"x of '{obstacle_id}' must be a number >= 0, got {x!r}")
-    if len(entry) == 3 and not isinstance(entry[2], str):
-        raise ValueError(f"height of '{obstacle_id}' must be a string, got {entry[2]!r}")
-    return tuple(entry)
+    return PatternItem(*entry)
 
 
 def _parse_pattern(row: object) -> LeveledPattern:
@@ -89,7 +77,8 @@ def _parse_pattern(row: object) -> LeveledPattern:
     if min_level not in LEVELS:
         raise ValueError(f"min_level must be one of {', '.join(LEVELS)}, got {min_level!r}")
     name = row.get("name")
-    return min_level, (name if isinstance(name, str) else "", tuple(_parse_obstacle(entry) for entry in obstacles))
+    items = tuple(_parse_item(entry) for entry in obstacles)
+    return LeveledPattern(min_level, Pattern(name if isinstance(name, str) else "", items))
 
 
 def load_patterns(path: Path = PATTERNS_FILE) -> list[LeveledPattern] | None:
@@ -129,10 +118,10 @@ class PatternBank:
         self._by_level: dict[str, tuple[Pattern, ...]] = {}
         for index, level in enumerate(LEVELS):
             allowed = LEVELS[: index + 1]
-            usable = tuple(pattern for min_level, pattern in patterns if min_level in allowed)
+            usable = tuple(leveled.pattern for leveled in patterns if leveled.min_level in allowed)
             if not usable:
                 _warn(f"{path.name}: no pattern for level {level}, using built-in data")
-                usable = tuple(pattern for min_level, pattern in DEFAULT_PATTERNS if min_level in allowed)
+                usable = tuple(leveled.pattern for leveled in DEFAULT_PATTERNS if leveled.min_level in allowed)
             self._by_level[level] = usable
         self._last: Pattern | None = None  # pattern vừa bốc, để lần sau không bốc lại đúng nó
 

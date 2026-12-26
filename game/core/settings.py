@@ -20,9 +20,8 @@ MAX_DT = 0.05
 
 # Nhân vật (px/giây và px/giây²)
 PLAYER_X = 140  # toạ độ x của điểm giữa chân nhân vật
-# Tốc độ chạy của nhân vật. Nhân vật đứng yên, mặt đất và chướng ngại vật trôi sang trái
-# với tốc độ này. Đây cũng là "tốc độ gốc" mà các pattern chướng ngại vật được thiết kế theo.
-# Tạm thời là hằng số; Core 7 sẽ lấy tốc độ từ Game Manager.
+# "Tốc độ gốc": vị trí trong các pattern chướng ngại vật được thiết kế theo tốc độ này.
+# Tốc độ chạy thật do Game Manager gửi (SpeedChanged); số này chỉ dùng tạm khi lượt mới chưa nhận được event đó.
 PLAYER_SPEED = 360.0
 GRAVITY = 2600.0
 JUMP_SPEED = 950.0  # vận tốc lúc bật nhảy
@@ -31,7 +30,6 @@ FAST_FALL_SPEED = 1400.0  # bấm ↓ trên không thì rơi ít nhất với v�
 ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 
 # Điểm
-PIXELS_PER_POINT = 10  # chạy chừng này px thì được 1 điểm; bằng pixels_per_point trong data/config.json, đổi thì sửa cả hai
 SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager một lần
 
 # Chướng ngại vật
@@ -62,7 +60,6 @@ OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cả
 GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được
 
 # Bảng câu hỏi (thời gian tính bằng giây)
-ANSWER_TIME = 20.0  # thời gian trả lời một câu
 TIMER_BLINK_FROM = 5.0  # còn chừng này giây thì thanh thời gian nhấp nháy
 CORRECT_SHOW_TIME = 1.0  # hiện kết quả đúng
 WRONG_SHOW_TIME = 1.5  # hiện kết quả sai

@@ -7,7 +7,7 @@ from enum import Enum, auto
 
 from game.core import settings
 from game.events import Channel, EventBus
-from game.events.definitions import RightAnswer, WrongAnswer
+from game.events.definitions import RightAnswer, ShowQuiz, WrongAnswer
 
 
 class QuizPhase(Enum):
@@ -22,7 +22,7 @@ class QuizPhase(Enum):
 class QuizRound:
     """Giữ câu hỏi đang hiện và các đồng hồ, gửi RightAnswer / WrongAnswer lên Channel.CORE.
 
-    `question` là câu hỏi Quiz trả về, có `level`, `topic`, `text`, `choices` và `answer` (đếm từ 0).
+    `question` là event ShowQuiz của Game Manager: câu hỏi, đáp án đúng, thời gian trả lời và số N của "Death #N".
     Thời gian cộng dồn theo `dt` của vòng lặp game.
     """
 
@@ -32,18 +32,16 @@ class QuizRound:
 
     def start(self) -> None:
         """Vừa đụng chướng ngại vật: chưa có câu hỏi, chờ Game Manager."""
-        self.question = None
-        self.death: int | None = None  # số N của "Death #N", None thì không hiện
+        self.question: ShowQuiz | None = None
         self.chosen: int | None = None  # ô người chơi đã chọn (đếm từ 0), None khi chưa chọn hoặc hết giờ
-        self.time_left = settings.ANSWER_TIME
+        self.time_left = 0.0
         self._enter(QuizPhase.WAITING)
 
-    def ask(self, question, death: int | None) -> None:
+    def ask(self, question: ShowQuiz) -> None:
         """Hiện một câu hỏi mới, đồng hồ chạy lại từ đầu."""
         self.question = question
-        self.death = death
         self.chosen = None
-        self.time_left = settings.ANSWER_TIME
+        self.time_left = question.answer_time
         self._enter(QuizPhase.ANSWERING)
 
     def choose(self, index: int) -> None:

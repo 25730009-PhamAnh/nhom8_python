@@ -1,6 +1,5 @@
 """Chướng ngại vật: một class chung cho mọi loại, object pool, nạp hình và sinh theo hàng đợi pattern."""
 
-import random
 import sys
 from collections import deque
 
@@ -8,10 +7,10 @@ import pygame
 
 from game.core import settings
 from game.core.assets import load_image
-from game.core.obstacle_data import ObstacleDef, Pattern, PatternItem, parse_pattern
+from game.core.obstacle_data import ObstacleDef, check_pattern
 from game.core.player import Player
 from game.events import Channel, EventBus
-from game.events.definitions import PatternRequested, PatternsAdded
+from game.events.definitions import Pattern, PatternItem, PatternRequested, PatternsAdded
 
 
 def _warn(message: str) -> None:
@@ -111,7 +110,6 @@ class ObstacleSpawner:
     def __init__(
         self,
         catalog: dict[str, ObstacleDef],
-        patterns: list[Pattern],
         images: dict[str, list[pygame.Surface]],
         pool: ObstaclePool,
         groups: tuple[pygame.sprite.AbstractGroup, ...],
@@ -119,9 +117,7 @@ class ObstacleSpawner:
         player: Player,
         bus: EventBus,
     ) -> None:
-        """`patterns` chỉ phần tạm `_send_stand_in_pattern` dùng tới; có Game Manager thì bỏ."""
         self._catalog = catalog
-        self._patterns = patterns
         self._images = images
         # Mask của từng khung hình, tính một lần lúc mở game như hình (va chạm so theo pixel dùng tới)
         self._masks = {
@@ -204,7 +200,7 @@ class ObstacleSpawner:
         else:
             self._retry_in -= dt
             if self._retry_in <= 0:
-                self._request_pattern()
+                self._bus.send(Channel.CORE, PatternRequested())  # Manager có thể không trả lời
                 self._retry_in = settings.PATTERN_REQUEST_RETRY
 
     def _on_patterns_added(self, event: PatternsAdded) -> None:
@@ -214,34 +210,17 @@ class ObstacleSpawner:
         Pattern sai thì bỏ pattern đó và in một dòng cảnh báo; các pattern đúng vẫn được xếp.
         """
         if not isinstance(event.patterns, (list, tuple)):
-            _warn("PatternsAdded from Game Manager skipped: patterns must be a tuple of (name, obstacles)")
+            _warn("PatternsAdded from Game Manager skipped: patterns must be a tuple of Pattern")
             return
         accepted = []
-        for number, entry in enumerate(event.patterns, start=1):
-            name = f"#{number}"
+        for number, pattern in enumerate(event.patterns, start=1):
             try:
-                if not isinstance(entry, (list, tuple)) or len(entry) != 2:
-                    raise ValueError("not a pair (name, obstacles)")
-                if isinstance(entry[0], str) and entry[0]:
-                    name = entry[0]
-                accepted.append(parse_pattern(name, entry[1], self._catalog))
+                accepted.append(check_pattern(pattern, self._catalog))
             except ValueError as err:
+                name = getattr(pattern, "name", "") or f"#{number}"
                 _warn(f"pattern '{name}' from Game Manager skipped: {err}")
         # Thêm cả nhóm một lần để vòng lặp game thấy đủ các pattern của event cùng lúc
         self._queue.extend(accepted)
-
-    def _request_pattern(self) -> None:
-        """Xin Game Manager gửi pattern (Manager có thể không trả lời)."""
-        self._bus.send(Channel.CORE, PatternRequested())
-        self._send_stand_in_pattern()  # tạm, tới khi có Game Manager: xoá dòng này và hàm đó
-
-    def _send_stand_in_pattern(self) -> None:
-        """Tạm, tới khi có Game Manager: Core tự gửi cho chính mình một pattern bốc ngẫu nhiên."""
-        pattern = random.choice(self._patterns)
-        obstacles = tuple(
-            (item.id, item.x) if item.height is None else (item.id, item.x, item.height) for item in pattern.items
-        )
-        self._bus.send(Channel.MANAGER, PatternsAdded(((pattern.name, obstacles),)))
 
     def _bottom_for(self, item: PatternItem) -> float:
         """Toạ độ y của đáy chướng ngại vật: loại quyết định đặt trên mặt đất hay trên trời."""
