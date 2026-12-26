@@ -78,8 +78,7 @@ trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄─�
 - Hiển thị:
   - HUD gồm tim, điểm, cấp độ và điểm cao;
   - bảng câu hỏi;
-  - màn hình bắt đầu và màn hình thua;
-  - đếm ngược 3‑2‑1.
+  - màn hình bắt đầu và màn hình thua.
 - Nạp hình, âm thanh, font. Thiếu file thì dùng đồ thay thế (khối xám, im lặng, font mặc định).
 
 **Làm việc với module khác**
@@ -220,7 +219,7 @@ Game Core nhận ShowQuiz
 Game Core hiện bảng câu hỏi, đếm giờ, chờ người chơi chọn rồi so với đáp án
       │
       ├── Đúng ──► RightAnswer ──► Game Manager
-      │            Game Core dọn chướng ngại vật, đếm 3‑2‑1, chạy tiếp
+      │            Game Core dọn chướng ngại vật rồi chạy tiếp
       │
       └── Sai / hết giờ ──► WrongAnswer ──► Game Manager (trừ một tim, gửi LivesChanged)
                                                  │

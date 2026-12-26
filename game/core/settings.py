@@ -70,8 +70,3 @@ QUIZ_OVERLAY = (90, 90, 90, 150)  # lớp xám mờ phủ lên cảnh chơi phí
 QUIZ_TIMER_TRACK = (225, 225, 225)  # phần đã trôi qua của thanh thời gian
 QUIZ_BIG_FONT_SIZE = 33  # tiêu đề, câu hỏi và đáp án ngắn
 QUIZ_SMALL_FONT_SIZE = 22  # các dòng còn lại, và câu hỏi hay đáp án dài
-
-# Đếm ngược 3-2-1 trước khi chạy tiếp
-COUNTDOWN_FROM = 3
-COUNTDOWN_STEP = 1.0  # giây cho mỗi số
-COUNTDOWN_FONT_SIZE = 110

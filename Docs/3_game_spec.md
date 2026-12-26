@@ -71,7 +71,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 
 ```
            va chạm
-RUNNING ───────────► QUIZ ──đúng──► COUNTDOWN 3‑2‑1 ──► RUNNING
+RUNNING ───────────► QUIZ ──đúng──► RUNNING
                      │  ▲
                      └──┘ sai, còn tim → câu mới
                      │
@@ -92,7 +92,7 @@ RUNNING ───────────► QUIZ ──đúng──► COUNTDOW
 **Trả lời đúng**
 1. Ô đáp án đảo màu (nền đậm, chữ sáng), hiện `CORRECT!`, khoảng 1 giây *(đề xuất)*.
 2. Chướng ngại vật vừa đụng biến mất, dọn trống một đoạn phía trước, nhân vật về lại mặt đất *(đề xuất)*.
-3. Đếm `3‑2‑1` giữa màn hình rồi chạy tiếp *(đề xuất)*.
+3. Chạy tiếp ngay, không đếm ngược.
 
 **Trả lời sai (hoặc hết giờ)**
 1. Mất 1 tim ngay lập tức.
@@ -108,7 +108,7 @@ RUNNING ───────────► QUIZ ──đúng──► COUNTDOW
 
 ## 7. Điểm và độ khó
 
-- Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi và khi đếm 3‑2‑1.
+- Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi.
 - 5 cấp: `A1 → A2 → B1 → B2 → C1`. Cứ **500 điểm** lên một cấp *(đề xuất)*; từ 2000 điểm trở đi là C1.
 - Lên cấp thì phát âm thanh báo hiệu *(đề xuất)*.
 - Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa.

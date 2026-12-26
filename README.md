@@ -63,7 +63,7 @@ python main.py
 | `Esc` | Đang chơi, đang trả lời câu hỏi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
 | Nút đóng cửa sổ | Thoát |
 
-Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì đếm 3‑2‑1 rồi chạy tiếp. Sai hoặc hết giờ thì mất một tim và phải trả lời câu khác. Hết tim thì sang màn hình thua.
+Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì chạy tiếp ngay. Sai hoặc hết giờ thì mất một tim và phải trả lời câu khác. Hết tim thì sang màn hình thua.
 
 ## Game Manager
 
