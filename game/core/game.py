@@ -14,9 +14,10 @@ from game.core.quiz_panel import QuizPanel
 from game.core.quiz_round import QuizPhase, QuizRound
 from game.core.score import RunScore
 from game.core.screens import Screens
+from game.core.sounds import Sound, SoundPlayer
 from game.core.stats import ManagerStats
 from game.events import Channel, EventBus
-from game.events.definitions import GameOver, PlayerHit, RunStarted
+from game.events.definitions import LEVELS, GameOver, PlayerHit, RunStarted
 
 
 class GameState(Enum):
@@ -59,6 +60,7 @@ class Game:
         self.screen = pygame.display.set_mode((settings.WIDTH, settings.HEIGHT))
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
+        self.sounds = SoundPlayer()
 
         # Thứ mới nhất Game Manager gửi về (tim, cấp độ, tốc độ, điểm cao, câu hỏi, kết quả thua...)
         self.stats = ManagerStats(bus)
@@ -68,7 +70,7 @@ class Game:
         self.screens = Screens(self.stats)
 
         # Câu hỏi do Game Manager gửi, Core không biết tới Quiz
-        self.quiz_round = QuizRound(bus)
+        self.quiz_round = QuizRound(bus, self._play_answer_sound)
         self.quiz_panel = QuizPanel(self.stats)
 
         # Tạo nhân vật trước vì mặt đất trôi theo tốc độ của nhân vật;
@@ -97,6 +99,7 @@ class Game:
         self.state = GameState.START
         self.game_over: GameOver | None = None  # kết quả đang hiện ở màn hình thua
         self.game_over_time = 0.0  # số giây từ lúc vào GAME_OVER, để chờ GAME_OVER_INPUT_DELAY
+        self._last_level: str | None = None  # cấp độ ở khung trước, để biết lúc nào vừa lên cấp
         self.running = True
 
     def handle_events(self) -> None:
@@ -128,7 +131,8 @@ class Game:
             elif self.state is GameState.RUNNING and event.key in (pygame.K_SPACE, pygame.K_UP):
                 # Chỉ lúc vừa bấm mới bắt đầu nhảy; pygame mặc định không lặp phím
                 # nên giữ Space không nhảy liên tục. Giữ lâu cao hơn: xem Player.update.
-                self.player.jump()
+                if self.player.jump():
+                    self.sounds.play(Sound.JUMP)
             elif self.state is GameState.QUIZ:
                 self._choose(_CHOICE_KEYS.get(event.key))
             elif event.key == pygame.K_SPACE:
@@ -146,6 +150,19 @@ class Game:
         """Chọn ô đáp án `index` (đếm từ 0); None là phím hoặc chỗ click không ứng với ô nào."""
         if index is not None:
             self.quiz_round.choose(index)
+
+    def _play_answer_sound(self, right: bool) -> None:
+        """Phát tiếng ngay lúc chọn đáp án hoặc hết giờ (QuizRound gọi)."""
+        self.sounds.play(Sound.RIGHT if right else Sound.WRONG)
+
+    def _play_level_up_sound(self) -> None:
+        """Phát tiếng khi cấp độ Game Manager gửi cao hơn cấp ở khung trước. Cấp đầu tiên của lượt thì không phát."""
+        level = self.stats.level  # đọc một lần: luồng của bus có thể ghi cấp mới giữa chừng
+        if level is None:
+            return
+        if self._last_level is not None and LEVELS.index(level) > LEVELS.index(self._last_level):
+            self.sounds.play(Sound.LEVEL_UP)
+        self._last_level = level
 
     def reset_scene(self) -> None:
         """Dọn cảnh về như lúc mới mở game: dọn chướng ngại vật, đặt lại nhân vật và spawner.
@@ -166,6 +183,7 @@ class Game:
         self.score.reset()
         # Quên số và kết quả thua của lượt trước, để lượt mới không hiện số cũ hay bị kết thúc nhầm
         self.stats.start_run()
+        self._last_level = None
         self.bus.send(Channel.CORE, RunStarted())
         self.state = GameState.RUNNING
 
@@ -191,6 +209,9 @@ class Game:
         GameOver, handler chỉ ghi lại, ở đây mới làm theo. Hai lệnh này tới lúc không chờ (ví dụ vừa bấm Esc
         về START) thì bị bỏ.
         """
+        # Cả ở QUIZ: đụng ngay lúc qua mốc lên cấp thì cấp mới tới khi bảng câu hỏi đã hiện
+        if self.state in (GameState.RUNNING, GameState.QUIZ):
+            self._play_level_up_sound()
         if self.state is GameState.QUIZ:
             self._update_quiz(dt)
             return
@@ -224,6 +245,7 @@ class Game:
         # Kiểm tra sau cùng, theo vị trí đã cập nhật của khung này. So theo pixel (mask)
         # chứ không theo rect, nếu không thì cúi vẫn bị tính là đụng chướng ngại vật bay ngang đầu
         if pygame.sprite.spritecollideany(self.player, self.obstacles, pygame.sprite.collide_mask):
+            self.sounds.play(Sound.HIT)
             self.quiz_round.start()
             self.state = GameState.QUIZ
             # Điểm đi trước PlayerHit: Manager có đúng điểm lúc đụng rồi mới quyết định hỏi hay thua
@@ -260,6 +282,7 @@ class Game:
 
     def _end_run(self, result: GameOver) -> None:
         """Sang màn hình thua, hiện kết quả Game Manager gửi."""
+        self.sounds.play(Sound.GAME_OVER)
         self.state = GameState.GAME_OVER
         self.game_over = result
         self.game_over_time = 0.0

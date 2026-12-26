@@ -1,13 +1,16 @@
-"""Nạp hình từ assets/images và font từ assets/fonts; thiếu hoặc hỏng thì dùng hình thay thế hoặc font mặc định."""
+"""Nạp hình, font và âm thanh trong assets; thiếu hoặc hỏng thì dùng hình thay thế, font mặc định hoặc im lặng."""
 
 import sys
 from pathlib import Path
 
 import pygame
 
+from game.core import settings
+
 # Tính từ vị trí file này nên chạy game từ thư mục nào cũng tìm được hình
 IMAGES_DIR = Path(__file__).resolve().parents[2] / "assets" / "images"
 FONTS_DIR = Path(__file__).resolve().parents[2] / "assets" / "fonts"
+SOUNDS_DIR = Path(__file__).resolve().parents[2] / "assets" / "sounds"
 
 # File font đã biết là hỏng: HUD và hai màn hình cùng nạp một file với nhiều cỡ chữ,
 # nhớ lại để chỉ cảnh báo một lần
@@ -67,3 +70,24 @@ def load_font(name: str, size: int) -> pygame.font.Font:
         _broken_fonts.add(path)
         print(f"Warning: cannot load {path}: {err}", file=sys.stderr)
         return pygame.font.Font(None, size)
+
+
+def load_sound(name: str) -> pygame.mixer.Sound | None:
+    """Nạp `{name}.ogg` hoặc `{name}.wav` trong SOUNDS_DIR, âm lượng SOUND_VOLUME.
+
+    File hỏng thì in cảnh báo rồi thử đuôi kế tiếp. Không nạp được file nào, hoặc không có thiết bị âm thanh,
+    thì trả None.
+    """
+    if pygame.mixer.get_init() is None:
+        return None
+    for path in (SOUNDS_DIR / f"{name}.ogg", SOUNDS_DIR / f"{name}.wav"):
+        if not path.is_file():
+            continue
+        try:
+            sound = pygame.mixer.Sound(path)
+        except (pygame.error, OSError) as err:
+            print(f"Warning: cannot load {path}: {err}", file=sys.stderr)
+            continue
+        sound.set_volume(settings.SOUND_VOLUME)
+        return sound
+    return None

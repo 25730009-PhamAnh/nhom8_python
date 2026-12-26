@@ -1,4 +1,4 @@
-# Nguồn hình ảnh và font
+# Nguồn hình ảnh, âm thanh và font
 
 Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhóm sẽ vẽ hình riêng và thay vào sau (giữ nguyên tên file; hình tim phải đúng 32×32 vì code không thu phóng).
 
@@ -26,6 +26,21 @@ Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhó
 | `heart_empty.png` | `Sprites/Tiles/Default/hud_heart_empty.png` |
 
 Đã chỉnh so với bản gốc: 4 hình nhân vật được cắt bỏ viền trống theo một khung chung (để chân luôn ở cùng một chỗ) rồi thu nhỏ còn 75% (63×76); hình mặt đất thu nhỏ còn 48×48. Hình chướng ngại vật được cắt bỏ viền trống (2 hình ong cắt theo một khung chung để con ong không nhảy lên xuống khi vỗ cánh) rồi thu nhỏ còn 75%. 2 hình tim thu nhỏ từ 64×64 còn 32×32.
+
+# Âm thanh
+
+Âm thanh trong `assets/sounds/` cũng là **bản tạm**, lấy từ cùng bộ **New Platformer Pack (1.1)** của Kenney, giấy phép CC0 như trên. Thay bằng file khác thì giữ nguyên tên, đuôi `.ogg` hoặc `.wav` đều được (có cả hai thì game dùng `.ogg`).
+
+| File của nhóm | Phát khi | File trong bộ Kenney |
+|---|---|---|
+| `jump.ogg` | Nhảy | `Sounds/sfx_jump.ogg` |
+| `hit.ogg` | Đụng chướng ngại vật | `Sounds/sfx_bump.ogg` |
+| `right.ogg` | Trả lời đúng | `Sounds/sfx_coin.ogg` |
+| `wrong.ogg` | Trả lời sai hoặc hết giờ | `Sounds/sfx_hurt.ogg` |
+| `level_up.ogg` | Lên cấp | `Sounds/sfx_magic.ogg` |
+| `game_over.ogg` | Thua | `Sounds/sfx_disappear.ogg` |
+
+Đã chỉnh so với bản gốc: chỉ đổi tên file. Âm lượng chung chỉnh ở `SOUND_VOLUME` trong `game/core/settings.py`.
 
 # Font
 

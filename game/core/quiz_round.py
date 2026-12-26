@@ -3,6 +3,7 @@
 Chỉ có luật, không vẽ (phần vẽ ở quiz_panel.py). Python thuần, không import pygame.
 """
 
+from collections.abc import Callable
 from enum import Enum, auto
 
 from game.core import settings
@@ -26,8 +27,10 @@ class QuizRound:
     Thời gian cộng dồn theo `dt` của vòng lặp game.
     """
 
-    def __init__(self, bus: EventBus) -> None:
+    def __init__(self, bus: EventBus, on_answered: Callable[[bool], None]) -> None:
+        """`on_answered(right)` được gọi ngay trong vòng lặp game, mỗi câu một lần, để Game phát tiếng đúng hoặc sai."""
         self._bus = bus
+        self._on_answered = on_answered
         self.start()
 
     def start(self) -> None:
@@ -69,6 +72,7 @@ class QuizRound:
         """Báo kết quả ngay, không đợi hiện xong, để Game Manager trừ tim ngay lúc sai."""
         self._enter(QuizPhase.RIGHT if right else QuizPhase.WRONG)
         self._bus.send(Channel.CORE, RightAnswer() if right else WrongAnswer())
+        self._on_answered(right)
 
     def _enter(self, phase: QuizPhase) -> None:
         self.phase = phase

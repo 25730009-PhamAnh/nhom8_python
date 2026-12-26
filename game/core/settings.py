@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình và bảng câu hỏi."""
+"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình, âm thanh và bảng câu hỏi."""
 
 # Cửa sổ
 WIDTH = 960
@@ -58,6 +58,9 @@ TITLE_FONT_SIZE = 77  # chữ to: "English Dash", "GAME OVER"
 SCREEN_FONT_SIZE = 33  # các dòng còn lại
 OVERLAY_ALPHA = 180  # độ đục (0..255) của lớp trắng phủ lên cảnh chơi ở màn hình thua
 GAME_OVER_INPUT_DELAY = 0.5  # giây; vào màn hình thua chừng này giây rồi Space mới chơi lại được
+
+# Âm thanh
+SOUND_VOLUME = 0.6  # âm lượng của mọi tiếng, từ 0 (im lặng) tới 1 (to nhất)
 
 # Bảng câu hỏi (thời gian tính bằng giây)
 TIMER_BLINK_FROM = 5.0  # còn chừng này giây thì thanh thời gian nhấp nháy
