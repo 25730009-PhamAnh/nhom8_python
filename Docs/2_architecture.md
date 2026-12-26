@@ -124,7 +124,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 | **Trạng thái lượt** | Đang chạy, đang hỏi hoặc đã thua. Va chạm thì sang đang hỏi, trả lời đúng thì chạy tiếp, hết tim thì thua; `RunStarted` đặt lại từ đầu, trừ điểm cao. Event tới sai thời điểm không làm đổi số nào (ví dụ báo điểm khi đang hỏi). |
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
 | **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core chưa đọc được config: thời gian trả lời, tốc độ đầu và số pixel mỗi điểm đang có thêm một bản trong `game/core/settings.py`, đổi thì sửa cả hai chỗ. |
-| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ (ví dụ chướng ngại vật bay chỉ có từ A2) cũng là việc của Game Manager. Game Manager giữ file `data/obstacles/patterns.json`. Game Core hiện vẫn tạm tự gửi thêm một pattern cho chính mình mỗi lần xin; phần này sẽ bỏ khi ghép xong. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ cũng là việc của Game Manager: pattern nào ghi `min_level` thì từ cấp đó mới được gửi (chướng ngại vật bay chỉ có từ A2). Game Manager giữ file `data/obstacles/patterns.json`. Game Core hiện vẫn tạm tự gửi thêm một pattern cho chính mình mỗi lần xin; phần này sẽ bỏ khi ghép xong. |
 
 **Event nhận từ Game Core** (trên `Channel.CORE`)
 
@@ -279,7 +279,7 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 ```json
 [
   {"name": "hai xuong rong", "obstacles": [["cactus", 0], ["cactus", 380]]},
-  {"name": "da roi ong", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
+  {"name": "da roi ong", "min_level": "A2", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
 ]
 ```
 
@@ -287,7 +287,8 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 - Chướng ngại vật dưới đất viết `[id, vị trí]`. Chướng ngại vật bay viết `[id, vị trí, độ cao]`, với độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
 - Vị trí tính bằng px ở tốc độ gốc, đo từ mép trái của chướng ngại vật đầu tiên. Khi nhân vật chạy nhanh hơn, game tự giãn khoảng cách theo tỉ lệ tốc độ, nên thời gian để né vẫn y như lúc thiết kế. Pattern có né kịp không thì người thiết kế tự chơi thử.
 - Độ cao `head` tính từ hình nhân vật thật (giữa đỉnh đầu lúc cúi và lúc đứng), nên đổi hình nhân vật thì không phải sửa pattern.
-- Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới (ví dụ `"min_level"`) không phải đổi cách viết.
+- `min_level` là cấp thấp nhất được dùng pattern này (`A1`, `A2`, `B1`, `B2` hoặc `C1`); không ghi thì dùng được từ A1. Pattern có chướng ngại vật bay nhớ ghi `"min_level": "A2"`, code không tự thêm. Cấp nào không có pattern nào dùng được thì Game Manager dùng dữ liệu viết sẵn cho cấp đó.
+- Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới không phải đổi cách viết.
 
 **File sai:** một dòng danh mục sai thì bỏ dòng đó; một pattern có chỗ sai thì bỏ cả pattern đó. Mỗi lần bỏ đều in một dòng cảnh báo ra stderr ghi rõ chỗ sai. File thiếu, hỏng, hoặc không còn gì hợp lệ thì dùng dữ liệu viết sẵn trong code. Người chơi không thấy gì.
 

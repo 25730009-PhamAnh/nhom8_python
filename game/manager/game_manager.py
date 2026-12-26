@@ -38,7 +38,7 @@ class GameManager:
     - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `RightAnswer`: lượt chạy tiếp, không gửi gì.
-    - `PatternRequested`: bốc một pattern từ patterns.json và gửi `PatternsAdded`.
+    - `PatternRequested`: bốc một pattern hợp với cấp độ từ patterns.json và gửi `PatternsAdded`.
     Event tới sai thời điểm (xem `RunPhase`) không làm đổi số nào.
     Mọi con số đọc từ data/config.json. BEST đứng yên trong lượt, chỉ đổi lúc thua nếu phá kỷ lục.
 
@@ -74,12 +74,12 @@ class GameManager:
         self._bus.send(Channel.MANAGER, event)
 
     def _on_pattern_requested(self, event: PatternRequested) -> None:
-        """Core xin pattern: bốc một pattern rồi gửi PatternsAdded lên Channel.MANAGER, không chờ.
+        """Core xin pattern: bốc một pattern hợp với cấp độ hiện tại rồi gửi PatternsAdded lên Channel.MANAGER, không chờ.
 
         Mỗi lần trả đúng một pattern: Core xin lại ngay khi hàng đợi trống nên không thiếu pattern,
-        và cấp độ mới (sau này) có hiệu lực từ pattern kế tiếp.
+        và cấp độ mới có hiệu lực từ pattern kế tiếp.
         """
-        self._send(PatternsAdded((self._pattern_bank.pick(),)))
+        self._send(PatternsAdded((self._pattern_bank.pick(self._run.level),)))
 
     def _on_run_started(self, event: RunStarted) -> None:
         """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1, tốc độ đầu; rồi gửi đủ bốn số theo đúng thứ tự.
