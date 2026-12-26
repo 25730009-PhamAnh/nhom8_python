@@ -15,6 +15,7 @@ from game.events.definitions import (
     RunStarted,
     ScoreChanged,
     ShowQuiz,
+    SpeedChanged,
     WrongAnswer,
 )
 from game.manager.config import load_config
@@ -32,8 +33,8 @@ class GameManager:
     """Nghe `Channel.CORE` (những chuyện Core báo) và trả lời lên `Channel.MANAGER`.
 
     - Vừa tạo xong: gửi `HighScoreChanged` để màn hình bắt đầu có điểm cao.
-    - `RunStarted`: đặt lại số của lượt mới rồi gửi `LivesChanged`, `LevelChanged`, `HighScoreChanged`.
-    - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`.
+    - `RunStarted`: đặt lại số của lượt mới rồi gửi `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`.
+    - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`, đổi tốc độ thì gửi `SpeedChanged`.
     - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `RightAnswer`: lượt chạy tiếp, không gửi gì.
@@ -81,9 +82,9 @@ class GameManager:
         self._send(PatternsAdded((self._pattern_bank.pick(),)))
 
     def _on_run_started(self, event: RunStarted) -> None:
-        """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1; rồi gửi đủ ba số theo đúng thứ tự.
+        """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1, tốc độ đầu; rồi gửi đủ bốn số theo đúng thứ tự.
 
-        Thứ tự: LivesChanged, LevelChanged, HighScoreChanged. Điểm do Core tự đếm và tự đưa về 0 nên không gửi.
+        Thứ tự: LivesChanged, LevelChanged, SpeedChanged, HighScoreChanged. Điểm do Core tự đếm và tự đưa về 0 nên không gửi.
         Lượt bị bỏ dở bằng Esc không cần xử lý gì: lượt sau bắt đầu ở đây và không ghi file điểm cao.
         """
         try:
@@ -92,20 +93,27 @@ class GameManager:
             self._game_over_sent = False
             self._send(LivesChanged(run.lives, run.max_lives))
             self._send(LevelChanged(run.level))
+            self._send(SpeedChanged(run.speed))
             self._send(HighScoreChanged(run.saved_best))
         except Exception as err:
             # Bus cũng bắt lỗi, nhưng tự báo ở đây cho rõ event nào hỏng
             _warn(f"Game Manager could not start the run: {type(err).__name__}: {err}")
 
     def _on_score_changed(self, event: ScoreChanged) -> None:
-        """Core báo điểm (mỗi mốc 100 điểm và ngay trước PlayerHit): nhớ điểm, đổi cấp thì gửi LevelChanged.
+        """Core báo điểm (mỗi mốc 100 điểm và ngay trước PlayerHit): nhớ điểm rồi báo số nào vừa đổi.
 
+        Đổi cấp thì gửi LevelChanged, đổi tốc độ thì gửi SpeedChanged.
         Không gửi HighScoreChanged ở đây: BEST đứng yên trong lượt. Điểm sai thì in cảnh báo và giữ điểm cũ.
         Đang hỏi hoặc đã thua thì RunState bỏ qua, điểm đứng yên.
         """
         try:
-            if self._run.set_score(event.score):
-                self._send(LevelChanged(self._run.level))
+            run = self._run
+            old_level, old_speed = run.level, run.speed
+            run.set_score(event.score)
+            if run.level != old_level:
+                self._send(LevelChanged(run.level))
+            if run.speed != old_speed:
+                self._send(SpeedChanged(run.speed))
         except ValueError as err:
             _warn(f"{event!r} from Core skipped: {err}")
         except Exception as err:
@@ -148,7 +156,8 @@ class GameManager:
             if self._run.phase is RunPhase.OVER:
                 self._end_run()
             else:
-                self._send(ShowQuiz(self._run.deaths))
+                # WrongAnswer tới khi chưa đụng lần nào thì deaths là 0, mà `death` phải từ 1 trở lên
+                self._send(ShowQuiz(max(self._run.deaths, 1)))
         except Exception as err:
             _warn(f"Game Manager could not answer Core ({type(err).__name__}: {err}), ending the run")
             if not self._game_over_sent:

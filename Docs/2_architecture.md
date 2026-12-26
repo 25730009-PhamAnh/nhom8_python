@@ -140,7 +140,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 - Số tim (`LivesChanged`, kèm số tim còn lại và số tim tối đa): gửi lúc bắt đầu lượt và mỗi lần mất tim.
 - Cấp độ (`LevelChanged`, kèm cấp mới): gửi lúc bắt đầu lượt và mỗi lần lên cấp.
 - Điểm cao (`HighScoreChanged`): gửi ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), lúc bắt đầu lượt, và lúc thua nếu lượt đó phá kỷ lục. Giữa lượt thì không đổi.
-- Đổi tốc độ
+- Tốc độ (`SpeedChanged`, kèm tốc độ mới, px/giây): gửi lúc bắt đầu lượt và mỗi lần đổi tốc độ. Game Core chưa nghe event này, sẽ nối ở #12.
 - Hiện câu hỏi (`ShowQuiz`, kèm số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` hoặc `WrongAnswer` khi còn tim.
 - Hết tim, tức là thua (`GameOver`, kèm điểm cuối và có phá kỷ lục hay không): gửi sau `PlayerHit` hoặc `WrongAnswer` khi hết tim, thay cho `ShowQuiz`. Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
 - Pattern (`PatternsAdded`): một hoặc nhiều pattern, mỗi pattern có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.

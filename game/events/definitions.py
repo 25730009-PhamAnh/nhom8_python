@@ -82,7 +82,7 @@ class PlayerHit:
 class RunStarted:
     """Core gửi lên Channel.CORE khi người chơi bấm Space ở màn hình bắt đầu hoặc màn hình thua.
 
-    Manager đặt lại số của lượt mới rồi gửi LivesChanged, LevelChanged và HighScoreChanged.
+    Manager đặt lại số của lượt mới rồi gửi LivesChanged, LevelChanged, SpeedChanged và HighScoreChanged.
     Điểm do Core tự đếm và tự đưa về 0.
     """
 
@@ -124,6 +124,16 @@ class LevelChanged:
 
 
 @dataclass(frozen=True)
+class SpeedChanged:
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần đổi tốc độ.
+
+    `speed` là tốc độ chạy của nhân vật (px/giây), luôn lớn hơn 0 và không vượt `max_speed` trong game config.
+    """
+
+    speed: float
+
+
+@dataclass(frozen=True)
 class HighScoreChanged:
     """Manager gửi lên Channel.MANAGER ngay khi Manager được tạo, lúc bắt đầu lượt và lúc thua nếu phá kỷ lục.
 
@@ -135,7 +145,10 @@ class HighScoreChanged:
 
 @dataclass(frozen=True)
 class GameOver:
-    """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua; mỗi lượt gửi đúng một lần.
+    """Manager gửi lên Channel.MANAGER khi hết tim, tức là thua.
+
+    Mỗi lượt gửi một lần. Riêng PlayerHit hoặc WrongAnswer tới muộn sau khi đã thua thì Manager gửi lại,
+    vì Core đứng yên chờ sau hai event đó.
 
     Gửi sau PlayerHit hoặc WrongAnswer, thay cho ShowQuiz. Gửi ngay, trước việc chậm như ghi file điểm cao.
     Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
