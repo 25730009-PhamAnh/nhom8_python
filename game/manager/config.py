@@ -22,7 +22,7 @@ class GameConfig:
     """
 
     lives: int = 3  # số tim mỗi lượt
-    initial_speed: float = 360.0  # tốc độ lúc bắt đầu lượt (px/giây), bằng PLAYER_SPEED trong game/core/settings.py
+    initial_speed: float = 360.0  # tốc độ lúc bắt đầu lượt (px/giây)
     max_speed: float = 720.0  # tốc độ tối đa (px/giây)
     speed_step_points: int = 100  # cứ chừng này điểm thì tăng tốc một nấc
     speed_step_increase: float = 18.0  # mỗi nấc tăng bao nhiêu px/giây

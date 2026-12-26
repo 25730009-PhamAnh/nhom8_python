@@ -8,8 +8,10 @@ from game.events.definitions import (
     HighScoreChanged,
     LevelChanged,
     LivesChanged,
+    NoQuestions,
     PatternRequested,
     PatternsAdded,
+    PixelsPerPointChanged,
     PlayerHit,
     RightAnswer,
     RunStarted,
@@ -19,6 +21,7 @@ from game.events.definitions import (
     WrongAnswer,
 )
 from game.manager.config import load_config
+from game.manager.fake_quiz import QuizBank  # tạm, ghép Quiz thật thì đổi thành: from game.quiz import QuizBank
 from game.manager.pattern_bank import PatternBank
 from game.manager.run_state import RunPhase, RunState
 from game.manager.score_store import ScoreStore
@@ -32,13 +35,16 @@ def _warn(message: str) -> None:
 class GameManager:
     """Nghe `Channel.CORE` (những chuyện Core báo) và trả lời lên `Channel.MANAGER`.
 
-    - Vừa tạo xong: gửi `HighScoreChanged` để màn hình bắt đầu có điểm cao.
-    - `RunStarted`: đặt lại số của lượt mới rồi gửi `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`.
+    - Vừa tạo xong: gửi `HighScoreChanged` để màn hình bắt đầu có điểm cao; Quiz không có câu nào thì gửi `NoQuestions`.
+    - `RunStarted`: đặt lại số của lượt mới rồi gửi `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`,
+      `PixelsPerPointChanged`.
     - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`, đổi tốc độ thì gửi `SpeedChanged`.
     - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `ShowQuiz` hoặc `GameOver`.
     - `RightAnswer`: lượt chạy tiếp, không gửi gì.
     - `PatternRequested`: bốc một pattern hợp với cấp độ từ patterns.json và gửi `PatternsAdded`.
+    `ShowQuiz` chở luôn câu hỏi: Manager hỏi Quiz, Core không biết tới Quiz.
+    Quiz không có câu nào thì thay bằng `NoQuestions`.
     Event tới sai thời điểm (xem `RunPhase`) không làm đổi số nào.
     Mọi con số đọc từ data/config.json. BEST đứng yên trong lượt, chỉ đổi lúc thua nếu phá kỷ lục.
 
@@ -58,6 +64,7 @@ class GameManager:
         # Lượt này đã gửi GameOver chưa. Rồi thì event tới muộn chỉ được nhắc lại kết quả, không ghi file lần nữa
         self._game_over_sent = False
         self._pattern_bank = PatternBank()
+        self._quiz = QuizBank()
         # Handler chạy trên luồng của channel CORE chứ không phải vòng lặp game. Mọi handler của
         # Manager đều nghe channel này nên chạy lần lượt trên một luồng, không cần khoá dữ liệu
         bus.listen(Channel.CORE, self._on_pattern_requested)
@@ -68,6 +75,8 @@ class GameManager:
         bus.listen(Channel.CORE, self._on_right_answer)
         # Gửi sau cùng, khi Manager đã sẵn sàng: Core (tạo trước) đang nghe nên nhận được ngay
         self._send(HighScoreChanged(self._high_score))
+        if self._quiz.is_empty:
+            self._send(NoQuestions())
 
     def _send(self, event: object) -> None:
         """Gửi một event lên Channel.MANAGER."""
@@ -82,9 +91,10 @@ class GameManager:
         self._send(PatternsAdded((self._pattern_bank.pick(self._run.level),)))
 
     def _on_run_started(self, event: RunStarted) -> None:
-        """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1, tốc độ đầu; rồi gửi đủ bốn số theo đúng thứ tự.
+        """Lượt mới: tim đầy, chưa đụng lần nào, điểm 0, cấp A1, tốc độ đầu; rồi gửi đủ năm số theo đúng thứ tự.
 
-        Thứ tự: LivesChanged, LevelChanged, SpeedChanged, HighScoreChanged. Điểm do Core tự đếm và tự đưa về 0 nên không gửi.
+        Thứ tự: LivesChanged, LevelChanged, SpeedChanged, HighScoreChanged, PixelsPerPointChanged.
+        Điểm do Core tự đếm và tự đưa về 0 nên không gửi.
         Lượt bị bỏ dở bằng Esc không cần xử lý gì: lượt sau bắt đầu ở đây và không ghi file điểm cao.
         """
         try:
@@ -95,6 +105,8 @@ class GameManager:
             self._send(LevelChanged(run.level))
             self._send(SpeedChanged(run.speed))
             self._send(HighScoreChanged(run.saved_best))
+            self._send(PixelsPerPointChanged(self._config.pixels_per_point))
+            self._quiz.new_round()  # sau cùng: Quiz có lỗi thì Core vẫn đã nhận đủ số của lượt mới
         except Exception as err:
             # Bus cũng bắt lỗi, nhưng tự báo ở đây cho rõ event nào hỏng
             _warn(f"Game Manager could not start the run: {type(err).__name__}: {err}")
@@ -147,22 +159,40 @@ class GameManager:
         self._run.resume()
 
     def _answer(self) -> None:
-        """Trả lời Core sau PlayerHit hoặc WrongAnswer: còn tim thì ShowQuiz, hết tim thì GameOver.
+        """Trả lời Core sau PlayerHit hoặc WrongAnswer: còn tim thì ShowQuiz (hoặc NoQuestions), hết tim thì GameOver.
 
-        Luôn gửi một trong hai, kể cả khi có lỗi hoặc event tới sai thời điểm, vì Core đứng yên chờ: không trả lời là game treo.
+        Luôn gửi một trong ba, kể cả khi có lỗi hoặc event tới sai thời điểm, vì Core đứng yên chờ: không trả lời là game treo.
         Lỗi bất ngờ thì in cảnh báo rồi kết thúc lượt bằng GameOver, vì lúc đó số trong Manager không còn đáng tin.
         """
         try:
             if self._run.phase is RunPhase.OVER:
                 self._end_run()
             else:
-                # WrongAnswer tới khi chưa đụng lần nào thì deaths là 0, mà `death` phải từ 1 trở lên
-                self._send(ShowQuiz(max(self._run.deaths, 1)))
+                self._ask()
         except Exception as err:
             _warn(f"Game Manager could not answer Core ({type(err).__name__}: {err}), ending the run")
             if not self._game_over_sent:
                 self._game_over_sent = True
                 self._send(GameOver(final_score=0, new_best=False))
+
+    def _ask(self) -> None:
+        """Lấy từ Quiz một câu ở cấp hiện tại rồi gửi cho Core; Quiz không có câu nào thì gửi NoQuestions."""
+        question = self._quiz.get_question(self._run.level)
+        if question is None:
+            self._send(NoQuestions())
+            return
+        self._send(
+            ShowQuiz(
+                # WrongAnswer tới khi chưa đụng lần nào thì deaths là 0, mà `death` phải từ 1 trở lên
+                death=max(self._run.deaths, 1),
+                level=question.level,
+                topic=question.topic,
+                text=question.text,
+                choices=question.choices,
+                answer=question.answer,
+                answer_time=self._config.answer_time,
+            )
+        )
 
     def _end_run(self) -> None:
         """Hết tim: báo thua ngay, ghi file điểm cao sau.

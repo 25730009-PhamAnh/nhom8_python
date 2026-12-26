@@ -67,7 +67,7 @@ python main.py
 
 ## Game Manager
 
-`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật. Nó là Python thuần, không cần pygame, và chỉ nói chuyện với Game Core bằng event qua bus.
+`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event (tới khi có Quiz thật, câu hỏi lấy từ bản giả `game/manager/fake_quiz.py`). Nó là Python thuần, không cần pygame, và chỉ nói chuyện với Game Core bằng event qua bus.
 
 ### Cách dùng
 
@@ -90,7 +90,7 @@ def on_speed(event: SpeedChanged) -> None:
 
 
 def on_quiz(event: ShowQuiz) -> None:
-    print(event)
+    print(f"ShowQuiz(death={event.death}, level={event.level!r})")  # event còn chở cả câu hỏi và đáp án
 
 
 with EventBus() as bus:
@@ -110,18 +110,18 @@ LevelChanged(level='A1')
 SpeedChanged(speed=360.0)
 LevelChanged(level='A2')
 SpeedChanged(speed=450.0)
-ShowQuiz(death=1)
+ShowQuiz(death=1, level='A2')
 ```
 
 ### Event
 
 | Nhận từ Core (`Channel.CORE`) | Gửi lại (`Channel.MANAGER`) |
 |---|---|
-| *(lúc vừa tạo `GameManager`)* | `HighScoreChanged` |
-| `RunStarted` | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged` |
+| *(lúc vừa tạo `GameManager`)* | `HighScoreChanged`, thêm `NoQuestions` nếu Quiz không có câu nào |
+| `RunStarted` | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`, `PixelsPerPointChanged` |
 | `ScoreChanged` | `LevelChanged` nếu đổi cấp, `SpeedChanged` nếu đổi tốc độ |
-| `PlayerHit` | `ShowQuiz`. Không trừ tim |
-| `WrongAnswer` | Trừ một tim: `LivesChanged`, rồi `ShowQuiz` nếu còn tim. Hết tim thì `GameOver`, trước đó có `HighScoreChanged` nếu phá kỷ lục |
+| `PlayerHit` | `ShowQuiz` kèm câu hỏi ở cấp hiện tại (Quiz không có câu nào thì `NoQuestions`). Không trừ tim |
+| `WrongAnswer` | Trừ một tim: `LivesChanged`, rồi `ShowQuiz` với câu khác nếu còn tim. Hết tim thì `GameOver`, trước đó có `HighScoreChanged` nếu phá kỷ lục |
 | `RightAnswer` | Không gửi gì, lượt chạy tiếp |
 | `PatternRequested` | `PatternsAdded` |
 
@@ -134,17 +134,14 @@ Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì ga
 | Khoá | Mặc định | Ý nghĩa |
 |---|---|---|
 | `lives` | 3 | Số tim mỗi lượt |
-| `initial_speed` | 360 | Tốc độ đầu lượt (px/giây) ¹ |
-| `max_speed` | 720 | Tốc độ tối đa (px/giây) ¹ |
-| `speed_step_points` | 100 | Cứ chừng này điểm thì tăng tốc một nấc, nên là bội của 100 ¹ |
-| `speed_step_increase` | 18 | Mỗi nấc tăng bao nhiêu px/giây ¹ |
+| `initial_speed` | 360 | Tốc độ đầu lượt (px/giây) |
+| `max_speed` | 720 | Tốc độ tối đa (px/giây) |
+| `speed_step_points` | 100 | Cứ chừng này điểm thì tăng tốc một nấc, nên là bội của 100 |
+| `speed_step_increase` | 18 | Mỗi nấc tăng bao nhiêu px/giây |
 | `points_per_level` | 500 | Cứ chừng này điểm thì lên một cấp, nên là bội của 100 |
-| `pixels_per_point` | 10 | Chạy bao nhiêu px thì được 1 điểm ² |
-| `answer_time` | 20 | Thời gian trả lời mỗi câu (giây) ² |
+| `pixels_per_point` | 10 | Chạy bao nhiêu px thì được 1 điểm |
+| `answer_time` | 20 | Thời gian trả lời mỗi câu (giây) |
 | `high_score_file` | `data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
-
-¹ Game Manager đã tính và gửi tốc độ, nhưng Game Core chưa dùng (#12), nên sửa bốn khoá này chưa thấy khác trong game.
-² Chưa có tác dụng: Game Core đang dùng số riêng trong `game/core/settings.py` (`PIXELS_PER_POINT`, `ANSWER_TIME`), muốn đổi thì sửa ở đó.
 
 - **Đặt lại điểm cao:** tắt game rồi xoá `data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
 - **Thêm hoặc sửa pattern chướng ngại vật:** sửa `data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.

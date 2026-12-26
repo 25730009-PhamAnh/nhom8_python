@@ -33,30 +33,31 @@ Ngoài game còn có **Quiz Manager**: một chương trình riêng, mở bằng
 *Hình: sơ đồ ban đầu, trước #24; sơ đồ chữ bên dưới là bản mới.*
 
 ```
-                    ┌────────────────────────────────────────┐
-                    │               GAME CORE                │
-                    │  nhảy, chướng ngại vật, va chạm,       │
-                    │  đếm điểm, hiển thị tim / câu hỏi      │
-                    └──┬──────────▲────────────┬─────────▲───┘
-           yêu cầu câu │          │ trả về     │ CORE    │ MANAGER
-           hỏi cấp B1  │          │ câu hỏi    │         │
-                       ▼          │ + đáp án   ▼         │
-                 ┌─────────────────┐       ┌──────────────────────┐
-                 │      QUIZ       │       │      EVENT BUS       │
-                 └────────┬────────┘       │     game/events/     │
-                          │                └───┬─────────▲────────┘
-                          │                    │ CORE    │ MANAGER
-                     bộ câu hỏi                ▼         │
-                                           ┌──────────────────────┐
-                                           │     GAME MANAGER     │
-                                           └──────────┬───────────┘
-                                                      │
-                                    điểm cao · cấp độ · mạng · tốc độ · game config
+┌────────────────────────────────────────┐
+│               GAME CORE                │
+│  nhảy, chướng ngại vật, va chạm,       │
+│  đếm điểm, hiển thị tim / câu hỏi      │
+└──────────┬──────────────────▲──────────┘
+           │ CORE             │ MANAGER
+           ▼                  │
+┌────────────────────────────────────────┐
+│               EVENT BUS                │
+│              game/events/              │
+└──────────┬──────────────────▲──────────┘
+           │ CORE             │ MANAGER
+           ▼                  │
+┌────────────────────────────────────────┐  yêu cầu câu hỏi cấp B1   ┌─────────────────┐
+│              GAME MANAGER              │ ────────────────────────► │      QUIZ       │
+│                                        │ ◄──────────────────────── │                 │
+└───────────────────┬────────────────────┘  câu hỏi + đáp án         └────────┬────────┘
+                    │                                                         │
+  điểm cao · cấp độ · mạng · tốc độ                                      bộ câu hỏi
+       game config · pattern
 ```
 
 - **Game Core và Game Manager không gọi nhau** mà gửi event qua bus (`game/events/`). Game Core gửi lên `Channel.CORE`, Game Manager gửi lên `Channel.MANAGER`. Mỗi channel có hàng đợi và luồng riêng.
-- **Game Core vẫn gọi thẳng Quiz** để lấy câu hỏi. Chuyển Quiz sang event tính sau.
-- **Quiz** và **Game Manager** không biết nhau và cũng không biết Game Core. Quiz chỉ trả lời khi Game Core hỏi. Game Manager chỉ nghe event trên `Channel.CORE` và gửi event lên `Channel.MANAGER`.
+- **Game Core không gọi Quiz.** Game Manager gọi thẳng Quiz để lấy câu hỏi rồi gửi cho Game Core trong event `ShowQuiz`.
+- **Quiz** không biết module nào khác, chỉ trả lời khi Game Manager hỏi. Game Manager không biết Game Core, chỉ nghe event trên `Channel.CORE` và gửi event lên `Channel.MANAGER`.
 - Quiz và Game Manager **không vẽ gì lên màn hình và không dùng pygame**. Đây là hai module logic thuần Python. Mọi thứ người chơi nhìn thấy đều nằm trong Game Core.
 
 **Quiz Manager** đứng ngoài game, chỉ gặp module Quiz ở bảng `questions`:
@@ -73,7 +74,7 @@ trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄─�
 
 - Chạy vòng lặp game, nhận phím và chuột.
 - Logic chơi: nhân vật chạy, nhảy, cúi; sinh và di chuyển chướng ngại vật; phát hiện va chạm.
-- Trong lúc hỏi: hiện bảng câu hỏi, đếm giờ, nhận đáp án người chơi chọn (phím 1–4 hoặc chuột) rồi so với đáp án đúng do Quiz trả về.
+- Trong lúc hỏi: hiện bảng câu hỏi, đếm giờ, nhận đáp án người chơi chọn (phím 1–4 hoặc chuột) rồi so với đáp án đúng đi kèm câu hỏi.
 - Hiển thị:
   - HUD gồm tim, điểm, cấp độ và điểm cao;
   - bảng câu hỏi;
@@ -85,9 +86,9 @@ trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄─�
 
 - Gửi **event** lên `Channel.CORE` mỗi khi có chuyện xảy ra trong lúc chơi.
 - Nghe `Channel.MANAGER` và làm theo **game event** mà Game Manager báo lại, ví dụ đổi tốc độ, đổi cấp độ hoặc chuyển sang màn hình thua.
-- Khi nhận `ShowQuiz` từ Game Manager, dùng cấp độ mới nhất đã nhận qua event rồi yêu cầu Quiz đưa một câu hỏi ở cấp đó.
+- Khi nhận `ShowQuiz` từ Game Manager thì hiện câu hỏi đi kèm. Nhận `NoQuestions` thì về màn hình bắt đầu và báo lỗi.
 - **Đếm điểm** theo quãng đường chạy được, rồi báo Game Manager (`ScoreChanged`) mỗi khi tròn 100 điểm và ngay lúc đụng chướng ngại vật.
-- Game Core **không tự đổi** số tim, cấp độ, điểm cao hay tốc độ. Nó giữ con số mới nhất nhận qua event để dùng và hiển thị.
+- Game Core **không tự đổi** số tim, cấp độ, điểm cao hay tốc độ, và **không tự chọn** pattern hay câu hỏi. Nó giữ con số mới nhất nhận qua event để dùng và hiển thị.
 - Handler của Game Core chạy trên luồng của channel `MANAGER`, không phải vòng lặp game: chỉ ghi lại số hoặc bật cờ, không gọi pygame.
 
 ### 4.2. Quiz: lấy câu hỏi và đáp án
@@ -106,6 +107,8 @@ trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄─�
 - Cấp độ cần hỏi.
 - Lệnh "bắt đầu lượt mới" để xoá danh sách câu đã hỏi.
 
+Cả hai đều do Game Manager gọi.
+
 **Trả ra**
 
 - Một câu hỏi kèm đáp án.
@@ -123,8 +126,9 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 | **Mạng** | Giữ số tim, trừ tim khi trả lời sai, đếm số lần va chạm. |
 | **Trạng thái lượt** | Đang chạy, đang hỏi hoặc đã thua. Va chạm thì sang đang hỏi, trả lời đúng thì chạy tiếp, hết tim thì thua; `RunStarted` đặt lại từ đầu, trừ điểm cao. Event tới sai thời điểm không làm đổi số nào (ví dụ báo điểm khi đang hỏi). |
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
-| **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core chưa đọc được config: thời gian trả lời, tốc độ đầu và số pixel mỗi điểm đang có thêm một bản trong `game/core/settings.py`, đổi thì sửa cả hai chỗ. |
-| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ cũng là việc của Game Manager: pattern nào ghi `min_level` thì từ cấp đó mới được gửi (chướng ngại vật bay chỉ có từ A2). Game Manager giữ file `data/obstacles/patterns.json`. Game Core hiện vẫn tạm tự gửi thêm một pattern cho chính mình mỗi lần xin; phần này sẽ bỏ khi ghép xong. |
+| **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core không đọc config mà nhận số nó cần qua event. |
+| **Câu hỏi** | Lấy từ Quiz một câu ở cấp hiện tại mỗi khi cần hỏi rồi gửi cho Game Core kèm thời gian trả lời. Lượt mới thì báo Quiz xoá danh sách câu đã hỏi. Tới khi có Quiz thật, dùng bản giả `game/manager/fake_quiz.py`. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ cũng là việc của Game Manager: pattern nào ghi `min_level` thì từ cấp đó mới được gửi (chướng ngại vật bay chỉ có từ A2). Game Manager giữ file `data/obstacles/patterns.json`. |
 
 **Event nhận từ Game Core** (trên `Channel.CORE`)
 
@@ -140,10 +144,12 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 - Số tim (`LivesChanged`, kèm số tim còn lại và số tim tối đa): gửi lúc bắt đầu lượt và mỗi lần mất tim.
 - Cấp độ (`LevelChanged`, kèm cấp mới): gửi lúc bắt đầu lượt và mỗi lần lên cấp.
 - Điểm cao (`HighScoreChanged`): gửi ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), lúc bắt đầu lượt, và lúc thua nếu lượt đó phá kỷ lục. Giữa lượt thì không đổi.
-- Tốc độ (`SpeedChanged`, kèm tốc độ mới, px/giây): gửi lúc bắt đầu lượt và mỗi lần đổi tốc độ. Game Core chưa nghe event này, sẽ nối ở #12.
-- Hiện câu hỏi (`ShowQuiz`, kèm số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` hoặc `WrongAnswer` khi còn tim.
+- Tốc độ (`SpeedChanged`, kèm tốc độ mới, px/giây): gửi lúc bắt đầu lượt và mỗi lần đổi tốc độ.
+- Số px mỗi điểm (`PixelsPerPointChanged`): gửi lúc bắt đầu lượt, để Game Core đếm điểm.
+- Hiện câu hỏi (`ShowQuiz`, kèm câu hỏi, 4 đáp án, đáp án đúng, thời gian trả lời và số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` hoặc `WrongAnswer` khi còn tim.
+- Không có câu hỏi (`NoQuestions`): Quiz không có câu hợp lệ nào. Gửi ngay khi Manager được tạo, hoặc thay cho `ShowQuiz`.
 - Hết tim, tức là thua (`GameOver`, kèm điểm cuối và có phá kỷ lục hay không): gửi sau `PlayerHit` hoặc `WrongAnswer` khi hết tim, thay cho `ShowQuiz`. Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
-- Pattern (`PatternsAdded`): một hoặc nhiều pattern, mỗi pattern có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
+- Pattern (`PatternsAdded`): một hoặc nhiều object `Pattern`, mỗi cái có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
 
 Game Core không hỏi thẳng Game Manager. Trừ điểm của lượt do Core tự đếm, giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
 
@@ -204,13 +210,11 @@ Game Core phát hiện va chạm, dừng cảnh chơi
       │
       └── ScoreChanged, PlayerHit ──► Game Manager (nhớ điểm, đếm số lần va chạm)
                                            │
-                                           ├── còn tim ──► ShowQuiz ──► Game Core hỏi Quiz (bên dưới)
+                                           ├── còn tim ──► hỏi Quiz một câu ở cấp hiện tại, ví dụ "B1"
+                                           │                    └──► ShowQuiz (kèm câu hỏi + đáp án) ──► Game Core
                                            └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
 
 Game Core nhận ShowQuiz
-      │
-      ├── dùng cấp độ mới nhất đã nhận qua event "lên cấp", ví dụ "B1"
-      └── yêu cầu câu hỏi cấp "B1" ────────────► Quiz ──► câu hỏi + đáp án
       │
       ▼
 Game Core hiện bảng câu hỏi, đếm giờ, chờ người chơi chọn rồi so với đáp án
@@ -220,7 +224,7 @@ Game Core hiện bảng câu hỏi, đếm giờ, chờ người chơi chọn r�
       │
       └── Sai / hết giờ ──► WrongAnswer ──► Game Manager (trừ một tim, gửi LivesChanged)
                                                  │
-                                                 ├── còn tim ──► ShowQuiz ──► Game Core hỏi câu khác
+                                                 ├── còn tim ──► ShowQuiz (câu khác) ──► Game Core
                                                  └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
 ```
 
@@ -228,11 +232,11 @@ Chi tiết từng bước (thời gian, cách hiển thị đúng/sai, độ kh�
 
 ## 6. Nguyên tắc thiết kế
 
-1. **Game Core và Game Manager chỉ nói chuyện qua event.** Hai bên không import nhau, chỉ import `game/events/`. Channel và event định nghĩa ở một chỗ: `game/events/definitions.py`. Game Core vẫn gọi thẳng Quiz. Quiz và Game Manager không gọi nhau và không gọi ngược lên Game Core. Mỗi module vì vậy làm và chạy thử được một mình.
+1. **Game Core và Game Manager chỉ nói chuyện qua event.** Hai bên không import nhau, chỉ import `game/events/`. Channel và event định nghĩa ở một chỗ: `game/events/definitions.py`. Chỉ Game Manager gọi Quiz (gọi thẳng, không qua event); Quiz không gọi ngược lại module nào. Quiz và Game Core vì vậy làm và chạy thử được một mình.
 2. **Mỗi dữ liệu có đúng một chủ.** Câu hỏi thuộc Quiz. Điểm của lượt đang chơi thuộc Game Core. Điểm cao, cấp độ, mạng, tốc độ và config thuộc Game Manager. Bên không phải chủ chỉ giữ con số mới nhất nhận qua event để dùng, không tự đổi.
 3. **Game Core báo chuyện, Game Manager quyết định kết quả.** Game Core báo điểm, Game Manager quyết định có lên cấp hay phá kỷ lục không. Tương tự, Game Core báo "trả lời sai" chứ không tự trừ tim. Game Manager trừ tim và báo lại "mất tim" hay "hết tim".
 4. **Phần hiển thị tách khỏi phần logic.** Chỉ Game Core dùng pygame. Quiz và Game Manager là Python thuần, nên chạy thử được bằng một đoạn script nhỏ mà không cần mở cửa sổ game.
-5. **Trao đổi bằng dữ liệu đơn giản.** Giữa các module chỉ truyền số, chữ, đúng/sai và câu hỏi dạng dữ liệu (câu hỏi, 4 lựa chọn, đáp án).
+5. **Trao đổi bằng dữ liệu đơn giản.** Giữa các module chỉ truyền số, chữ, đúng/sai và dữ liệu gói thành object chỉ đọc: câu hỏi (câu hỏi, 4 lựa chọn, đáp án) và pattern (`Pattern`, `PatternItem` trong `definitions.py`).
 6. **Dữ liệu tách khỏi code.** Câu hỏi nằm trong file JSON, các con số nằm trong game config. Thêm câu hỏi hay chỉnh độ khó không cần sửa code.
 7. **Không bao giờ văng vì thiếu file.** Thiếu hình, âm thanh hoặc font thì dùng đồ thay thế. File câu hỏi lỗi thì báo cho người chơi biết thay vì crash.
 8. **Handler chạy trên luồng của channel.** Handler của Game Core chỉ ghi lại số hoặc bật cờ, không gọi pygame; vòng lặp game đọc lại khi cập nhật và vẽ. Module nghe từ hai channel trở lên phải tự khoá dữ liệu dùng chung. Bus theo kiểu fire and forget: handler tự bắt lỗi của mình; lỗi lọt ra thì bus chỉ in một dòng cảnh báo rồi chạy tiếp.
@@ -290,7 +294,9 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 - `min_level` là cấp thấp nhất được dùng pattern này (`A1`, `A2`, `B1`, `B2` hoặc `C1`); không ghi thì dùng được từ A1. Pattern có chướng ngại vật bay nhớ ghi `"min_level": "A2"`, code không tự thêm. Cấp nào không có pattern nào dùng được thì Game Manager dùng dữ liệu viết sẵn cho cấp đó.
 - Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới không phải đổi cách viết.
 
-**File sai:** một dòng danh mục sai thì bỏ dòng đó; một pattern có chỗ sai thì bỏ cả pattern đó. Mỗi lần bỏ đều in một dòng cảnh báo ra stderr ghi rõ chỗ sai. File thiếu, hỏng, hoặc không còn gì hợp lệ thì dùng dữ liệu viết sẵn trong code. Người chơi không thấy gì.
+**File sai:** một dòng danh mục sai thì bỏ dòng đó; một pattern có chỗ sai thì bỏ cả pattern đó. Mỗi lần bỏ đều in một dòng cảnh báo ra stderr ghi rõ chỗ sai. File thiếu, hỏng, hoặc không còn gì hợp lệ thì dùng dữ liệu viết sẵn trong code. Năm loại chướng ngại vật có sẵn (`spikes`, `rock`, `bush`, `cactus`, `bee`) luôn dùng được, kể cả khi danh mục không ghi. Người chơi không thấy gì.
+
+Riêng id không có trong danh mục, hoặc thiếu hay thừa độ cao, thì chỉ Game Core phát hiện được, vì Game Manager không đọc danh mục. Core bỏ pattern đó, in cảnh báo mỗi lần nhận rồi xin pattern khác, không thay bằng dữ liệu viết sẵn. Người chơi gặp một đoạn trống dài hơn bình thường.
 
 ## 8. Xử lý lỗi
 
@@ -302,7 +308,7 @@ Mọi chỗ đọc file đều bắt ngoại lệ và có phương án dự phò
 
 Quiz Manager không nối được MySQL, chưa có bảng hoặc chưa có `data/database.json` thì hiện trang báo lỗi kèm cách sửa, không văng. Lỗi này không ảnh hưởng tới game.
 
-Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào. Khi đó Game Core báo lỗi ở màn hình bắt đầu.
+Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào. Khi đó Game Manager gửi `NoQuestions` và Game Core báo lỗi ở màn hình bắt đầu.
 
 ## 9. Các hướng đã cân nhắc
 
@@ -312,6 +318,7 @@ Chỉ có một lỗi làm người chơi không chơi được: Quiz không có
 | Ai vẽ bảng câu hỏi | Game Core | Quiz | Mọi thứ trên màn hình nằm một chỗ thì giao diện đồng bộ, còn Quiz chỉ lo dữ liệu nên đơn giản và chạy thử được không cần pygame. |
 | Ai giữ mạng, cấp độ, tốc độ, điểm cao | Game Manager | Rải rác trong Game Core | Gom về một chỗ thì luật lên cấp, trừ tim, tăng tốc dễ đọc và dễ chỉnh. Game Core không phình to. |
 | Ai đếm điểm | Game Core, tròn 100 điểm thì báo Game Manager | Game Manager cộng theo quãng đường Core báo mỗi khung hình | Điểm trên màn hình tăng mượt mà không phải gửi 60 event mỗi giây. Lên cấp mỗi 500 điểm nên báo theo mốc 100 vẫn đúng lúc. |
-| Ai chấm đáp án | Game Core so với đáp án Quiz trả về | Quiz chấm | Quiz chỉ trả câu hỏi kèm đáp án, không cần biết người chơi đã chọn gì. Kết quả đúng/sai đi thẳng sang Game Manager. |
+| Ai gọi Quiz | Game Manager, rồi gửi câu hỏi trong `ShowQuiz` | Game Core gọi thẳng | Manager giữ cấp độ và quyết định hỏi hay thua nên chọn câu luôn một chỗ. Game Core chỉ làm việc với Game Manager. |
+| Ai chấm đáp án | Game Core so với đáp án đi kèm câu hỏi | Quiz chấm | Quiz chỉ trả câu hỏi kèm đáp án, không cần biết người chơi đã chọn gì. Kết quả đúng/sai đi thẳng sang Game Manager. |
 | Câu hỏi hiển thị ở đâu | Một chế độ bên trong màn hình chơi | Màn hình riêng | Cảnh chơi phải đứng yên phía sau bảng câu hỏi. |
 | Màn hình quản lý câu hỏi | Trang web Flask, chương trình riêng | Cửa sổ PyQt6; màn hình pygame trong game | Flask nhẹ và dễ làm giao diện. PyQt6 nặng hơn nhiều. Làm trong game thì phải tự viết ô nhập, bảng cuộn và dính vào Game Core. |

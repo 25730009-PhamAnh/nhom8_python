@@ -137,8 +137,8 @@ class QuizPanel:
         title = "CORRECT!" if quiz_round.phase is QuizPhase.RIGHT else "DIDN'T SEE THAT COMING?"
         self._draw_centered(surface, self.big_font.render(title, True, settings.TEXT_COLOR), _TITLE_Y)
         subtitle = "Answer correctly to respawn"
-        if quiz_round.death is not None:
-            subtitle = f"Death #{quiz_round.death} · {subtitle}"
+        if quiz_round.question.death is not None:
+            subtitle = f"Death #{quiz_round.question.death} · {subtitle}"
         self._draw_centered(surface, self.small_font.render(subtitle, True, settings.TEXT_COLOR), _SUBTITLE_Y)
 
         self._draw_tags(surface, quiz_round.question)
@@ -193,7 +193,7 @@ class QuizPanel:
                 color = settings.PLACEHOLDER_COLOR
         pygame.draw.rect(surface, settings.QUIZ_TIMER_TRACK, self._timer_rect)
         bar = self._timer_rect.copy()
-        bar.width = round(bar.width * time_left / settings.ANSWER_TIME)
+        bar.width = round(bar.width * time_left / quiz_round.question.answer_time)
         pygame.draw.rect(surface, color, bar)
         label = self.small_font.render(f"{math.ceil(time_left)} s", True, settings.TEXT_COLOR)
         surface.blit(label, label.get_rect(midright=(self.rect.right - _PADDING, self._timer_rect.centery)))

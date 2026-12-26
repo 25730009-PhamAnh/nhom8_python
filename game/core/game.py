@@ -5,7 +5,6 @@ from enum import Enum, auto
 import pygame
 
 from game.core import settings
-from game.core.fake_quiz import QuizBank  # tạm, ghép Quiz thật thì đổi thành: from game.quiz import QuizBank
 from game.core.ground import Ground
 from game.core.hud import Hud
 from game.core.obstacle import ObstaclePool, ObstacleSpawner, load_obstacle_images
@@ -17,7 +16,7 @@ from game.core.score import RunScore
 from game.core.screens import Screens
 from game.core.stats import ManagerStats
 from game.events import Channel, EventBus
-from game.events.definitions import LEVELS, GameOver, PlayerHit, RunStarted
+from game.events.definitions import GameOver, PlayerHit, RunStarted
 
 
 class GameState(Enum):
@@ -62,16 +61,14 @@ class Game:
         pygame.display.set_caption(settings.TITLE)
         self.clock = pygame.time.Clock()
 
-        self.score = RunScore(bus)  # điểm của lượt, Core tự đếm
-        # Số mới nhất Game Manager gửi về (tim, cấp độ, điểm cao, lệnh hiện câu hỏi, kết quả thua).
-        # HUD, các màn hình và bảng câu hỏi tạo sau set_mode vì có nạp hình và font
+        # Thứ mới nhất Game Manager gửi về (tim, cấp độ, tốc độ, điểm cao, câu hỏi, kết quả thua...)
         self.stats = ManagerStats(bus)
+        self.score = RunScore(bus, self.stats)  # điểm của lượt, Core tự đếm
+        # HUD, các màn hình và bảng câu hỏi tạo sau set_mode vì có nạp hình và font
         self.hud = Hud(self.stats, self.score)
         self.screens = Screens(self.stats)
 
-        # Core gọi thẳng Quiz để lấy câu hỏi. Không có câu nào thì màn hình bắt đầu báo lỗi, không cho vào chơi
-        self.quiz = QuizBank()
-        self.quiz_error = self.quiz.is_empty
+        # Câu hỏi do Game Manager gửi, Core không biết tới Quiz
         self.quiz_round = QuizRound(bus)
         self.quiz_panel = QuizPanel(self.stats)
 
@@ -85,12 +82,11 @@ class Game:
 
         # Chướng ngại vật nằm trong cả all_sprites (để cập nhật và vẽ) lẫn obstacles (để update() tính
         # va chạm theo pixel bằng collide_mask).
-        catalog, patterns = load_obstacle_data()
+        catalog = load_obstacle_data()
         self.obstacles = pygame.sprite.Group()
         self.obstacle_pool = ObstaclePool(self.player)
         self.spawner = ObstacleSpawner(
             catalog,
-            patterns,
             load_obstacle_images(catalog),
             self.obstacle_pool,
             (self.all_sprites, self.obstacles),
@@ -144,7 +140,7 @@ class Game:
                 # Hỏi rõ GAME_OVER: game_over_time còn giữ số của lần thua trước, trạng thái khác
                 # (ví dụ COUNTDOWN) mà lọt vào đây thì không được bắt đầu lượt mới
                 waited = self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
-                if self.state is GameState.START and not self.quiz_error:
+                if self.state is GameState.START and not self.stats.quiz_error:
                     self.start_run()
                 elif self.state is GameState.GAME_OVER and waited:
                     self.start_run()
@@ -167,13 +163,12 @@ class Game:
     def start_run(self) -> None:
         """Bắt đầu lượt mới (Space ở START hoặc GAME_OVER): dọn cảnh, báo Game Manager rồi chạy.
 
-        Manager nhận RunStarted thì đặt lại số của lượt mới và gửi về (tim, cấp độ, điểm cao).
+        Manager nhận RunStarted thì đặt lại số của lượt mới và gửi về (tim, cấp độ, tốc độ, điểm cao).
         """
         self.reset_scene()
         self.score.reset()
         # Quên số và kết quả thua của lượt trước, để lượt mới không hiện số cũ hay bị kết thúc nhầm
         self.stats.start_run()
-        self.quiz.new_round()
         self.bus.send(Channel.CORE, RunStarted())
         self.state = GameState.RUNNING
 
@@ -224,6 +219,11 @@ class Game:
         Sang QUIZ rồi nên không kiểm tra va chạm nữa: mỗi lần đụng gửi đúng một PlayerHit.
         Chỉ hàm này cộng điểm, nên điểm đứng yên lúc trả lời câu hỏi và lúc đếm 3-2-1.
         """
+        # Chưa nhận SpeedChanged của lượt này (vài khung đầu) thì nhân vật chạy ở tốc độ gốc.
+        # Đọc một lần: luồng của bus có thể ghi số mới giữa chừng
+        speed = self.stats.speed
+        if speed is not None:
+            self.player.speed = speed
         self.all_sprites.update(dt)
         self.score.add_distance(self.player.speed * dt)  # đúng đoạn cảnh vừa trôi trong khung này
         # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
@@ -238,7 +238,7 @@ class Game:
             self.bus.send(Channel.CORE, PlayerHit())
 
     def _update_quiz(self, dt: float) -> None:
-        """Cho đồng hồ của câu hỏi chạy; đang chờ Game Manager thì xem đã có lệnh hỏi hay thua chưa.
+        """Cho đồng hồ của câu hỏi chạy; đang chờ Game Manager thì xem đã có câu hỏi hay kết quả thua chưa.
 
         Đang hiện kết quả thì chưa lấy lệnh ra, để người chơi xem xong đáp án đúng rồi mới sang câu khác
         hoặc sang màn hình thua.
@@ -247,20 +247,13 @@ class Game:
             self._start_countdown()
         elif self.quiz_round.phase is QuizPhase.WAITING:
             result = self.stats.take_game_over()
-            command = self.stats.take_show_quiz()
+            question = self.stats.take_show_quiz()
             if result is not None:
                 self._end_run(result)
-            elif command is not None:
-                self._ask(command.death)
-
-    def _ask(self, death: int | None) -> None:
-        """Hỏi Quiz một câu ở cấp độ mới nhất rồi hiện lên. Quiz không có câu nào thì về START và báo lỗi."""
-        question = self.quiz.get_question(self.stats.level or LEVELS[0])
-        if question is None:
-            self.quiz_error = True
-            self.go_to_start()
-        else:
-            self.quiz_round.ask(question, death)
+            elif question is not None:
+                self.quiz_round.ask(question)
+            elif self.stats.quiz_error:
+                self.go_to_start()  # không có câu hỏi nào: màn hình bắt đầu báo lỗi
 
     def _start_countdown(self) -> None:
         """Trả lời đúng: dọn chướng ngại vật, đặt nhân vật về mặt đất rồi đếm ngược."""
@@ -288,7 +281,7 @@ class Game:
             number = settings.COUNTDOWN_FROM - int(self.countdown_time // settings.COUNTDOWN_STEP)
             self.screens.draw_countdown(self.screen, number)
         elif self.state is GameState.START:
-            self.screens.draw_start(self.screen, self.quiz_error)
+            self.screens.draw_start(self.screen, self.stats.quiz_error)
         elif self.state is GameState.GAME_OVER:
             show_prompt = self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
             self.screens.draw_game_over(self.screen, self.game_over, show_prompt)

@@ -1,21 +1,20 @@
-"""Đọc danh mục chướng ngại vật và các pattern trong data/obstacles, lỗi thì dùng dữ liệu viết sẵn.
+"""Đọc danh mục chướng ngại vật trong data/obstacles (lỗi thì dùng dữ liệu viết sẵn) và kiểm tra pattern Manager gửi.
 
 File này là Python thuần, không dùng pygame.
 """
 
 import json
-import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+
+from game.events.definitions import Pattern
 
 # Tính từ vị trí file này nên chạy game từ thư mục nào cũng tìm được dữ liệu
 OBSTACLES_DIR = Path(__file__).resolve().parents[2] / "data" / "obstacles"
 CATALOG_FILE = "obstacles.json"
-PATTERNS_FILE = "patterns.json"
 
 TYPES = ("ground", "air")  # loại chỉ quyết định chỗ vẽ: trên mặt đất hay trên trời
-HEIGHTS = ("low", "head")  # độ cao của chướng ngại vật bay: "low" phải nhảy, "head" phải cúi
 
 
 @dataclass(frozen=True)
@@ -27,28 +26,7 @@ class ObstacleDef:
     frames: tuple[str, ...]
 
 
-@dataclass(frozen=True)
-class PatternItem:
-    """Một chướng ngại vật trong pattern.
-
-    `x` tính bằng px ở tốc độ gốc, đo từ chướng ngại vật đầu tiên của pattern.
-    `height` là "low" hoặc "head" với chướng ngại vật bay, `None` với chướng ngại vật dưới đất.
-    """
-
-    id: str
-    x: float
-    height: str | None
-
-
-@dataclass(frozen=True)
-class Pattern:
-    """Một pattern: tên (chỉ để đọc cho dễ) và các chướng ngại vật đã sắp theo `x` tăng dần."""
-
-    name: str
-    items: tuple[PatternItem, ...]
-
-
-# Dữ liệu dự phòng khi file thiếu, hỏng hoặc không còn pattern hợp lệ: game vẫn chơi được
+# Các loại viết sẵn, luôn dùng được kể cả khi file thiếu, hỏng hoặc không ghi: pattern dự phòng của Manager cần chúng
 DEFAULT_CATALOG = {
     obstacle.id: obstacle
     for obstacle in (
@@ -59,11 +37,6 @@ DEFAULT_CATALOG = {
         ObstacleDef("bee", "air", ("obstacle_bee_1.png", "obstacle_bee_2.png")),
     )
 }
-DEFAULT_PATTERNS = [
-    Pattern("mot cuc da", (PatternItem("rock", 0, None),)),
-    Pattern("ong ngang dau", (PatternItem("bee", 0, "head"),)),
-    Pattern("ong thap", (PatternItem("bee", 0, "low"),)),
-]
 
 
 def _warn(message: str) -> None:
@@ -122,82 +95,30 @@ def load_catalog(path: Path) -> dict[str, ObstacleDef] | None:
     return catalog
 
 
-def _parse_item(entry: object, catalog: dict[str, ObstacleDef]) -> PatternItem:
-    """Đổi một phần tử `[id, x]` hoặc `[id, x, độ cao]` thành PatternItem; sai thì ném ValueError.
+def check_pattern(pattern: Pattern, catalog: dict[str, ObstacleDef]) -> Pattern:
+    """Kiểm tra pattern Manager gửi theo danh mục rồi trả lại nó với các chướng ngại vật sắp theo `x` tăng dần.
 
-    Nhận cả list (đọc từ file JSON) lẫn tuple (nhận qua event).
+    Pattern đã tự kiểm tra dữ liệu lúc tạo; ở đây chỉ kiểm tra phần cần danh mục: id có thật, và chỉ chướng ngại
+    vật bay mới có độ cao. Sai thì ném ValueError.
     """
-    if not isinstance(entry, (list, tuple)) or len(entry) < 2:
-        raise ValueError(f"{entry!r} is not [id, x] or [id, x, height]")
-    obstacle_id, x = entry[0], entry[1]
-    if not isinstance(obstacle_id, str) or obstacle_id not in catalog:
-        raise ValueError(f"unknown obstacle id {obstacle_id!r}")
-    # bool là lớp con của int trong Python nên phải loại riêng true/false.
-    # NaN và Infinity (json của Python đọc được) làm pattern kẹt mãi nên cũng loại; chỉ kiểm tra
-    # với float, vì số nguyên rất dài thì math.isfinite() ném OverflowError
-    if (
-        not isinstance(x, (int, float))
-        or isinstance(x, bool)
-        or (isinstance(x, float) and not math.isfinite(x))
-        or x < 0
-    ):
-        raise ValueError(f"x of '{obstacle_id}' must be a number >= 0, got {x!r}")
-    if catalog[obstacle_id].type == "ground":
-        if len(entry) != 2:
-            raise ValueError(f"ground obstacle '{obstacle_id}' takes [id, x] only")
-        return PatternItem(obstacle_id, x, None)
-    if len(entry) != 3 or entry[2] not in HEIGHTS:
-        raise ValueError(f"air obstacle '{obstacle_id}' needs a height \"low\" or \"head\"")
-    return PatternItem(obstacle_id, x, entry[2])
+    if not isinstance(pattern, Pattern):
+        raise ValueError(f"{pattern!r} is not a Pattern")
+    for item in pattern.items:
+        if item.id not in catalog:
+            raise ValueError(f"unknown obstacle id {item.id!r}")
+        if catalog[item.id].type == "ground" and item.height is not None:
+            raise ValueError(f"ground obstacle '{item.id}' takes no height")
+        if catalog[item.id].type == "air" and item.height is None:
+            raise ValueError(f"air obstacle '{item.id}' needs a height \"low\" or \"head\"")
+    return replace(pattern, items=tuple(sorted(pattern.items, key=lambda item: item.x)))
 
 
-def parse_pattern(name: str, entries: object, catalog: dict[str, ObstacleDef]) -> Pattern:
-    """Kiểm tra một pattern rồi trả Pattern với các chướng ngại vật sắp theo `x` tăng dần.
+def load_obstacle_data() -> dict[str, ObstacleDef]:
+    """Các loại viết sẵn cộng với danh mục đọc từ file; trùng id thì dùng dòng trong file.
 
-    `entries` là danh sách `[id, x]` hoặc `[id, x, độ cao]`, viết bằng list (file JSON) hay tuple (event)
-    đều được. Dùng chung cho lúc đọc patterns.json và lúc nhận pattern qua event. Sai thì ném ValueError.
-    """
-    if not isinstance(entries, (list, tuple)) or not entries:
-        raise ValueError("obstacles must be a non-empty list or tuple")
-    items = sorted((_parse_item(entry, catalog) for entry in entries), key=lambda item: item.x)
-    return Pattern(name, tuple(items))
-
-
-def load_patterns(path: Path, catalog: dict[str, ObstacleDef]) -> list[Pattern] | None:
-    """Đọc các pattern, bỏ qua cả pattern nếu có một chỗ sai.
-
-    Trả None nếu cả file không dùng được (thiếu, hỏng, gốc không phải list).
-    Khoá lạ (ví dụ "min_level" sau này) được bỏ qua.
-    """
-    rows = _read_list(path)
-    if rows is None:
-        return None
-    patterns = []
-    for number, row in enumerate(rows, start=1):
-        name = row.get("name") if isinstance(row, dict) else None
-        if not isinstance(name, str) or not name:
-            name = f"#{number}"
-        try:
-            if not isinstance(row, dict):
-                raise ValueError("not an object {...}")
-            patterns.append(parse_pattern(name, row.get("obstacles"), catalog))
-        except ValueError as err:
-            _warn(f"{path.name}: pattern '{name}' skipped: {err}")
-    return patterns
-
-
-def load_obstacle_data() -> tuple[dict[str, ObstacleDef], list[Pattern]]:
-    """Đọc danh mục rồi đọc pattern theo danh mục đó.
-
-    Danh mục không dùng được hoặc rỗng thì dùng DEFAULT_CATALOG.
-    Không còn pattern hợp lệ nào thì dùng cả DEFAULT_CATALOG lẫn DEFAULT_PATTERNS.
+    Luôn giữ các loại viết sẵn, để danh mục bị sửa sai cũng không làm Core bỏ hết pattern Manager gửi.
     """
     catalog = load_catalog(OBSTACLES_DIR / CATALOG_FILE)
     if catalog == {}:
         _warn(f"{CATALOG_FILE}: no valid obstacle, using built-in data")
-    catalog = catalog or DEFAULT_CATALOG
-    patterns = load_patterns(OBSTACLES_DIR / PATTERNS_FILE, catalog)
-    if not patterns:
-        _warn("no valid obstacle pattern, using built-in data")
-        return DEFAULT_CATALOG, DEFAULT_PATTERNS
-    return catalog, patterns
+    return {**DEFAULT_CATALOG, **(catalog or {})}
