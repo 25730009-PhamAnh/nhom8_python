@@ -1,9 +1,10 @@
-"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-2): cấu trúc câu hỏi và đọc file JSON.
+"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-3): cấu trúc câu hỏi, đọc file JSON, lấy câu theo cấp độ.
 
 File này là Python thuần, không dùng pygame và không gọi module khác của game.
 """
 
 import json
+import random
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,15 +39,20 @@ def _to_question(row: dict) -> Question | None:
         )
     except (KeyError, TypeError):  # thiếu mục hoặc sai kiểu dữ liệu
         return None
+    is_text = all(isinstance(s, str) for s in (question.topic, question.text, *question.choices))
     is_valid = question.level in LEVELS and len(question.choices) == 4 and question.answer in range(4)
-    return question if is_valid else None
+    return question if is_text and is_valid else None
 
 
 class QuizBank:
     """Giữ các câu hỏi đọc từ file JSON."""
 
-    def __init__(self, path: Path | str = QUESTIONS_FILE) -> None:
-        """Đọc câu hỏi từ `path`. File thiếu hoặc hỏng thì in cảnh báo, ngân hàng rỗng."""
+    def __init__(self, path: Path | str = QUESTIONS_FILE, rng: random.Random | None = None) -> None:
+        """Đọc câu hỏi từ `path`. File thiếu hoặc hỏng thì in cảnh báo, ngân hàng rỗng.
+
+        Test truyền `rng` có seed để kết quả ngẫu nhiên luôn giống nhau.
+        """
+        self._rng = rng or random.Random()
         self._questions: list[Question] = []
         try:
             # utf-8-sig đọc được cả file có BOM (một số trình soạn thảo trên Windows lưu kèm BOM)
@@ -65,3 +71,10 @@ class QuizBank:
     def __len__(self) -> int:
         """Tổng số câu hỏi hợp lệ."""
         return len(self._questions)
+
+    def get_question(self, level: str) -> Question | None:
+        """Lấy ngẫu nhiên một câu ở cấp `level`; None nếu cấp đó không có câu nào."""
+        if level not in LEVELS:
+            raise ValueError(f"unknown level: {level!r}")
+        questions = [q for q in self._questions if q.level == level]
+        return self._rng.choice(questions) if questions else None
