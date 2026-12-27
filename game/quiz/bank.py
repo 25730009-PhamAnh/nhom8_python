@@ -1,4 +1,4 @@
-"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-3): cấu trúc câu hỏi, đọc file JSON, lấy câu theo cấp độ.
+"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-4): cấu trúc câu hỏi, đọc file JSON, lấy câu theo cấp độ, không lặp câu.
 
 File này là Python thuần, không dùng pygame và không gọi module khác của game.
 """
@@ -40,8 +40,9 @@ def _to_question(row: dict) -> Question | None:
     except (KeyError, TypeError):  # thiếu mục hoặc sai kiểu dữ liệu
         return None
     is_text = all(isinstance(s, str) for s in (question.topic, question.text, *question.choices))
-    is_valid = question.level in LEVELS and len(question.choices) == 4 and question.answer in range(4)
-    return question if is_text and is_valid else None
+    is_answer = isinstance(question.answer, int) and question.answer in range(4)
+    is_valid = question.level in LEVELS and len(question.choices) == 4
+    return question if is_text and is_answer and is_valid else None
 
 
 class QuizBank:
@@ -54,6 +55,7 @@ class QuizBank:
         """
         self._rng = rng or random.Random()
         self._questions: list[Question] = []
+        self._asked: set[Question] = set()  # các câu đã hỏi trong lượt chơi này
         try:
             # utf-8-sig đọc được cả file có BOM (một số trình soạn thảo trên Windows lưu kèm BOM)
             rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
@@ -73,8 +75,16 @@ class QuizBank:
         return len(self._questions)
 
     def get_question(self, level: str) -> Question | None:
-        """Lấy ngẫu nhiên một câu ở cấp `level`; None nếu cấp đó không có câu nào."""
+        """Lấy ngẫu nhiên một câu chưa hỏi ở cấp `level`; None nếu cấp đó hết câu."""
         if level not in LEVELS:
             raise ValueError(f"unknown level: {level!r}")
-        questions = [q for q in self._questions if q.level == level]
-        return self._rng.choice(questions) if questions else None
+        questions = [q for q in self._questions if q.level == level and q not in self._asked]
+        if not questions:
+            return None
+        question = self._rng.choice(questions)
+        self._asked.add(question)
+        return question
+
+    def new_round(self) -> None:
+        """Bắt đầu lượt chơi mới: các câu đã hỏi được hỏi lại."""
+        self._asked.clear()
