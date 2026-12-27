@@ -148,7 +148,7 @@ Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì ga
 
 ## Unit test
 
-Chỉ module event (`game/events/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
+Module event (`game/events/`) và quiz (`game/quiz/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
 
 ```bash
 python -m unittest -v
@@ -166,7 +166,7 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
 │   └── events/      gửi và nhận event giữa các module (#24)
-├── tests/           unit test (hiện chỉ module event)
+├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
