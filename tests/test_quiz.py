@@ -44,7 +44,7 @@ class QuestionTest(unittest.TestCase):
 
 
 class QuizBankTest(unittest.TestCase):
-    """Quiz 2-4: đọc file JSON, bỏ qua câu sai định dạng, lấy câu theo cấp độ, không lặp câu."""
+    """Quiz 2-5: đọc file JSON, bỏ qua câu sai định dạng, lấy câu theo cấp độ, không lặp câu, lùi cấp."""
 
     GOOD = {"level": "A1", "topic": "GRAMMAR", "question": "q", "choices": ["a", "b", "c", "d"], "answer": 1}
 
@@ -104,8 +104,8 @@ class QuizBankTest(unittest.TestCase):
         self.assertEqual(picks, [second.get_question("A1").text for _ in range(20)])
         self.assertNotEqual(picks, [f"q{i}" for i in range(20)])
 
-    def test_get_question_returns_none_when_the_level_has_no_question(self) -> None:
-        self.assertIsNone(self.bank(json.dumps([self.GOOD])).get_question("C1"))
+    def test_get_question_never_uses_a_higher_level(self) -> None:
+        self.assertIsNone(self.bank(json.dumps([{**self.GOOD, "level": "A2"}])).get_question("A1"))
 
     def test_get_question_rejects_an_unknown_level(self) -> None:
         with self.assertRaises(ValueError):
@@ -117,6 +117,16 @@ class QuizBankTest(unittest.TestCase):
         self.assertEqual({bank.get_question("A1").text for _ in range(5)}, everything)
         bank.new_round()
         self.assertEqual({bank.get_question("A1").text for _ in range(5)}, everything)
+
+    def test_falls_back_to_the_nearest_lower_level_then_repeats(self) -> None:
+        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "C1", "A2", "B2")]))
+        levels = [bank.get_question("B2").level for _ in range(6)]
+        self.assertEqual(levels, ["B2", "A2", "A1", "B2", "A2", "A1"])
+
+    def test_repeating_keeps_higher_levels_marked_as_asked(self) -> None:
+        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "A2", "B1")]))
+        levels = [bank.get_question(level).level for level in ("B1", "A1", "A1", "B1")]
+        self.assertEqual(levels, ["B1", "A1", "A1", "A2"])
 
 
 if __name__ == "__main__":
