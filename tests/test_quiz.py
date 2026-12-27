@@ -44,7 +44,7 @@ class QuestionTest(unittest.TestCase):
 
 
 class QuizBankTest(unittest.TestCase):
-    """Quiz 2-3: đọc file JSON, bỏ qua câu sai định dạng, lấy câu theo cấp độ."""
+    """Quiz 2-4: đọc file JSON, bỏ qua câu sai định dạng, lấy câu theo cấp độ, không lặp câu."""
 
     GOOD = {"level": "A1", "topic": "GRAMMAR", "question": "q", "choices": ["a", "b", "c", "d"], "answer": 1}
 
@@ -72,6 +72,7 @@ class QuizBankTest(unittest.TestCase):
             {**self.GOOD, "answer": 0},
             {**self.GOOD, "answer": 5},
             {**self.GOOD, "answer": "1"},
+            {**self.GOOD, "answer": 1.0},
         ]
         for row in bad:
             with self.subTest(row=row):
@@ -97,11 +98,11 @@ class QuizBankTest(unittest.TestCase):
         self.assertEqual(bank.get_question("B1").level, "B1")
 
     def test_get_question_is_random_and_repeatable_with_a_seed(self) -> None:
-        content = json.dumps([{**self.GOOD, "question": f"q{i}"} for i in range(5)])
+        content = json.dumps([{**self.GOOD, "question": f"q{i}"} for i in range(20)])
         first, second = (self.bank(content, rng=random.Random(1)) for _ in range(2))
         picks = [first.get_question("A1").text for _ in range(20)]
         self.assertEqual(picks, [second.get_question("A1").text for _ in range(20)])
-        self.assertGreater(len(set(picks)), 1)
+        self.assertNotEqual(picks, [f"q{i}" for i in range(20)])
 
     def test_get_question_returns_none_when_the_level_has_no_question(self) -> None:
         self.assertIsNone(self.bank(json.dumps([self.GOOD])).get_question("C1"))
@@ -109,6 +110,13 @@ class QuizBankTest(unittest.TestCase):
     def test_get_question_rejects_an_unknown_level(self) -> None:
         with self.assertRaises(ValueError):
             self.bank(json.dumps([self.GOOD])).get_question("Z9")
+
+    def test_questions_do_not_repeat_until_new_round(self) -> None:
+        bank = self.bank(json.dumps([{**self.GOOD, "question": f"q{i}"} for i in range(5)]))
+        everything = {f"q{i}" for i in range(5)}
+        self.assertEqual({bank.get_question("A1").text for _ in range(5)}, everything)
+        bank.new_round()
+        self.assertEqual({bank.get_question("A1").text for _ in range(5)}, everything)
 
 
 if __name__ == "__main__":
