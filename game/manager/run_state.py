@@ -35,11 +35,12 @@ class RunPhase(Enum):
     """Trạng thái của lượt chơi.
 
     RUNNING ──hit──► ASKING ──resume──► RUNNING
+                     ASKING ──lose_life, còn tim──► RUNNING
                      ASKING ──lose_life, hết tim──► OVER ──start──► RUNNING
     """
 
     RUNNING = auto()  # đang chạy
-    ASKING = auto()  # đã đụng, đang chờ người chơi trả lời đúng
+    ASKING = auto()  # đã đụng, đang chờ người chơi trả lời
     OVER = auto()  # đã thua, chờ lượt mới
 
 
@@ -48,7 +49,7 @@ class RunState:
 
     Luật (spec mục 5, 6, 7, 9):
     - Va chạm chỉ tăng số lần đụng (`hit`), không trừ tim.
-    - Trả lời sai hoặc hết giờ mới mất 1 tim (`lose_life`); hết tim là thua.
+    - Trả lời sai hoặc hết giờ mới mất 1 tim (`lose_life`); còn tim thì chạy tiếp, hết tim là thua.
     - Cấp độ và tốc độ tính từ điểm Core báo (`set_score`).
     - `saved_best` là kỷ lục đã lưu, chốt lúc bắt đầu lượt, và cũng là số BEST trong suốt lượt
       (giữa lượt BEST không đổi). `new_best` so điểm cuối với kỷ lục đó.
@@ -87,7 +88,7 @@ class RunState:
     def set_score(self, score: object) -> None:
         """Ghi điểm Core vừa báo; cấp độ và tốc độ đổi theo.
 
-        Chỉ nhận khi đang chạy: từ lúc đụng tới lúc trả lời đúng, và sau khi thua, điểm đứng yên.
+        Chỉ nhận khi đang chạy: từ lúc đụng tới lúc trả lời, và sau khi thua, điểm đứng yên.
         Điểm phải là `int` không âm (`bool` không tính); sai thì ném ValueError và giữ điểm cũ.
         """
         if self.phase is not RunPhase.RUNNING:
@@ -108,10 +109,9 @@ class RunState:
             self.phase = RunPhase.RUNNING
 
     def lose_life(self) -> bool:
-        """Trả lời sai hoặc hết giờ: mất 1 tim, hết tim thì chuyển sang đã thua. Trả True nếu có trừ tim."""
+        """Trả lời sai hoặc hết giờ: mất 1 tim rồi chạy tiếp, hết tim thì đã thua. Trả True nếu có trừ tim."""
         if self.phase is not RunPhase.ASKING:
             return False
         self.lives -= 1  # đang hỏi thì còn ít nhất 1 tim, nên không xuống dưới 0
-        if self.lives == 0:
-            self.phase = RunPhase.OVER
+        self.phase = RunPhase.RUNNING if self.lives > 0 else RunPhase.OVER
         return True

@@ -123,7 +123,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 |---|---|
 | **Điểm cao** | So điểm cuối lượt (Game Core đếm và báo) với kỷ lục. Giữ điểm cao và đọc/ghi điểm cao vào file. |
 | **Mạng** | Giữ số tim, trừ tim khi trả lời sai, đếm số lần va chạm. |
-| **Trạng thái lượt** | Đang chạy, đang hỏi hoặc đã thua. Va chạm thì sang đang hỏi, trả lời đúng thì chạy tiếp, hết tim thì thua; `RunStarted` đặt lại từ đầu, trừ điểm cao. Event tới sai thời điểm không làm đổi số nào (ví dụ báo điểm khi đang hỏi). |
+| **Trạng thái lượt** | Đang chạy, đang hỏi hoặc đã thua. Va chạm thì sang đang hỏi, trả lời đúng, hoặc sai mà còn tim, thì chạy tiếp, hết tim thì thua; `RunStarted` đặt lại từ đầu, trừ điểm cao. Event tới sai thời điểm không làm đổi số nào (ví dụ báo điểm khi đang hỏi). |
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
 | **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core không đọc config mà nhận số nó cần qua event. |
 | **Câu hỏi** | Lấy từ Quiz một câu ở cấp hiện tại mỗi khi cần hỏi rồi gửi cho Game Core kèm thời gian trả lời. Lượt mới thì báo Quiz xoá danh sách câu đã hỏi. |
@@ -145,9 +145,10 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 - Điểm cao (`HighScoreChanged`): gửi ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), lúc bắt đầu lượt, và lúc thua nếu lượt đó phá kỷ lục. Giữa lượt thì không đổi.
 - Tốc độ (`SpeedChanged`, kèm tốc độ mới, px/giây): gửi lúc bắt đầu lượt và mỗi lần đổi tốc độ.
 - Số px mỗi điểm (`PixelsPerPointChanged`): gửi lúc bắt đầu lượt, để Game Core đếm điểm.
-- Hiện câu hỏi (`ShowQuiz`, kèm câu hỏi, 4 đáp án, đáp án đúng, thời gian trả lời và số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` hoặc `WrongAnswer` khi còn tim.
+- Hiện câu hỏi (`ShowQuiz`, kèm câu hỏi, 4 đáp án, đáp án đúng, thời gian trả lời và số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` khi còn tim.
+- Chạy tiếp (`RunResumed`): gửi sau `WrongAnswer` khi còn tim. Trả lời đúng thì Core tự chạy tiếp, không cần event này.
 - Không có câu hỏi (`NoQuestions`): Quiz không có câu hợp lệ nào. Gửi ngay khi Manager được tạo, hoặc thay cho `ShowQuiz`.
-- Hết tim, tức là thua (`GameOver`, kèm điểm cuối và có phá kỷ lục hay không): gửi sau `PlayerHit` hoặc `WrongAnswer` khi hết tim, thay cho `ShowQuiz`. Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
+- Hết tim, tức là thua (`GameOver`, kèm điểm cuối và có phá kỷ lục hay không): gửi sau `WrongAnswer` làm mất tim cuối cùng, thay cho `RunResumed`. Lượt phá kỷ lục thì gửi `HighScoreChanged` trước event này. Gửi ngay, trước việc chậm như ghi file điểm cao.
 - Pattern (`PatternsAdded`): một hoặc nhiều object `Pattern`, mỗi cái có đủ chướng ngại vật và vị trí. Core xếp vào cuối hàng đợi, đúng thứ tự.
 
 Game Core không hỏi thẳng Game Manager. Trừ điểm của lượt do Core tự đếm, giá trị nào Core cần hiển thị cũng tới bằng event, kể cả giá trị lúc bắt đầu lượt. Tên và dữ liệu từng event ghi trong `game/events/definitions.py`.
@@ -223,7 +224,7 @@ Game Core hiện bảng câu hỏi, đếm giờ, chờ người chơi chọn r�
       │
       └── Sai / hết giờ ──► WrongAnswer ──► Game Manager (trừ một tim, gửi LivesChanged)
                                                  │
-                                                 ├── còn tim ──► ShowQuiz (câu khác) ──► Game Core
+                                                 ├── còn tim ──► RunResumed ──► Game Core dọn chướng ngại vật rồi chạy tiếp
                                                  └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
 ```
 
