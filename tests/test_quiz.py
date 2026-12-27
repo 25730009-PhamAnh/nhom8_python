@@ -6,6 +6,7 @@ Chạy ở thư mục gốc của repo: `python -m unittest -v`.
 import contextlib
 import io
 import json
+import random
 import subprocess
 import sys
 import tempfile
@@ -43,17 +44,17 @@ class QuestionTest(unittest.TestCase):
 
 
 class QuizBankTest(unittest.TestCase):
-    """Quiz 2: đọc file JSON và bỏ qua câu sai định dạng."""
+    """Quiz 2-3: đọc file JSON, bỏ qua câu sai định dạng, lấy câu theo cấp độ."""
 
     GOOD = {"level": "A1", "topic": "GRAMMAR", "question": "q", "choices": ["a", "b", "c", "d"], "answer": 1}
 
-    def bank(self, content: str, encoding: str = "utf-8") -> QuizBank:
+    def bank(self, content: str, encoding: str = "utf-8", rng: random.Random | None = None) -> QuizBank:
         """Ghi `content` ra file tạm rồi dựng QuizBank từ file đó."""
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "questions.json"
             path.write_text(content, encoding=encoding)
             with contextlib.redirect_stderr(io.StringIO()):
-                return QuizBank(path)
+                return QuizBank(path, rng)
 
     def test_loads_questions_and_converts_answer_to_zero_based(self) -> None:
         bank = self.bank(json.dumps([{**self.GOOD, "answer": 4}]))
@@ -64,6 +65,9 @@ class QuizBankTest(unittest.TestCase):
             "not an object",
             {"level": "A1"},
             {**self.GOOD, "level": "Z9"},
+            {**self.GOOD, "topic": None},
+            {**self.GOOD, "question": 5},
+            {**self.GOOD, "choices": [1, 2, 3, 4]},
             {**self.GOOD, "choices": ["a", "b", "c"]},
             {**self.GOOD, "answer": 0},
             {**self.GOOD, "answer": 5},
@@ -87,6 +91,24 @@ class QuizBankTest(unittest.TestCase):
 
     def test_file_with_bom_is_readable(self) -> None:
         self.assertFalse(self.bank(json.dumps([self.GOOD]), "utf-8-sig").is_empty)
+
+    def test_get_question_returns_a_question_of_the_requested_level(self) -> None:
+        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "B1", "C1")]))
+        self.assertEqual(bank.get_question("B1").level, "B1")
+
+    def test_get_question_is_random_and_repeatable_with_a_seed(self) -> None:
+        content = json.dumps([{**self.GOOD, "question": f"q{i}"} for i in range(5)])
+        first, second = (self.bank(content, rng=random.Random(1)) for _ in range(2))
+        picks = [first.get_question("A1").text for _ in range(20)]
+        self.assertEqual(picks, [second.get_question("A1").text for _ in range(20)])
+        self.assertGreater(len(set(picks)), 1)
+
+    def test_get_question_returns_none_when_the_level_has_no_question(self) -> None:
+        self.assertIsNone(self.bank(json.dumps([self.GOOD])).get_question("C1"))
+
+    def test_get_question_rejects_an_unknown_level(self) -> None:
+        with self.assertRaises(ValueError):
+            self.bank(json.dumps([self.GOOD])).get_question("Z9")
 
 
 if __name__ == "__main__":
