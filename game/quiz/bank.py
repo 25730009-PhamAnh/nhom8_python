@@ -1,6 +1,15 @@
-"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-5): cấu trúc câu hỏi, đọc file JSON, lấy câu theo cấp độ, không lặp câu.
+"""Ngân hàng câu hỏi tiếng Anh : đọc file JSON rồi trả câu hỏi theo cấp độ.
 
 File này là Python thuần, không dùng pygame và không gọi module khác của game.
+
+Cách dùng:
+    bank = QuizBank()                    # đọc data/quiz/questions.json; bank.is_empty là True nếu không có câu nào
+    question = bank.get_question("B1")
+    question.is_correct(phím - 1)        # người chơi bấm phím 1-4
+    bank.new_round()                     # gọi khi bắt đầu lượt chơi mới
+
+Một câu trong file JSON (`answer` là số thứ tự 1-4 của đáp án đúng):
+    {"level": "A1", "topic": "GRAMMAR", "question": "...", "choices": ["...", "...", "...", "..."], "answer": 1}
 """
 
 import json

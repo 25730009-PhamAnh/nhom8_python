@@ -11,9 +11,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from pathlib import Path
 
-from game.quiz import Question, QuizBank
+from game.quiz import LEVELS, Question, QuizBank
+from game.quiz.bank import QUESTIONS_FILE
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -127,6 +129,20 @@ class QuizBankTest(unittest.TestCase):
         bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "A2", "B1")]))
         levels = [bank.get_question(level).level for level in ("B1", "A1", "A1", "B1")]
         self.assertEqual(levels, ["B1", "A1", "A1", "A2"])
+
+
+class RealDataTest(unittest.TestCase):
+    """Quiz 6: file dữ liệu thật data/quiz/questions.json."""
+
+    def test_real_file_has_100_valid_and_balanced_questions(self) -> None:
+        bank = QuizBank()
+        questions = bank._questions
+        self.assertEqual(len(json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))), 100)
+        self.assertEqual(len(bank), 100)  # không câu nào bị bỏ qua
+        self.assertEqual(len({q.text for q in questions}), 100)  # không câu nào trùng
+        topics = Counter((q.level, q.topic) for q in questions)
+        self.assertEqual(topics, {(level, topic): 10 for level in LEVELS for topic in ("GRAMMAR", "VOCABULARY")})
+        self.assertEqual(Counter(q.answer for q in questions), {0: 25, 1: 25, 2: 25, 3: 25})
 
 
 if __name__ == "__main__":
