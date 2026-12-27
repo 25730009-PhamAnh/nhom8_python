@@ -18,6 +18,7 @@ from game.events.definitions import (
     LivesChanged,
     NoQuestions,
     PixelsPerPointChanged,
+    RunResumed,
     ShowQuiz,
     SpeedChanged,
 )
@@ -58,7 +59,7 @@ def _skip(event: object, reason: str) -> None:
 
 
 class ManagerStats:
-    """Nghe 8 event trên Channel.MANAGER và giữ số mới nhất của từng thứ.
+    """Nghe 9 event trên Channel.MANAGER và giữ số mới nhất của từng thứ.
 
     Số nào chưa nhận thì là None, và phần đó chưa vẽ.
     Handler chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên chỉ ghi giá trị vào thuộc tính.
@@ -79,6 +80,7 @@ class ManagerStats:
         # deque làm hai việc này an toàn khi chạy ở hai luồng khác nhau
         self._game_over: deque[GameOver] = deque(maxlen=1)
         self._show_quiz: deque[ShowQuiz] = deque(maxlen=1)  # câu hỏi đang chờ hiện, giống _game_over
+        self._run_resumed: deque[RunResumed] = deque(maxlen=1)  # lệnh chạy tiếp sau khi trả lời sai, giống _game_over
         # Đã nhận LivesChanged của lượt này chưa. Chưa thì GameOver nhận được là của lượt trước tới trễ
         self._lives_received = False
         bus.listen(Channel.MANAGER, self._on_lives_changed)
@@ -89,6 +91,7 @@ class ManagerStats:
         bus.listen(Channel.MANAGER, self._on_game_over)
         bus.listen(Channel.MANAGER, self._on_show_quiz)
         bus.listen(Channel.MANAGER, self._on_no_questions)
+        bus.listen(Channel.MANAGER, self._on_run_resumed)
 
     def take_game_over(self) -> GameOver | None:
         """Lấy kết quả thua đang chờ (nếu có) rồi xoá nó đi."""
@@ -104,6 +107,14 @@ class ManagerStats:
         except IndexError:
             return None
 
+    def take_run_resumed(self) -> bool:
+        """True nếu có lệnh chạy tiếp đang chờ, rồi xoá nó đi."""
+        try:
+            self._run_resumed.popleft()
+        except IndexError:
+            return False
+        return True
+
     def start_run(self) -> None:
         """Quên số của lượt trước, trừ điểm cao và số px mỗi điểm.
 
@@ -112,6 +123,7 @@ class ManagerStats:
         self._lives_received = False
         self._game_over.clear()
         self._show_quiz.clear()
+        self._run_resumed.clear()
         self.lives = None
         self.level = None
         self.speed = None
@@ -184,3 +196,6 @@ class ManagerStats:
 
     def _on_no_questions(self, event: NoQuestions) -> None:
         self.quiz_error = True
+
+    def _on_run_resumed(self, event: RunResumed) -> None:
+        self._run_resumed.append(event)

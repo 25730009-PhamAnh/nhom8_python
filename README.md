@@ -63,7 +63,7 @@ python main.py
 | `Esc` | Đang chơi, đang trả lời câu hỏi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
 | Nút đóng cửa sổ | Thoát |
 
-Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì chạy tiếp ngay. Sai hoặc hết giờ thì mất một tim và phải trả lời câu khác. Hết tim thì sang màn hình thua.
+Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì chạy tiếp ngay. Sai hoặc hết giờ thì mất một tim rồi chạy tiếp. Hết tim thì sang màn hình thua.
 
 ## Game Manager
 
@@ -121,7 +121,7 @@ ShowQuiz(death=1, level='A2')
 | `RunStarted` | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`, `PixelsPerPointChanged` |
 | `ScoreChanged` | `LevelChanged` nếu đổi cấp, `SpeedChanged` nếu đổi tốc độ |
 | `PlayerHit` | `ShowQuiz` kèm câu hỏi ở cấp hiện tại (Quiz không có câu nào thì `NoQuestions`). Không trừ tim |
-| `WrongAnswer` | Trừ một tim: `LivesChanged`, rồi `ShowQuiz` với câu khác nếu còn tim. Hết tim thì `GameOver`, trước đó có `HighScoreChanged` nếu phá kỷ lục |
+| `WrongAnswer` | Trừ một tim: `LivesChanged`, rồi `RunResumed` nếu còn tim, lượt chạy tiếp. Hết tim thì `GameOver`, trước đó có `HighScoreChanged` nếu phá kỷ lục |
 | `RightAnswer` | Không gửi gì, lượt chạy tiếp |
 | `PatternRequested` | `PatternsAdded` |
 

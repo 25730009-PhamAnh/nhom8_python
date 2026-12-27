@@ -136,7 +136,7 @@ class QuizPanel:
 
         title = "CORRECT!" if quiz_round.phase is QuizPhase.RIGHT else "DIDN'T SEE THAT COMING?"
         self._draw_centered(surface, self.big_font.render(title, True, settings.TEXT_COLOR), _TITLE_Y)
-        subtitle = "Answer correctly to respawn"
+        subtitle = "Answer correctly to keep your heart"
         if quiz_round.question.death is not None:
             subtitle = f"Death #{quiz_round.question.death} · {subtitle}"
         self._draw_centered(surface, self.small_font.render(subtitle, True, settings.TEXT_COLOR), _SUBTITLE_Y)

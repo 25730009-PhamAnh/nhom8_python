@@ -1,6 +1,7 @@
 """Game Manager: nghe event của Core trên bus rồi gửi kết quả lại (Python thuần, không dùng pygame)."""
 
 import sys
+from collections.abc import Callable
 
 from game.events import Channel, EventBus
 from game.events.definitions import (
@@ -14,6 +15,7 @@ from game.events.definitions import (
     PixelsPerPointChanged,
     PlayerHit,
     RightAnswer,
+    RunResumed,
     RunStarted,
     ScoreChanged,
     ShowQuiz,
@@ -40,7 +42,7 @@ class GameManager:
       `PixelsPerPointChanged`.
     - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`, đổi tốc độ thì gửi `SpeedChanged`.
     - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
-    - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `ShowQuiz` hoặc `GameOver`.
+    - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `RunResumed` hoặc `GameOver`.
     - `RightAnswer`: lượt chạy tiếp, không gửi gì.
     - `PatternRequested`: bốc một pattern hợp với cấp độ từ patterns.json và gửi `PatternsAdded`.
     `ShowQuiz` chở luôn câu hỏi: Manager hỏi Quiz, Core không biết tới Quiz.
@@ -140,7 +142,7 @@ class GameManager:
             self._run.hit()
         except Exception as err:
             _warn(f"Game Manager could not count the hit: {type(err).__name__}: {err}")
-        self._answer()
+        self._answer(self._ask)
 
     def _on_wrong_answer(self, event: WrongAnswer) -> None:
         """Trả lời sai hoặc hết giờ: mất một tim, gửi LivesChanged, rồi trả lời Core.
@@ -152,28 +154,32 @@ class GameManager:
                 self._send(LivesChanged(self._run.lives, self._run.max_lives))
         except Exception as err:
             _warn(f"Game Manager could not take a life: {type(err).__name__}: {err}")
-        self._answer()
+        self._answer(self._resume)
 
     def _on_right_answer(self, event: RightAnswer) -> None:
         """Trả lời đúng: lượt quay lại đang chạy. Không gửi gì, Core tự chạy tiếp."""
         self._run.resume()
 
-    def _answer(self) -> None:
-        """Trả lời Core sau PlayerHit hoặc WrongAnswer: còn tim thì ShowQuiz (hoặc NoQuestions), hết tim thì GameOver.
+    def _answer(self, if_alive: Callable[[], None]) -> None:
+        """Trả lời Core sau PlayerHit hoặc WrongAnswer: còn tim thì làm `if_alive` (hỏi hoặc chạy tiếp), hết tim thì GameOver.
 
-        Luôn gửi một trong ba, kể cả khi có lỗi hoặc event tới sai thời điểm, vì Core đứng yên chờ: không trả lời là game treo.
+        Luôn gửi một trong các event đó, kể cả khi có lỗi hoặc event tới sai thời điểm, vì Core đứng yên chờ: không trả lời là game treo.
         Lỗi bất ngờ thì in cảnh báo rồi kết thúc lượt bằng GameOver, vì lúc đó số trong Manager không còn đáng tin.
         """
         try:
             if self._run.phase is RunPhase.OVER:
                 self._end_run()
             else:
-                self._ask()
+                if_alive()
         except Exception as err:
             _warn(f"Game Manager could not answer Core ({type(err).__name__}: {err}), ending the run")
             if not self._game_over_sent:
                 self._game_over_sent = True
                 self._send(GameOver(final_score=0, new_best=False))
+
+    def _resume(self) -> None:
+        """Trả lời sai mà còn tim: báo Core chạy tiếp, không hỏi thêm câu nào."""
+        self._send(RunResumed())
 
     def _ask(self) -> None:
         """Lấy từ Quiz một câu ở cấp hiện tại rồi gửi cho Core; Quiz không có câu nào thì gửi NoQuestions."""
@@ -183,7 +189,7 @@ class GameManager:
             return
         self._send(
             ShowQuiz(
-                # WrongAnswer tới khi chưa đụng lần nào thì deaths là 0, mà `death` phải từ 1 trở lên
+                # `hit` có lỗi thì deaths có thể vẫn là 0, mà `death` phải từ 1 trở lên
                 death=max(self._run.deaths, 1),
                 level=question.level,
                 topic=question.topic,

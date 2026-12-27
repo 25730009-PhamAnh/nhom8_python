@@ -14,7 +14,7 @@ from game.events.definitions import RightAnswer, ShowQuiz, WrongAnswer
 class QuizPhase(Enum):
     """Các bước của một lần hỏi."""
 
-    WAITING = auto()  # chờ Game Manager quyết định: hỏi (tiếp) hay thua
+    WAITING = auto()  # chờ Game Manager quyết định: hỏi, chạy tiếp hay thua
     ANSWERING = auto()  # đang hiện câu hỏi, đồng hồ đang chạy
     RIGHT = auto()  # đang hiện kết quả đúng
     WRONG = auto()  # đang hiện kết quả sai (hoặc hết giờ)

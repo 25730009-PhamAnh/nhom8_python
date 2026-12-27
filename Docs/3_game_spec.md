@@ -7,7 +7,7 @@ Ký hiệu: *(đề xuất)* = Claude đề xuất, nhóm chưa phản đối, �
 
 ## 1. Tóm tắt
 
-Nhân vật tự chạy, người chơi nhảy hoặc cúi để né chướng ngại vật. Đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh trắc nghiệm. Trả lời đúng thì chạy tiếp; sai thì mất 1 tim và phải trả lời câu khác cho tới khi đúng. Có 3 tim, hết tim thì thua. Chạy càng xa, câu hỏi càng khó.
+Nhân vật tự chạy, người chơi nhảy hoặc cúi để né chướng ngại vật. Đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh trắc nghiệm. Trả lời đúng thì chạy tiếp; sai thì mất 1 tim rồi cũng chạy tiếp. Có 3 tim, hết tim thì thua. Chạy càng xa, câu hỏi càng khó.
 
 ## 2. Màn hình
 
@@ -32,7 +32,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 ```
 ─────────────────────────────────────────────
            DIDN'T SEE THAT COMING?
-    Death #2 · Answer correctly to respawn
+    Death #2 · Answer correctly to keep your heart
           [GRAMMAR]  [B1]      ♥ ♡ ♡
   ██████████████████████░░░░░░░░░░  14 s
 
@@ -72,8 +72,8 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 ```
            va chạm
 RUNNING ───────────► QUIZ ──đúng──► RUNNING
-                     │  ▲
-                     └──┘ sai, còn tim → câu mới
+                     │
+                     ├── sai, còn tim ──► RUNNING (mất 1 tim)
                      │
                      └── sai, hết tim ──► GameOverScreen
 ```
@@ -97,7 +97,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 **Trả lời sai (hoặc hết giờ)**
 1. Mất 1 tim ngay lập tức.
 2. Ô vừa chọn nhấp nháy kèm dấu X; ô đáp án đúng đảo màu để người chơi biết đáp án, khoảng 1,5 giây *(đề xuất)*.
-3. Còn tim → hiện **câu khác** cùng cấp, đồng hồ chạy lại từ đầu.
+3. Còn tim → **chạy tiếp ngay** như khi trả lời đúng (chướng ngại vật biến mất, phía trước có một đoạn trống). Không phải trả lời câu khác.
 4. Hết tim → sang màn hình thua.
 
 ## 6. Tim và thua

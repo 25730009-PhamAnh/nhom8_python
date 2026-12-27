@@ -205,8 +205,8 @@ class Game:
     def update(self, dt: float) -> None:
         """Cập nhật một khung theo trạng thái, `dt` tính bằng giây.
 
-        Core không tự trừ tim và không tự quyết định hỏi tiếp hay thua: Game Manager gửi ShowQuiz hoặc
-        GameOver, handler chỉ ghi lại, ở đây mới làm theo. Hai lệnh này tới lúc không chờ (ví dụ vừa bấm Esc
+        Core không tự trừ tim và không tự quyết định hỏi, chạy tiếp hay thua: Game Manager gửi ShowQuiz,
+        RunResumed hoặc GameOver, handler chỉ ghi lại, ở đây mới làm theo. Các lệnh này tới lúc không chờ (ví dụ vừa bấm Esc
         về START) thì bị bỏ.
         """
         # Cả ở QUIZ: đụng ngay lúc qua mốc lên cấp thì cấp mới tới khi bảng câu hỏi đã hiện
@@ -218,6 +218,7 @@ class Game:
         # Lấy ra trước khi kiểm tra va chạm, để không bỏ nhầm ShowQuiz của lần đụng ngay trong khung này
         result = self.stats.take_game_over()
         self.stats.take_show_quiz()
+        self.stats.take_run_resumed()
         if self.state is GameState.GAME_OVER:
             self.game_over_time += dt
         elif self.state is GameState.RUNNING:
@@ -253,9 +254,9 @@ class Game:
             self.bus.send(Channel.CORE, PlayerHit())
 
     def _update_quiz(self, dt: float) -> None:
-        """Cho đồng hồ của câu hỏi chạy; đang chờ Game Manager thì xem đã có câu hỏi hay kết quả thua chưa.
+        """Cho đồng hồ của câu hỏi chạy; đang chờ Game Manager thì xem đã có câu hỏi, lệnh chạy tiếp hay kết quả thua chưa.
 
-        Đang hiện kết quả thì chưa lấy lệnh ra, để người chơi xem xong đáp án đúng rồi mới sang câu khác
+        Đang hiện kết quả thì chưa lấy lệnh ra, để người chơi xem xong đáp án đúng rồi mới chạy tiếp
         hoặc sang màn hình thua.
         """
         if self.quiz_round.update(dt):
@@ -267,11 +268,13 @@ class Game:
                 self._end_run(result)
             elif question is not None:
                 self.quiz_round.ask(question)
+            elif self.stats.take_run_resumed():
+                self._resume_run()  # trả lời sai nhưng còn tim
             elif self.stats.quiz_error:
                 self.go_to_start()  # không có câu hỏi nào: màn hình bắt đầu báo lỗi
 
     def _resume_run(self) -> None:
-        """Trả lời đúng: dọn chướng ngại vật, đặt nhân vật về mặt đất rồi chạy tiếp ngay.
+        """Trả lời xong (đúng, hoặc sai mà còn tim): dọn chướng ngại vật, đặt nhân vật về mặt đất rồi chạy tiếp ngay.
 
         Không đếm ngược: spawner nghỉ PATTERN_GAP rồi mới sinh pattern mới, nên người chơi vẫn kịp chuẩn bị.
         """

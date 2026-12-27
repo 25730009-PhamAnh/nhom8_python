@@ -208,7 +208,7 @@ class GameOver:
     Mỗi lượt gửi một lần. Riêng PlayerHit hoặc WrongAnswer tới muộn sau khi đã thua thì Manager gửi lại,
     vì Core đứng yên chờ sau hai event đó.
 
-    Gửi sau PlayerHit hoặc WrongAnswer, thay cho ShowQuiz. Gửi ngay, trước việc chậm như ghi file điểm cao.
+    Gửi sau WrongAnswer làm mất tim cuối cùng, thay cho RunResumed. Gửi ngay, trước việc chậm như ghi file điểm cao.
     Core bỏ event này nếu lượt mới chưa có LivesChanged nào.
     `final_score` là điểm cuối của lượt, `new_best` cho biết lượt này có phá kỷ lục không.
     """
@@ -222,13 +222,12 @@ class GameOver:
 
 @dataclass(frozen=True)
 class ShowQuiz:
-    """Manager gửi lên Channel.MANAGER sau PlayerHit hoặc WrongAnswer, khi người chơi còn tim.
+    """Manager gửi lên Channel.MANAGER sau PlayerHit, khi người chơi còn tim. Mỗi lần đụng hỏi một câu.
 
     Manager đã lấy sẵn một câu ở cấp hiện tại từ Quiz; Core chỉ hiện bảng câu hỏi, đếm giờ rồi so đáp án.
     Hết tim thì Manager gửi GameOver, Quiz không có câu nào thì gửi NoQuestions, thay vì event này.
 
     - `death`: số lần đụng của lượt này, tính cả lần vừa đụng (bảng câu hỏi hiện `Death #N`).
-      Trả lời sai thì giữ nguyên vì chưa đụng thêm.
     - `level`, `topic`, `text`, `choices`: cấp độ, loại, nội dung và 4 đáp án của câu hỏi.
     - `answer`: vị trí đáp án đúng trong `choices`, đếm từ 0.
     - `answer_time`: số giây được trả lời (lấy từ game config), luôn lớn hơn 0.
@@ -252,6 +251,15 @@ class NoQuestions:
 
 
 @dataclass(frozen=True)
+class RunResumed:
+    """Manager gửi lên Channel.MANAGER sau WrongAnswer, khi người chơi còn tim: Core cho lượt chạy tiếp.
+
+    Core hiện xong đáp án đúng rồi mới chạy. Hết tim thì Manager gửi GameOver thay vì event này.
+    Trả lời đúng thì Core tự chạy tiếp, không cần event này.
+    """
+
+
+@dataclass(frozen=True)
 class RightAnswer:
     """Core gửi lên Channel.CORE ngay lúc người chơi chọn đúng đáp án."""
 
@@ -260,6 +268,5 @@ class RightAnswer:
 class WrongAnswer:
     """Core gửi lên Channel.CORE ngay lúc người chơi chọn sai hoặc hết giờ.
 
-    Manager trừ một tim, gửi LivesChanged, rồi gửi ShowQuiz nếu còn tim (NoQuestions nếu Quiz không có câu nào)
-    hoặc GameOver nếu hết tim.
+    Manager trừ một tim, gửi LivesChanged, rồi gửi RunResumed nếu còn tim hoặc GameOver nếu hết tim.
     """
