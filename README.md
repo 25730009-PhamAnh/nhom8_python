@@ -67,7 +67,7 @@ python main.py
 
 ## Game Manager
 
-`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event (tới khi có Quiz thật, câu hỏi lấy từ bản giả `game/manager/fake_quiz.py`). Nó là Python thuần, không cần pygame, và chỉ nói chuyện với Game Core bằng event qua bus.
+`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event. Nó là Python thuần, không cần pygame, và chỉ nói chuyện với Game Core bằng event qua bus.
 
 ### Cách dùng
 

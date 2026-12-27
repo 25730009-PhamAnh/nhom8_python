@@ -21,10 +21,10 @@ from game.events.definitions import (
     WrongAnswer,
 )
 from game.manager.config import load_config
-from game.manager.fake_quiz import QuizBank  # tạm, ghép Quiz thật thì đổi thành: from game.quiz import QuizBank
 from game.manager.pattern_bank import PatternBank
 from game.manager.run_state import RunPhase, RunState
 from game.manager.score_store import ScoreStore
+from game.quiz import QuizBank
 
 
 def _warn(message: str) -> None:
