@@ -1,4 +1,4 @@
-"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-4): cấu trúc câu hỏi, đọc file JSON, lấy câu theo cấp độ, không lặp câu.
+"""Ngân hàng câu hỏi tiếng Anh (Quiz 1-5): cấu trúc câu hỏi, đọc file JSON, lấy câu theo cấp độ, không lặp câu.
 
 File này là Python thuần, không dùng pygame và không gọi module khác của game.
 """
@@ -75,13 +75,23 @@ class QuizBank:
         return len(self._questions)
 
     def get_question(self, level: str) -> Question | None:
-        """Lấy ngẫu nhiên một câu chưa hỏi ở cấp `level`; None nếu cấp đó hết câu."""
+        """Lấy ngẫu nhiên một câu chưa hỏi ở cấp `level`.
+
+        Cấp đó hết câu thì lấy ở cấp thấp hơn gần nhất. Hết sạch thì cho lặp lại.
+        Chỉ trả None khi không có câu nào ở cấp `level` trở xuống.
+        """
         if level not in LEVELS:
             raise ValueError(f"unknown level: {level!r}")
-        questions = [q for q in self._questions if q.level == level and q not in self._asked]
+        # tên cấp độ xếp theo bảng chữ cái cũng là từ thấp đến cao nên so sánh trực tiếp được
+        questions = [q for q in self._questions if q.level <= level]
         if not questions:
             return None
-        question = self._rng.choice(questions)
+        unasked = [q for q in questions if q not in self._asked]
+        if not unasked:  # hết sạch: cho lặp lại
+            self._asked.difference_update(questions)
+            unasked = questions
+        nearest = max(q.level for q in unasked)
+        question = self._rng.choice([q for q in unasked if q.level == nearest])
         self._asked.add(question)
         return question
 
