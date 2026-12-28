@@ -1,7 +1,4 @@
-"""Một lần hỏi, từ lúc đụng chướng ngại vật tới lúc trả lời đúng: đang ở bước nào, còn mấy giây, đã chọn ô nào.
-
-Chỉ có luật, không vẽ (phần vẽ ở quiz_panel.py). Python thuần, không import pygame.
-"""
+"""Luật của một lần hỏi: đang ở bước nào, còn mấy giây, đã chọn ô nào. Phần vẽ ở quiz_panel.py."""
 
 from collections.abc import Callable
 from enum import Enum, auto
@@ -21,14 +18,10 @@ class QuizPhase(Enum):
 
 
 class QuizRound:
-    """Giữ câu hỏi đang hiện và các đồng hồ, gửi RightAnswer / WrongAnswer lên Channel.CORE.
-
-    `question` là event ShowQuiz của Game Manager: câu hỏi, đáp án đúng, thời gian trả lời và số N của "Death #N".
-    Thời gian cộng dồn theo `dt` của vòng lặp game.
-    """
+    """Giữ câu hỏi đang hiện và đồng hồ, gửi RightAnswer / WrongAnswer lên Channel.CORE."""
 
     def __init__(self, bus: EventBus, on_answered: Callable[[bool], None]) -> None:
-        """`on_answered(right)` được gọi ngay trong vòng lặp game, mỗi câu một lần, để Game phát tiếng đúng hoặc sai."""
+        """`on_answered(right)` được gọi một lần cho mỗi câu, để Game phát tiếng đúng hoặc sai."""
         self._bus = bus
         self._on_answered = on_answered
         self.start()
@@ -48,7 +41,7 @@ class QuizRound:
         self._enter(QuizPhase.ANSWERING)
 
     def choose(self, index: int) -> None:
-        """Người chơi chọn ô `index` (đếm từ 0). Chỉ có tác dụng khi đang trả lời, nên mỗi câu chỉ tính lần chọn đầu."""
+        """Người chơi chọn ô `index` (đếm từ 0). Mỗi câu chỉ tính lần chọn đầu."""
         if self.phase is not QuizPhase.ANSWERING:
             return
         self.chosen = index

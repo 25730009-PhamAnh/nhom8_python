@@ -1,4 +1,4 @@
-"""Âm thanh của game: nạp sáu tiếng trong assets/sounds một lần lúc mở game rồi phát khi Game gọi."""
+"""Âm thanh của game: nạp một lần lúc mở game rồi phát khi Game gọi."""
 
 import sys
 from enum import Enum
@@ -9,7 +9,7 @@ from game.core.assets import load_sound
 
 
 class Sound(Enum):
-    """Các tiếng của game (spec mục 10). Giá trị là tên file trong assets/sounds, không có đuôi."""
+    """Các tiếng của game. Giá trị là tên file trong assets/sounds, không có đuôi."""
 
     JUMP = "jump"  # nhảy
     HIT = "hit"  # đụng chướng ngại vật
@@ -20,10 +20,7 @@ class Sound(Enum):
 
 
 class SoundPlayer:
-    """Phát các tiếng của game. Thiếu file nào thì tiếng đó im lặng, máy không có thiết bị âm thanh thì im lặng hết.
-
-    Phải tạo sau pygame.init(). Chỉ gọi từ vòng lặp game, không gọi từ handler của bus (handler không được dùng pygame).
-    """
+    """Phát các tiếng của game; thiếu file hoặc thiết bị âm thanh thì im lặng. Phải tạo sau pygame.init()."""
 
     def __init__(self) -> None:
         # Không mở được thiết bị âm thanh thì pygame.init() không báo lỗi, chỉ là mixer chưa được bật
@@ -32,7 +29,7 @@ class SoundPlayer:
         self._sounds = {sound: load_sound(sound.value) for sound in Sound}
 
     def play(self, sound: Sound) -> None:
-        """Phát một tiếng, không chờ phát xong; các tiếng phát chồng lên nhau được."""
+        """Phát một tiếng, không chờ phát xong."""
         loaded = self._sounds[sound]
         if loaded is not None:
             loaded.play()

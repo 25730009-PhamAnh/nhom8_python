@@ -1,7 +1,4 @@
-"""Đọc danh mục chướng ngại vật trong data/obstacles (lỗi thì dùng dữ liệu viết sẵn) và kiểm tra pattern Manager gửi.
-
-File này là Python thuần, không dùng pygame.
-"""
+"""Đọc danh mục chướng ngại vật và kiểm tra pattern Game Manager gửi."""
 
 import json
 import sys
@@ -10,23 +7,22 @@ from pathlib import Path
 
 from game.events.definitions import Pattern
 
-# Tính từ vị trí file này nên chạy game từ thư mục nào cũng tìm được dữ liệu
 OBSTACLES_DIR = Path(__file__).resolve().parents[2] / "data" / "obstacles"
 CATALOG_FILE = "obstacles.json"
 
-TYPES = ("ground", "air")  # loại chỉ quyết định chỗ vẽ: trên mặt đất hay trên trời
+TYPES = ("ground", "air")  # đặt trên mặt đất hay trên trời
 
 
 @dataclass(frozen=True)
 class ObstacleDef:
-    """Một dòng trong danh mục: id, loại và tên các file hình (nhiều file là hình động)."""
+    """Một dòng trong danh mục. `frames` là tên các file hình, nhiều file là hình động."""
 
     id: str
     type: str
     frames: tuple[str, ...]
 
 
-# Các loại viết sẵn, luôn dùng được kể cả khi file thiếu, hỏng hoặc không ghi: pattern dự phòng của Manager cần chúng
+# Luôn dùng được kể cả khi file lỗi, vì pattern dự phòng của Manager cần chúng
 DEFAULT_CATALOG = {
     obstacle.id: obstacle
     for obstacle in (
@@ -40,14 +36,13 @@ DEFAULT_CATALOG = {
 
 
 def _warn(message: str) -> None:
-    """In cảnh báo ra stderr (giống assets.py) để người thiết kế biết chỗ nào sai."""
     print(f"Warning: {message}", file=sys.stderr)
 
 
 def _read_list(path: Path) -> list | None:
     """Đọc một file JSON có gốc là list; không đọc được thì in cảnh báo rồi trả None."""
     try:
-        # utf-8-sig đọc được cả file có BOM (một số trình soạn thảo trên Windows lưu kèm BOM)
+        # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
         with open(path, encoding="utf-8-sig") as file:
             data = json.load(file)
     except (OSError, ValueError) as err:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
@@ -60,7 +55,7 @@ def _read_list(path: Path) -> list | None:
 
 
 def _catalog_problem(row: object, catalog: dict[str, ObstacleDef]) -> str | None:
-    """Trả lý do một dòng danh mục bị sai, hoặc None nếu dòng đó dùng được."""
+    """Lý do dòng danh mục bị sai, hoặc None nếu dùng được."""
     if not isinstance(row, dict):
         return "not an object {...}"
     obstacle_id = row.get("id")
@@ -77,11 +72,7 @@ def _catalog_problem(row: object, catalog: dict[str, ObstacleDef]) -> str | None
 
 
 def load_catalog(path: Path) -> dict[str, ObstacleDef] | None:
-    """Đọc danh mục chướng ngại vật, bỏ qua dòng sai.
-
-    Trả None nếu cả file không dùng được (thiếu, hỏng, gốc không phải list).
-    Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường không phải sửa code.
-    """
+    """Đọc danh mục, bỏ dòng sai. Cả file không dùng được thì trả None."""
     rows = _read_list(path)
     if rows is None:
         return None
@@ -96,10 +87,9 @@ def load_catalog(path: Path) -> dict[str, ObstacleDef] | None:
 
 
 def check_pattern(pattern: Pattern, catalog: dict[str, ObstacleDef]) -> Pattern:
-    """Kiểm tra pattern Manager gửi theo danh mục rồi trả lại nó với các chướng ngại vật sắp theo `x` tăng dần.
+    """Kiểm tra id có thật và chỉ chướng ngại vật bay mới có độ cao; sai thì ném ValueError.
 
-    Pattern đã tự kiểm tra dữ liệu lúc tạo; ở đây chỉ kiểm tra phần cần danh mục: id có thật, và chỉ chướng ngại
-    vật bay mới có độ cao. Sai thì ném ValueError.
+    Trả lại pattern với các chướng ngại vật sắp theo `x` tăng dần.
     """
     if not isinstance(pattern, Pattern):
         raise ValueError(f"{pattern!r} is not a Pattern")
@@ -114,10 +104,7 @@ def check_pattern(pattern: Pattern, catalog: dict[str, ObstacleDef]) -> Pattern:
 
 
 def load_obstacle_data() -> dict[str, ObstacleDef]:
-    """Các loại viết sẵn cộng với danh mục đọc từ file; trùng id thì dùng dòng trong file.
-
-    Luôn giữ các loại viết sẵn, để danh mục bị sửa sai cũng không làm Core bỏ hết pattern Manager gửi.
-    """
+    """Các loại viết sẵn cộng với danh mục đọc từ file; trùng id thì dùng dòng trong file."""
     catalog = load_catalog(OBSTACLES_DIR / CATALOG_FILE)
     if catalog == {}:
         _warn(f"{CATALOG_FILE}: no valid obstacle, using built-in data")

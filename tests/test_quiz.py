@@ -1,7 +1,4 @@
-"""Unit test cho module quiz (`game/quiz/`).
-
-Chạy ở thư mục gốc của repo: `python -m unittest -v`.
-"""
+"""Unit test cho module quiz. Chạy ở thư mục gốc: `python -m unittest -v`."""
 
 import contextlib
 import io
@@ -21,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class QuestionTest(unittest.TestCase):
-    """Quiz 1: cấu trúc của một câu hỏi."""
+    """Cấu trúc của một câu hỏi."""
 
     def test_is_correct_uses_a_zero_based_index(self) -> None:
         question = Question("A1", "t", "q", ("a", "b", "c", "d"), 2)
@@ -46,7 +43,7 @@ class QuestionTest(unittest.TestCase):
 
 
 class QuizBankTest(unittest.TestCase):
-    """Quiz 2-5: đọc file JSON, bỏ qua câu sai định dạng, lấy câu theo cấp độ, không lặp câu, lùi cấp."""
+    """Đọc file JSON và lấy câu theo cấp độ."""
 
     GOOD = {"level": "A1", "topic": "GRAMMAR", "question": "q", "choices": ["a", "b", "c", "d"], "answer": 1}
 
@@ -141,7 +138,7 @@ class QuizBankTest(unittest.TestCase):
 
 
 class RealDataTest(unittest.TestCase):
-    """Quiz 6: file dữ liệu thật data/quiz/questions.json."""
+    """File dữ liệu thật data/quiz/questions.json."""
 
     def test_real_file_has_100_valid_and_balanced_questions(self) -> None:
         bank = QuizBank()

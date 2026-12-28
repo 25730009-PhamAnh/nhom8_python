@@ -1,9 +1,4 @@
-"""Điểm cao: đọc và ghi file data/highscore.json, lỗi thì coi như điểm cao bằng 0.
-
-File này là Python thuần, không dùng pygame và không import Core (quy tắc ở game/events/definitions.py).
-
-Định dạng file: {"high_score": 1250}
-"""
+"""Điểm cao, lưu trong data/highscore.json dạng {"high_score": 1250}."""
 
 import json
 import os
@@ -14,32 +9,24 @@ KEY = "high_score"
 
 
 def _warn(message: str) -> None:
-    """In một dòng cảnh báo ra stderr (giống config.py và pattern_bank.py)."""
     print(f"Warning: {message}", file=sys.stderr)
 
 
 def _is_score(value: object) -> bool:
-    """Điểm hợp lệ: `int` không âm (bool là lớp con của int trong Python nên phải loại riêng)."""
+    """Điểm hợp lệ: `int` không âm, không tính `bool`."""
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 class ScoreStore:
-    """Đọc và ghi điểm cao vào một file JSON. Không bao giờ ném lỗi ra ngoài.
-
-    `path` là đường dẫn đầy đủ, thường lấy từ `GameConfig.high_score_path`.
-    """
+    """Đọc và ghi điểm cao vào một file JSON. Không bao giờ ném lỗi ra ngoài."""
 
     def __init__(self, path: Path) -> None:
         self._path = Path(path)
 
     def load(self) -> int:
-        """Đọc điểm cao đã lưu.
-
-        File chưa có (lần chơi đầu) thì trả 0, không cảnh báo. File hỏng, sai dạng hoặc điểm
-        không phải số nguyên không âm thì in cảnh báo rồi trả 0.
-        """
+        """Điểm cao đã lưu; file chưa có thì 0, file hỏng thì in cảnh báo rồi cũng trả 0."""
         try:
-            # utf-8-sig đọc được cả file có BOM (một số trình soạn thảo trên Windows lưu kèm BOM)
+            # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
             with open(self._path, encoding="utf-8-sig") as file:
                 data = json.load(file)
         except FileNotFoundError:
@@ -57,10 +44,9 @@ class ScoreStore:
         return score
 
     def save(self, score: int) -> bool:
-        """Ghi điểm cao mới. Trả True nếu ghi được; lỗi thì in cảnh báo và trả False.
+        """Ghi điểm cao mới. Trả False nếu không ghi được.
 
-        Ghi ra file tạm trước rồi mới thay file cũ, nên tắt game giữa chừng cũng không làm hỏng
-        file điểm cao đang có.
+        Ghi ra file tạm rồi mới thay file cũ, để tắt game giữa chừng không làm hỏng file đang có.
         """
         if not _is_score(score):
             _warn(f"{self._path.name}: not saved, score must be a non-negative int, got {score!r}")
@@ -73,7 +59,6 @@ class ScoreStore:
             os.replace(temp, self._path)
         except OSError as err:
             _warn(f"{self._path.name}: cannot save high score ({err})")
-            # Dọn file tạm (nếu đã tạo) để không bỏ rác trong data/
             try:
                 temp.unlink(missing_ok=True)
             except OSError:

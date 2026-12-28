@@ -1,4 +1,4 @@
-"""Chữ của màn hình bắt đầu và màn hình thua (spec mục 2), vẽ đè lên cảnh chơi đang đứng yên."""
+"""Chữ của màn hình bắt đầu và màn hình thua (Docs/3_game_spec.md mục 2)."""
 
 import pygame
 
@@ -7,16 +7,13 @@ from game.core.assets import load_font
 from game.core.stats import ManagerStats
 from game.events.definitions import GameOver
 
-_TOP = 60  # px, mép trên của dòng đầu tiên; các dòng xếp từ trên xuống nên dòng mới hiện thêm không đẩy dòng cũ
+_TOP = 60  # px, mép trên của dòng đầu tiên
 _TITLE_GAP = 28  # px dưới dòng chữ to
 _LINE_GAP = 14  # px giữa hai dòng chữ thường
 
 
 class Screens:
-    """Vẽ chữ của màn hình bắt đầu và màn hình thua, số lấy từ ManagerStats.
-
-    Phải tạo sau pygame.display.set_mode().
-    """
+    """Vẽ chữ của màn hình bắt đầu và màn hình thua, điểm cao lấy từ ManagerStats."""
 
     def __init__(self, stats: ManagerStats) -> None:
         self.stats = stats
@@ -26,10 +23,7 @@ class Screens:
         self._overlay.fill((255, 255, 255, settings.OVERLAY_ALPHA))
 
     def draw_start(self, surface: pygame.Surface, quiz_error: bool = False) -> None:
-        """Tên game, lời nhắc bấm Space, và điểm cao nếu Manager đã gửi.
-
-        `quiz_error` là Quiz không có câu hỏi nào: không chơi được nên báo lỗi thay cho lời nhắc.
-        """
+        """`quiz_error`: Quiz không có câu hỏi nào nên báo lỗi thay cho lời nhắc bấm Space."""
         lines = [(self.title_font, "English Dash")]
         if quiz_error:
             lines += [(self.text_font, "NO VALID QUESTIONS"), (self.text_font, "CHECK THE QUESTION FILE")]
@@ -41,10 +35,7 @@ class Screens:
         self._draw_lines(surface, lines)
 
     def draw_game_over(self, surface: pygame.Surface, result: GameOver, show_prompt: bool) -> None:
-        """Phủ lớp trắng mờ lên cảnh lúc thua rồi vẽ kết quả.
-
-        `show_prompt` là đã hết khoảng chờ GAME_OVER_INPUT_DELAY, tức là Space đã chơi lại được.
-        """
+        """Phủ lớp trắng mờ lên cảnh lúc thua rồi vẽ kết quả. `show_prompt`: Space đã chơi lại được."""
         surface.blit(self._overlay, (0, 0))
         lines = [(self.title_font, "GAME OVER"), (self.text_font, f"SCORE {result.final_score}")]
         high_score = self.stats.high_score
@@ -57,7 +48,7 @@ class Screens:
         self._draw_lines(surface, lines)
 
     def _draw_lines(self, surface: pygame.Surface, lines: list[tuple[pygame.font.Font, str]]) -> None:
-        """Vẽ từng dòng canh giữa theo chiều ngang, xếp từ _TOP xuống, phía trên mặt đất."""
+        """Vẽ từng dòng canh giữa theo chiều ngang, xếp từ _TOP xuống."""
         y = _TOP
         for font, text in lines:
             image = font.render(text, True, settings.TEXT_COLOR)

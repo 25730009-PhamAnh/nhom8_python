@@ -1,4 +1,4 @@
-"""Các hằng số của Game Core: cửa sổ, lớp vẽ, mặt đất, nhân vật, điểm, chướng ngại vật, hình thay thế, chữ, HUD, các màn hình, âm thanh và bảng câu hỏi."""
+"""Các hằng số của Game Core."""
 
 # Cửa sổ
 WIDTH = 960
@@ -20,8 +20,7 @@ MAX_DT = 0.05
 
 # Nhân vật (px/giây và px/giây²)
 PLAYER_X = 140  # toạ độ x của điểm giữa chân nhân vật
-# "Tốc độ gốc": vị trí trong các pattern chướng ngại vật được thiết kế theo tốc độ này.
-# Tốc độ chạy thật do Game Manager gửi (SpeedChanged); số này chỉ dùng tạm khi lượt mới chưa nhận được event đó.
+# Tốc độ gốc: các pattern được thiết kế theo số này. Tốc độ chạy thật do Game Manager gửi (SpeedChanged)
 PLAYER_SPEED = 360.0
 GRAVITY = 2600.0
 JUMP_SPEED = 950.0  # vận tốc lúc bật nhảy
@@ -33,8 +32,8 @@ ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager một lần
 
 # Chướng ngại vật
-PATTERN_GAP = 420.0  # px ở tốc độ gốc (nên > 0), nghỉ từ chướng ngại vật cuối của pattern tới chướng ngại vật đầu của pattern sau
-PATTERN_REQUEST_RETRY = 1.0  # giây; hàng đợi pattern vẫn trống thì sau chừng này giây xin Game Manager lại
+PATTERN_GAP = 420.0  # px ở tốc độ gốc, khoảng nghỉ giữa hai pattern
+PATTERN_REQUEST_RETRY = 1.0  # giây; hàng đợi pattern vẫn trống thì xin lại
 AIR_LOW_CLEARANCE = 16  # px từ mặt đất tới đáy chướng ngại vật bay "low"
 OBSTACLE_ANIM_MS = 150  # thời gian hiện mỗi khung hình động của chướng ngại vật (ms)
 OBSTACLE_PLACEHOLDER_SIZE = (40, 40)  # cỡ khối xám khi thiếu hình chướng ngại vật
@@ -44,10 +43,9 @@ PLACEHOLDER_COLOR = (150, 150, 150)
 PLACEHOLDER_DARK = (90, 90, 90)
 
 # Chữ và HUD
-FONT_FILE = "pixel.ttf"  # Pixelify Sans, trong assets/fonts; không có file thì dùng font mặc định của pygame
+FONT_FILE = "pixel.ttf"  # Pixelify Sans
 TEXT_COLOR = (40, 40, 40)  # xám đậm, đơn sắc
-# Pixelify Sans vẽ trên lưới ô vuông, mỗi ô cao khoảng 1/11 cỡ chữ. Cỡ chữ là bội của 11 thì mỗi ô
-# vừa đúng một số nguyên điểm ảnh, nét chữ đều nhau. Đổi font thì chỉnh lại cả ba cỡ chữ.
+# Cỡ chữ nên là bội của 11 để nét chữ Pixelify Sans đều nhau. Đổi font thì chỉnh lại các cỡ chữ
 HUD_FONT_SIZE = 22
 HUD_MARGIN = 16  # px, lề từ mép màn hình tới tim và chữ của HUD
 HEART_SIZE = (32, 32)  # hình tim phải đúng cỡ này, code không thu phóng

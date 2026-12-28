@@ -1,7 +1,4 @@
-"""Bảng câu hỏi (spec mục 2): vẽ đè lên cảnh chơi đang đứng yên, phía sau phủ xám mờ.
-
-Chỉ vẽ và cho biết chuột đang ở ô đáp án nào. Luật (đồng hồ, đúng sai) nằm ở quiz_round.py.
-"""
+"""Vẽ bảng câu hỏi (Docs/3_game_spec.md mục 2). Luật (đồng hồ, đúng sai) nằm ở quiz_round.py."""
 
 import math
 import re
@@ -35,15 +32,12 @@ _HOVER_BORDER = 5
 
 
 def _no_ligatures(text: str) -> str:
-    """Chèn ký tự ẩn U+200C sau chữ f để font không ghép "fi", "fl", "ff" thành một nét.
-
-    Pixelify Sans ghép chữ thì "film" trông như "Alm", người học tiếng Anh sẽ đọc sai.
-    """
+    """Chèn ký tự ẩn U+200C để font không ghép "fi", "fl", "ff" thành một nét ("film" trông như "Alm")."""
     return re.sub("f(?=[fil])", "f\u200c", text)
 
 
 def _wrap(text: str, font: pygame.font.Font, width: int) -> list[str]:
-    """Ngắt `text` thành các dòng rộng tối đa `width`, theo từ; từ dài hơn cả dòng thì ngắt giữa từ."""
+    """Ngắt `text` thành các dòng rộng tối đa `width`; từ dài hơn cả dòng thì ngắt giữa từ."""
     lines, line = [], ""
     for word in text.split():
         candidate = f"{line} {word}" if line else word
@@ -67,10 +61,9 @@ def _wrap(text: str, font: pygame.font.Font, width: int) -> list[str]:
 def fit_text(
     text: str, fonts: list[pygame.font.Font], width: int, height: int, color: tuple[int, int, int] = settings.TEXT_COLOR
 ) -> list[pygame.Surface]:
-    """Các dòng chữ của `text` nằm vừa trong khung `width` × `height`.
+    """Các dòng chữ của `text` vừa khung `width` × `height`.
 
-    Dùng font đầu tiên trong `fonts` (xếp từ to tới nhỏ) mà chữ vừa khung.
-    Font nhỏ nhất vẫn không vừa thì cắt bớt, kết thúc bằng "...".
+    Dùng font đầu tiên trong `fonts` (xếp từ to tới nhỏ) mà vừa; không font nào vừa thì cắt bớt, thêm "...".
     """
     text = _no_ligatures(text)
     for font in fonts:
@@ -87,10 +80,7 @@ def fit_text(
 
 
 class QuizPanel:
-    """Vẽ bảng câu hỏi từ QuizRound, số tim lấy từ ManagerStats.
-
-    Phải tạo sau pygame.display.set_mode() vì nạp hình có convert_alpha().
-    """
+    """Vẽ bảng câu hỏi từ QuizRound, số tim lấy từ ManagerStats."""
 
     def __init__(self, stats: ManagerStats) -> None:
         self.stats = stats
@@ -152,20 +142,20 @@ class QuizPanel:
         self._draw_choices(surface, quiz_round, mouse_pos)
 
     def _draw_centered(self, surface: pygame.Surface, image: pygame.Surface, y: int) -> None:
-        """Vẽ một dòng canh giữa bảng, mép trên cách mép trên của bảng `y` px."""
+        """Vẽ một dòng canh giữa, cách mép trên của bảng `y` px."""
         surface.blit(image, image.get_rect(midtop=(self.rect.centerx, self.rect.top + y)))
 
     def _draw_lines(
         self, surface: pygame.Surface, lines: list[pygame.Surface], area: pygame.Rect, centered: bool = False
     ) -> None:
-        """Vẽ các dòng chữ trong `area`, canh giữa theo chiều dọc; theo chiều ngang thì canh giữa hoặc canh trái."""
+        """Vẽ các dòng chữ, canh giữa `area` theo chiều dọc."""
         y = area.centery - sum(line.get_height() for line in lines) // 2
         for line in lines:
             surface.blit(line, (area.centerx - line.get_width() // 2 if centered else area.left, y))
             y += line.get_height()
 
     def _draw_tags(self, surface: pygame.Surface, question) -> None:
-        """Hàng nhãn loại, nhãn cấp độ và tim, cả hàng canh giữa bảng."""
+        """Hàng nhãn loại, nhãn cấp độ và tim."""
         labels = []
         for text in (question.topic.upper(), question.level):
             labels += fit_text(text, [self.small_font], 300, self.small_font.get_height())
@@ -185,7 +175,7 @@ class QuizPanel:
             self.hearts.draw(surface, lives, (x + _TAGS_GAP, y))
 
     def _draw_timer(self, surface: pygame.Surface, quiz_round: QuizRound) -> None:
-        """Thanh thời gian ngắn dần và số giây còn lại; mấy giây cuối thì thanh nhấp nháy đậm nhạt."""
+        """Thanh thời gian và số giây còn lại; mấy giây cuối thì nhấp nháy."""
         color = settings.TEXT_COLOR
         time_left = quiz_round.time_left
         if quiz_round.phase is QuizPhase.ANSWERING and time_left <= settings.TIMER_BLINK_FROM:
@@ -199,7 +189,7 @@ class QuizPanel:
         surface.blit(label, label.get_rect(midright=(self.rect.right - _PADDING, self._timer_rect.centery)))
 
     def _draw_choices(self, surface: pygame.Surface, quiz_round: QuizRound, mouse_pos: tuple[int, int]) -> None:
-        """4 ô đáp án. Đang trả lời: ô có chuột viền đậm. Hiện kết quả: ô đúng đảo màu, ô chọn sai nhấp nháy kèm ×."""
+        """4 ô đáp án. Hiện kết quả thì ô đúng đảo màu, ô chọn sai nhấp nháy kèm ×."""
         question, phase = quiz_round.question, quiz_round.phase
         text_width = self.choice_rects[0].width - _KEY_SIZE - 3 * _TAGS_GAP
         text_height = _CHOICE_HEIGHT - 2 * _BORDER

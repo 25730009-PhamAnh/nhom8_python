@@ -6,7 +6,7 @@ ref khủng game khủng long trên Chrome với lối chơi mới
 
 ## Công nghệ
 
-1. Ngôn ngữ: Python 3.14
+1. Ngôn ngữ: Python 3
 1. Thư viện game: **pygame-ce** (`pip install pygame-ce`, trong code vẫn `import pygame`)
    1. Không dùng `pygame` bản gốc vì chưa có bản cài cho Python 3.14
    1. Có cân nhắc PyQt6 nhưng không chọn: nhảy, trọng lực, va chạm, game loop đều phải tự viết bằng QTimer/QGraphicsScene. Thầy cô không bắt buộc thư viện nào
