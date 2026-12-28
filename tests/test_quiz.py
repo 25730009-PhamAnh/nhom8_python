@@ -106,8 +106,17 @@ class QuizBankTest(unittest.TestCase):
         self.assertEqual(picks, [second.get_question("A1").text for _ in range(20)])
         self.assertNotEqual(picks, [f"q{i}" for i in range(20)])
 
-    def test_get_question_never_uses_a_higher_level(self) -> None:
-        self.assertIsNone(self.bank(json.dumps([{**self.GOOD, "level": "A2"}])).get_question("A1"))
+    def test_get_question_never_uses_a_higher_level_when_the_level_has_questions(self) -> None:
+        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "A2")]))
+        self.assertEqual([bank.get_question("A1").level for _ in range(3)], ["A1", "A1", "A1"])
+
+    def test_uses_the_nearest_higher_level_when_the_level_and_below_are_empty(self) -> None:
+        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("C1", "B1")]))
+        # Hết câu B1 thì lặp lại B1, không lên tới C1
+        self.assertEqual([bank.get_question(level).level for level in ("A1", "A2", "A1")], ["B1", "B1", "B1"])
+
+    def test_get_question_returns_none_only_when_the_bank_is_empty(self) -> None:
+        self.assertIsNone(self.bank("[]").get_question("A1"))
 
     def test_get_question_rejects_an_unknown_level(self) -> None:
         with self.assertRaises(ValueError):

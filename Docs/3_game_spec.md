@@ -131,6 +131,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 - Lấy câu ngẫu nhiên ở cấp độ hiện tại.
 - Không lặp lại câu đã hỏi trong cùng một lượt chơi.
 - Cấp hiện tại hết câu → lấy ở cấp thấp hơn gần nhất. Hết sạch → cho lặp lại.
+- File không có câu nào ở cấp hiện tại trở xuống → lấy ở cấp cao hơn gần nhất. Ngoài trường hợp này, không bao giờ lấy câu ở cấp cao hơn.
 
 **Ngân hàng câu hỏi ban đầu** *(đề xuất)*: Claude soạn khoảng 100 câu (20 câu × 5 cấp), gồm 2 loại GRAMMAR và VOCABULARY. Nhóm kiểm tra lại đáp án và bổ sung.
 
