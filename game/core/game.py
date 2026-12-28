@@ -249,7 +249,8 @@ class Game:
             self.sounds.play(Sound.HIT)
             self.quiz_round.start()
             self.state = GameState.QUIZ
-            # Điểm đi trước PlayerHit: Manager có đúng điểm lúc đụng rồi mới quyết định hỏi hay thua
+            # Điểm đi trước PlayerHit: Manager cần đúng điểm lúc đụng để chọn cấp câu hỏi,
+            # và đó cũng là điểm cuối nếu người chơi thua
             self.score.report()
             self.bus.send(Channel.CORE, PlayerHit())
 

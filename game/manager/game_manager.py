@@ -41,7 +41,7 @@ class GameManager:
     - `RunStarted`: đặt lại số của lượt mới rồi gửi `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`,
       `PixelsPerPointChanged`.
     - `ScoreChanged` (Core đếm điểm): nhớ điểm, đổi cấp thì gửi `LevelChanged`, đổi tốc độ thì gửi `SpeedChanged`.
-    - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz` hoặc `GameOver`.
+    - `PlayerHit`: đếm lần đụng (không trừ tim) rồi trả lời `ShowQuiz`; tới muộn sau khi đã thua thì `GameOver`.
     - `WrongAnswer` (gồm cả hết giờ): trừ một tim, gửi `LivesChanged`, rồi trả lời `RunResumed` hoặc `GameOver`.
     - `RightAnswer`: lượt chạy tiếp, không gửi gì.
     - `PatternRequested`: bốc một pattern hợp với cấp độ từ patterns.json và gửi `PatternsAdded`.

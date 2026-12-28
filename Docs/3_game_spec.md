@@ -21,7 +21,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 
 **Màn hình chơi:**
 ```
-♥ ♥ ♡                              LV B1   BEST 1250   SCORE 840
+♥ ♥ ♡                             LV B1   BEST 3250   SCORE 2340
 
 
      [nhân vật]                [chướng ngại vật]
@@ -33,7 +33,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 ─────────────────────────────────────────────
            DIDN'T SEE THAT COMING?
     Death #2 · Answer correctly to keep your heart
-          [GRAMMAR]  [B1]      ♥ ♡ ♡
+          [GRAMMAR]  [B1]      ♥ ♥ ♡
   ██████████████████████░░░░░░░░░░  14 s
 
    Excuse me, ____ I borrow your pen?
@@ -49,9 +49,9 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 
 | Phím | Tác dụng |
 |---|---|
-| Space | Bắt đầu, nhảy, chơi lại |
-| ↑ | Nhảy |
-| ↓ (giữ) | Cúi *(đề xuất)* |
+| Space | Bắt đầu, nhảy (giữ lâu nhảy cao hơn), chơi lại |
+| ↑ | Nhảy (giữ lâu nhảy cao hơn) |
+| ↓ | Giữ khi đang chạy: cúi *(đề xuất)*. Bấm khi đang trên không: rơi nhanh |
 | 1 – 4 | Chọn đáp án |
 | Click chuột vào ô đáp án | Chọn đáp án *(đề xuất)* |
 | Esc | Đang chơi / đang ở màn thua → về màn hình bắt đầu; đang ở màn hình bắt đầu → thoát |

@@ -54,7 +54,7 @@ def load_frames(prefix: str, fallback: list[pygame.Surface]) -> list[pygame.Surf
 def load_font(name: str, size: int) -> pygame.font.Font:
     """Nạp font `name` trong FONTS_DIR với cỡ `size`.
 
-    Không có file thì dùng font mặc định của pygame, không in gì (nhóm chưa chọn font).
+    Không có file thì dùng font mặc định của pygame, không in gì.
     File hỏng thì in cảnh báo (mỗi file một lần) rồi cũng dùng font mặc định.
     """
     path = FONTS_DIR / name

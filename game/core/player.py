@@ -77,7 +77,8 @@ class Player(pygame.sprite.Sprite):
     def land(self) -> None:
         """Đặt nhân vật đứng trên mặt đất, giữ nguyên tốc độ chạy.
 
-        Dùng sau khi trả lời đúng: nhân vật có thể đã đụng chướng ngại vật lúc đang nhảy hoặc đang cúi.
+        Dùng sau khi trả lời xong (đúng, hoặc sai mà còn tim): nhân vật có thể đã đụng chướng ngại vật
+        lúc đang nhảy hoặc đang cúi.
         """
         self.pos.y = self.ground_y
         self.velocity.y = 0

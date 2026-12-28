@@ -1,4 +1,4 @@
-"""Một lần hỏi, từ lúc đụng chướng ngại vật tới lúc trả lời đúng: đang ở bước nào, còn mấy giây, đã chọn ô nào.
+"""Một lần hỏi, từ lúc đụng chướng ngại vật tới lúc trả lời xong: đang ở bước nào, còn mấy giây, đã chọn ô nào.
 
 Chỉ có luật, không vẽ (phần vẽ ở quiz_panel.py). Python thuần, không import pygame.
 """

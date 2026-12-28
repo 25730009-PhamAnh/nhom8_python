@@ -116,8 +116,8 @@ class PlayerHit:
     """Core gửi lên Channel.CORE mỗi lần nhân vật đụng chướng ngại vật, mỗi lần đụng gửi đúng một lần.
 
     Core gửi ScoreChanged ngay trước event này, nên Manager đã có đúng điểm lúc đụng.
-    Manager đếm lần đụng rồi trả lời bằng ShowQuiz (còn tim), NoQuestions (Quiz không có câu nào)
-    hoặc GameOver (hết tim).
+    Manager đếm lần đụng rồi trả lời bằng ShowQuiz, hoặc NoQuestions nếu Quiz không có câu nào.
+    Riêng PlayerHit tới muộn sau khi đã thua thì trả lời bằng GameOver.
     Va chạm không trực tiếp làm mất tim.
     """
 
@@ -225,7 +225,7 @@ class ShowQuiz:
     """Manager gửi lên Channel.MANAGER sau PlayerHit, khi người chơi còn tim. Mỗi lần đụng hỏi một câu.
 
     Manager đã lấy sẵn một câu ở cấp hiện tại từ Quiz; Core chỉ hiện bảng câu hỏi, đếm giờ rồi so đáp án.
-    Hết tim thì Manager gửi GameOver, Quiz không có câu nào thì gửi NoQuestions, thay vì event này.
+    Quiz không có câu nào thì Manager gửi NoQuestions thay vì event này.
 
     - `death`: số lần đụng của lượt này, tính cả lần vừa đụng (bảng câu hỏi hiện `Death #N`).
     - `level`, `topic`, `text`, `choices`: cấp độ, loại, nội dung và 4 đáp án của câu hỏi.

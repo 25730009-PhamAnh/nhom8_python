@@ -13,7 +13,7 @@ Game gồm **3 module**:
 2. **Quiz:** cung cấp câu hỏi và đáp án.
 3. **Game Manager:** quản lý các chỉ số của game.
 
-Ngoài game còn có **Quiz Manager**: một chương trình riêng, mở bằng trình duyệt, để quản lý câu hỏi trong database MySQL (mục 4.4). Hiện module Quiz vẫn đọc câu hỏi từ file JSON nên chơi game chưa cần MySQL. Nối Quiz vào database là việc làm sau.
+Ngoài game còn có **Quiz Manager** (đang làm, chưa có trên `main`): một chương trình riêng, mở bằng trình duyệt, để quản lý câu hỏi trong database MySQL (mục 4.4). Hiện module Quiz vẫn đọc câu hỏi từ file JSON nên chơi game chưa cần MySQL. Nối Quiz vào database là việc làm sau.
 
 ## 2. Công nghệ
 
@@ -22,15 +22,13 @@ Ngoài game còn có **Quiz Manager**: một chương trình riêng, mở bằng
 | Ngôn ngữ | Python 3.14 |
 | Thư viện game | pygame-ce (vòng lặp game, vẽ, va chạm, âm thanh, bàn phím/chuột) |
 | Dữ liệu | File JSON (bộ câu hỏi, cấu hình game, điểm cao) |
-| Database | MySQL (câu hỏi, do Quiz Manager quản lý), nối bằng `mysql-connector-python` |
-| Trang quản lý câu hỏi | Flask (chỉ Quiz Manager dùng) |
-| Kiểm thử | `unittest` có sẵn của Python, hiện chỉ cho module event; GitHub Actions tự chạy cho mỗi PR và mỗi lần có code mới vào `main` |
+| Database *(chưa có trên `main`)* | MySQL (câu hỏi, do Quiz Manager quản lý), nối bằng `mysql-connector-python` |
+| Trang quản lý câu hỏi *(chưa có trên `main`)* | Flask (chỉ Quiz Manager dùng) |
+| Kiểm thử | `unittest` có sẵn của Python, hiện có cho module event và Quiz; GitHub Actions tự chạy cho mỗi PR và mỗi lần có code mới vào `main` |
 
 ## 3. Sơ đồ module
 
-![Sơ đồ module](module_diagram_old.png)
-
-*Hình: sơ đồ ban đầu, trước #24; sơ đồ chữ bên dưới là bản mới.*
+Bản vẽ: `so_do.drawio` (mở bằng draw.io).
 
 ```
 ┌────────────────────────────────────────┐
@@ -60,7 +58,7 @@ Ngoài game còn có **Quiz Manager**: một chương trình riêng, mở bằng
 - **Quiz** không biết module nào khác, chỉ trả lời khi Game Manager hỏi. Game Manager không biết Game Core, chỉ nghe event trên `Channel.CORE` và gửi event lên `Channel.MANAGER`.
 - Quiz và Game Manager **không vẽ gì lên màn hình và không dùng pygame**. Đây là hai module logic thuần Python. Mọi thứ người chơi nhìn thấy đều nằm trong Game Core.
 
-**Quiz Manager** đứng ngoài game, chỉ gặp module Quiz ở bảng `questions`:
+**Quiz Manager** (chưa có trên `main`) đứng ngoài game, chỉ gặp module Quiz ở bảng `questions`:
 
 ```
 trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄── QUIZ (nối sau)
@@ -156,6 +154,8 @@ Game Core không hỏi thẳng Game Manager. Trừ điểm của lượt do Core
 
 ### 4.4. Quiz Manager: quản lý câu hỏi trong MySQL
 
+> Đang làm (#35), code chưa có trên `main`. Mục này là thiết kế, chưa chạy được từ `main`.
+
 Chương trình riêng, thư mục `quiz_manager/`. Quiz Manager và `game/` không import nhau.
 
 **Nhiệm vụ**
@@ -211,9 +211,10 @@ Game Core phát hiện va chạm, dừng cảnh chơi
       │
       └── ScoreChanged, PlayerHit ──► Game Manager (nhớ điểm, đếm số lần va chạm)
                                            │
-                                           ├── còn tim ──► hỏi Quiz một câu ở cấp hiện tại, ví dụ "B1"
-                                           │                    └──► ShowQuiz (kèm câu hỏi + đáp án) ──► Game Core
-                                           └── hết tim ──► GameOver ──► Game Core hiện màn hình thua
+                                           └── hỏi Quiz một câu ở cấp hiện tại, ví dụ "B1"
+                                                 │
+                                                 ├── có câu hỏi ──► ShowQuiz (kèm câu hỏi + đáp án) ──► Game Core
+                                                 └── không có câu nào ──► NoQuestions ──► Game Core về màn hình bắt đầu, báo lỗi
 
 Game Core nhận ShowQuiz
       │
@@ -254,8 +255,8 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz
 │   ├── manager/     Module 3 · Game Manager
 │   └── events/      gửi và nhận event giữa các module
-├── quiz_manager/    chương trình riêng: quản lý câu hỏi trong MySQL
-├── tests/           unit test (hiện chỉ module event)
+├── quiz_manager/    chương trình riêng: quản lý câu hỏi trong MySQL (chưa có trên main)
+├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
@@ -307,7 +308,7 @@ Mọi chỗ đọc file đều bắt ngoại lệ và có phương án dự phò
 - **Game config** (Game Manager): dùng giá trị mặc định.
 - **Điểm cao** (Game Manager): coi như bằng 0.
 
-Quiz Manager không nối được MySQL, chưa có bảng hoặc chưa có `data/database.json` thì hiện trang báo lỗi kèm cách sửa, không văng. Lỗi này không ảnh hưởng tới game.
+Quiz Manager (chưa có trên `main`) không nối được MySQL, chưa có bảng hoặc chưa có `data/database.json` thì hiện trang báo lỗi kèm cách sửa, không văng. Lỗi này không ảnh hưởng tới game.
 
 Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào. Khi đó Game Manager gửi `NoQuestions` và Game Core báo lỗi ở màn hình bắt đầu.
 
@@ -319,7 +320,7 @@ Chỉ có một lỗi làm người chơi không chơi được: Quiz không có
 | Ai vẽ bảng câu hỏi | Game Core | Quiz | Mọi thứ trên màn hình nằm một chỗ thì giao diện đồng bộ, còn Quiz chỉ lo dữ liệu nên đơn giản và chạy thử được không cần pygame. |
 | Ai giữ mạng, cấp độ, tốc độ, điểm cao | Game Manager | Rải rác trong Game Core | Gom về một chỗ thì luật lên cấp, trừ tim, tăng tốc dễ đọc và dễ chỉnh. Game Core không phình to. |
 | Ai đếm điểm | Game Core, tròn 100 điểm thì báo Game Manager | Game Manager cộng theo quãng đường Core báo mỗi khung hình | Điểm trên màn hình tăng mượt mà không phải gửi 60 event mỗi giây. Lên cấp mỗi 1000 điểm nên báo theo mốc 100 vẫn đúng lúc. |
-| Ai gọi Quiz | Game Manager, rồi gửi câu hỏi trong `ShowQuiz` | Game Core gọi thẳng | Manager giữ cấp độ và quyết định hỏi hay thua nên chọn câu luôn một chỗ. Game Core chỉ làm việc với Game Manager. |
+| Ai gọi Quiz | Game Manager, rồi gửi câu hỏi trong `ShowQuiz` | Game Core gọi thẳng | Manager giữ cấp độ và quyết định hỏi, chạy tiếp hay thua nên chọn câu luôn một chỗ. Game Core chỉ làm việc với Game Manager. |
 | Ai chấm đáp án | Game Core so với đáp án đi kèm câu hỏi | Quiz chấm | Quiz chỉ trả câu hỏi kèm đáp án, không cần biết người chơi đã chọn gì. Kết quả đúng/sai đi thẳng sang Game Manager. |
 | Câu hỏi hiển thị ở đâu | Một chế độ bên trong màn hình chơi | Màn hình riêng | Cảnh chơi phải đứng yên phía sau bảng câu hỏi. |
 | Màn hình quản lý câu hỏi | Trang web Flask, chương trình riêng | Cửa sổ PyQt6; màn hình pygame trong game | Flask nhẹ và dễ làm giao diện. PyQt6 nặng hơn nhiều. Làm trong game thì phải tự viết ô nhập, bảng cuộn và dính vào Game Core. |

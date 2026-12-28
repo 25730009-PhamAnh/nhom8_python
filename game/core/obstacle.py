@@ -155,7 +155,7 @@ class ObstacleSpawner:
     def drop_current_pattern(self) -> None:
         """Bỏ phần còn lại của pattern đang sinh dở rồi nghỉ PATTERN_GAP trước pattern kế tiếp.
 
-        Dùng sau khi trả lời đúng, để người chơi có một đoạn trống trước khi chạy tiếp.
+        Dùng sau khi trả lời xong (đúng, hoặc sai mà còn tim), để người chơi có một đoạn trống trước khi chạy tiếp.
         Pattern còn trong hàng đợi giữ nguyên, lịch xin pattern (`_retry_in`) cũng giữ nguyên.
         """
         self._pattern = None
