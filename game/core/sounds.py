@@ -30,6 +30,6 @@ class SoundPlayer:
 
     def play(self, sound: Sound) -> None:
         """Phát một tiếng, không chờ phát xong."""
-        loaded = self._sounds[sound]
-        if loaded is not None:
-            loaded.play()
+        loaded_sound = self._sounds[sound]
+        if loaded_sound is not None:
+            loaded_sound.play()

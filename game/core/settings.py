@@ -15,8 +15,8 @@ LAYER_PLAYER = 2
 # Mặt đất
 GROUND_Y = 430  # mép trên mặt đất, chân nhân vật đứng ở đây
 
-# dt lớn nhất cho một khung (giây), tránh nhảy cóc khi kéo cửa sổ hoặc máy khựng
-MAX_DT = 0.05
+# Thời gian lớn nhất tính cho một khung (giây), tránh nhảy cóc khi kéo cửa sổ hoặc máy khựng
+MAX_DELTA_TIME = 0.05
 
 # Nhân vật (px/giây và px/giây²)
 PLAYER_X = 140  # toạ độ x của điểm giữa chân nhân vật
@@ -26,7 +26,7 @@ GRAVITY = 2600.0
 JUMP_SPEED = 950.0  # vận tốc lúc bật nhảy
 JUMP_CUT_SPEED = 550.0  # thả phím nhảy sớm thì vận tốc đi lên bị cắt còn mức này
 FAST_FALL_SPEED = 1400.0  # bấm ↓ trên không thì rơi ít nhất với vận tốc này
-ANIM_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
+ANIMATION_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 
 # Điểm
 SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager một lần
@@ -35,7 +35,7 @@ SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager 
 PATTERN_GAP = 420.0  # px ở tốc độ gốc, khoảng nghỉ giữa hai pattern
 PATTERN_REQUEST_RETRY = 1.0  # giây; hàng đợi pattern vẫn trống thì xin lại
 AIR_LOW_CLEARANCE = 16  # px từ mặt đất tới đáy chướng ngại vật bay "low"
-OBSTACLE_ANIM_MS = 150  # thời gian hiện mỗi khung hình động của chướng ngại vật (ms)
+OBSTACLE_ANIMATION_FRAME_MS = 150  # thời gian hiện mỗi khung hình động của chướng ngại vật (ms)
 OBSTACLE_PLACEHOLDER_SIZE = (40, 40)  # cỡ khối xám khi thiếu hình chướng ngại vật
 
 # Khối xám vẽ thay khi thiếu hình

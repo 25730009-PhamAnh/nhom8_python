@@ -7,7 +7,7 @@ from game.core.assets import load_font
 from game.core.stats import ManagerStats
 from game.events.definitions import GameOver
 
-_TOP = 60  # px, mép trên của dòng đầu tiên
+_FIRST_LINE_Y = 60  # px, mép trên của dòng đầu tiên
 _TITLE_GAP = 28  # px dưới dòng chữ to
 _LINE_GAP = 14  # px giữa hai dòng chữ thường
 
@@ -48,9 +48,9 @@ class Screens:
         self._draw_lines(surface, lines)
 
     def _draw_lines(self, surface: pygame.Surface, lines: list[tuple[pygame.font.Font, str]]) -> None:
-        """Vẽ từng dòng canh giữa theo chiều ngang, xếp từ _TOP xuống."""
-        y = _TOP
+        """Vẽ từng dòng canh giữa theo chiều ngang, xếp từ _FIRST_LINE_Y xuống."""
+        y = _FIRST_LINE_Y
         for font, text in lines:
-            image = font.render(text, True, settings.TEXT_COLOR)
-            surface.blit(image, image.get_rect(midtop=(settings.WIDTH // 2, y)))
-            y += image.get_height() + (_TITLE_GAP if font is self.title_font else _LINE_GAP)
+            line_image = font.render(text, True, settings.TEXT_COLOR)
+            surface.blit(line_image, line_image.get_rect(midtop=(settings.WIDTH // 2, y)))
+            y += line_image.get_height() + (_TITLE_GAP if font is self.title_font else _LINE_GAP)
