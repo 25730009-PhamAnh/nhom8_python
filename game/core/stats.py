@@ -49,7 +49,7 @@ def _question_problem(event: ShowQuiz) -> str | None:
     return None
 
 
-def _skip(event: object, reason: str) -> None:
+def _warn_skipped(event: object, reason: str) -> None:
     """In cảnh báo khi bỏ một event."""
     print(f"Warning: {event!r} from Game Manager skipped: {reason}", file=sys.stderr)
 
@@ -121,39 +121,39 @@ class ManagerStats:
         # Ghi cả khi dữ liệu sai: nếu không thì GameOver của lượt này cũng bị bỏ
         self._lives_received = True
         if not _is_int(event.lives) or not _is_int(event.max_lives):
-            _skip(event, "lives and max_lives must be int")
+            _warn_skipped(event, "lives and max_lives must be int")
         elif event.max_lives < 1:
-            _skip(event, "max_lives must be at least 1")
+            _warn_skipped(event, "max_lives must be at least 1")
         else:
             self.lives = (event.lives, event.max_lives)
 
     def _on_level_changed(self, event: LevelChanged) -> None:
         if event.level not in LEVELS:
-            _skip(event, f"level must be one of {', '.join(LEVELS)}")
+            _warn_skipped(event, f"level must be one of {', '.join(LEVELS)}")
         else:
             self.level = event.level
 
     def _on_speed_changed(self, event: SpeedChanged) -> None:
         if not _is_positive(event.speed):
-            _skip(event, "speed must be a positive number")
+            _warn_skipped(event, "speed must be a positive number")
         else:
             self.speed = event.speed
 
     def _on_pixels_per_point_changed(self, event: PixelsPerPointChanged) -> None:
         if not _is_positive(event.pixels_per_point):
-            _skip(event, "pixels_per_point must be a positive number")
+            _warn_skipped(event, "pixels_per_point must be a positive number")
         else:
             self.pixels_per_point = event.pixels_per_point
 
     def _on_high_score_changed(self, event: HighScoreChanged) -> None:
         if not _is_score(event.high_score):
-            _skip(event, "high_score must be a non-negative int")
+            _warn_skipped(event, "high_score must be a non-negative int")
         else:
             self.high_score = event.high_score
 
     def _on_game_over(self, event: GameOver) -> None:
         if not self._lives_received:
-            _skip(event, "it arrived before this run's LivesChanged, so it belongs to an earlier run")
+            _warn_skipped(event, "it arrived before this run's LivesChanged, so it belongs to an earlier run")
             return
         final_score, new_best = event.final_score, event.new_best
         if not _is_score(final_score) or not isinstance(new_best, bool):
@@ -171,7 +171,7 @@ class ManagerStats:
     def _on_show_quiz(self, event: ShowQuiz) -> None:
         problem = _question_problem(event)
         if problem is not None:
-            _skip(event, problem)
+            _warn_skipped(event, problem)
             self.quiz_error = True
             return
         if not _is_int(event.death) or event.death < 1:

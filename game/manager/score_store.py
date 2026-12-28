@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-KEY = "high_score"
+HIGH_SCORE_KEY = "high_score"
 
 
 def _warn(message: str) -> None:
@@ -31,15 +31,15 @@ class ScoreStore:
                 data = json.load(file)
         except FileNotFoundError:
             return 0
-        except (OSError, ValueError) as err:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
-            _warn(f"{self._path.name}: cannot read ({err}), using high score 0")
+        except (OSError, ValueError) as error:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
+            _warn(f"{self._path.name}: cannot read ({error}), using high score 0")
             return 0
         if not isinstance(data, dict):
-            _warn(f'{self._path.name}: must be a JSON object {{"{KEY}": ...}}, using high score 0')
+            _warn(f'{self._path.name}: must be a JSON object {{"{HIGH_SCORE_KEY}": ...}}, using high score 0')
             return 0
-        score = data.get(KEY)
+        score = data.get(HIGH_SCORE_KEY)
         if not _is_score(score):
-            _warn(f"{self._path.name}: invalid '{KEY}' {score!r}, using high score 0")
+            _warn(f"{self._path.name}: invalid '{HIGH_SCORE_KEY}' {score!r}, using high score 0")
             return 0
         return score
 
@@ -51,16 +51,16 @@ class ScoreStore:
         if not _is_score(score):
             _warn(f"{self._path.name}: not saved, score must be a non-negative int, got {score!r}")
             return False
-        temp = self._path.with_name(self._path.name + ".tmp")
+        temp_path = self._path.with_name(self._path.name + ".tmp")
         try:
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            with open(temp, "w", encoding="utf-8") as file:
-                json.dump({KEY: score}, file)
-            os.replace(temp, self._path)
-        except OSError as err:
-            _warn(f"{self._path.name}: cannot save high score ({err})")
+            with open(temp_path, "w", encoding="utf-8") as file:
+                json.dump({HIGH_SCORE_KEY: score}, file)
+            os.replace(temp_path, self._path)
+        except OSError as error:
+            _warn(f"{self._path.name}: cannot save high score ({error})")
             try:
-                temp.unlink(missing_ok=True)
+                temp_path.unlink(missing_ok=True)
             except OSError:
                 pass
             return False

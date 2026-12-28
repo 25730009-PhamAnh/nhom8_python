@@ -9,16 +9,20 @@ from game.core.assets import load_font, load_image
 from game.core.score import RunScore
 from game.core.stats import ManagerStats
 
+_HEART_POINT_COUNT = 48  # số điểm trên viền tim, càng nhiều càng mịn
+
 
 def _heart_points(width: int, height: int) -> list[tuple[float, float]]:
     """Các điểm trên viền một hình trái tim vừa khung `width` × `height`."""
     points = []
-    for i in range(48):
-        t = 2 * math.pi * i / 48
-        # x chạy từ -16 tới 16, y chạy từ -17 (mũi nhọn) tới khoảng 12; dời y lên 2,5 cho cân giữa khung
-        x = 16 * math.sin(t) ** 3
-        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
-        points.append((width / 2 + x * (width - 2) / 34, height / 2 - (y + 2.5) * (height - 2) / 31))
+    for point_index in range(_HEART_POINT_COUNT):
+        angle = 2 * math.pi * point_index / _HEART_POINT_COUNT
+        # curve_x chạy từ -16 tới 16, curve_y từ -17 (mũi nhọn) tới khoảng 12; cộng 2,5 vào curve_y cho cân giữa khung
+        curve_x = 16 * math.sin(angle) ** 3
+        curve_y = 13 * math.cos(angle) - 5 * math.cos(2 * angle) - 2 * math.cos(3 * angle) - math.cos(4 * angle)
+        point_x = width / 2 + curve_x * (width - 2) / 34
+        point_y = height / 2 - (curve_y + 2.5) * (height - 2) / 31
+        points.append((point_x, point_y))
     return points
 
 
@@ -37,8 +41,8 @@ class Hearts:
     """Hàng tim, HUD và bảng câu hỏi dùng chung."""
 
     def __init__(self) -> None:
-        self._full = load_image("heart_full.png", _placeholder_heart(filled=True))
-        self._empty = load_image("heart_empty.png", _placeholder_heart(filled=False))
+        self._full_heart = load_image("heart_full.png", _placeholder_heart(filled=True))
+        self._empty_heart = load_image("heart_empty.png", _placeholder_heart(filled=False))
 
     def width(self, max_lives: int) -> int:
         """Bề rộng (px) của hàng có `max_lives` tim."""
@@ -46,11 +50,12 @@ class Hearts:
 
     def draw(self, surface: pygame.Surface, lives: tuple[int, int], topleft: tuple[int, int]) -> None:
         """Vẽ cặp `(lives, max_lives)`: tim đầy trước, tim rỗng sau."""
-        count, max_lives = lives
-        full = min(max(count, 0), max_lives)
-        for i in range(max_lives):
-            image = self._full if i < full else self._empty
-            surface.blit(image, (topleft[0] + i * (settings.HEART_SIZE[0] + settings.HEART_GAP), topleft[1]))
+        current_lives, max_lives = lives
+        full_count = min(max(current_lives, 0), max_lives)
+        left, top = topleft
+        for heart_index in range(max_lives):
+            image = self._full_heart if heart_index < full_count else self._empty_heart
+            surface.blit(image, (left + heart_index * (settings.HEART_SIZE[0] + settings.HEART_GAP), top))
 
 
 class Hud:
@@ -69,17 +74,17 @@ class Hud:
             self.hearts.draw(surface, lives, (settings.HUD_MARGIN, settings.HUD_MARGIN))
 
         level, high_score = self.stats.level, self.stats.high_score
-        parts = []
+        label_parts = []
         if level is not None:
-            parts.append(f"LV {level}")
+            label_parts.append(f"LV {level}")
         if high_score is not None:
-            parts.append(f"BEST {high_score}")
-        parts.append("SCORE ")
-        score = str(self.score.value)
+            label_parts.append(f"BEST {high_score}")
+        label_parts.append("SCORE ")
+        score_text = str(self.score.value)
         # Chừa chỗ như thể chữ số nào cũng rộng bằng "0", để LV và BEST đứng yên khi điểm tăng
-        score_left = settings.WIDTH - settings.HUD_MARGIN - self.font.size("0" * len(score))[0]
-        middle = settings.HUD_MARGIN + settings.HEART_SIZE[1] // 2
-        labels = self.font.render("   ".join(parts), True, settings.TEXT_COLOR)
-        surface.blit(labels, labels.get_rect(midright=(score_left, middle)))
-        number = self.font.render(score, True, settings.TEXT_COLOR)
-        surface.blit(number, number.get_rect(midleft=(score_left, middle)))
+        score_left = settings.WIDTH - settings.HUD_MARGIN - self.font.size("0" * len(score_text))[0]
+        center_y = settings.HUD_MARGIN + settings.HEART_SIZE[1] // 2
+        labels_image = self.font.render("   ".join(label_parts), True, settings.TEXT_COLOR)
+        surface.blit(labels_image, labels_image.get_rect(midright=(score_left, center_y)))
+        score_image = self.font.render(score_text, True, settings.TEXT_COLOR)
+        surface.blit(score_image, score_image.get_rect(midleft=(score_left, center_y)))

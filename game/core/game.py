@@ -86,7 +86,7 @@ class Game:
         self.state = GameState.START
         self.game_over: GameOver | None = None  # kết quả đang hiện ở màn hình thua
         self.game_over_time = 0.0  # số giây từ lúc vào GAME_OVER
-        self._last_level: str | None = None  # cấp độ ở khung trước, để biết lúc nào vừa lên cấp
+        self._previous_level: str | None = None  # cấp độ ở khung trước, để biết lúc nào vừa lên cấp
         self.running = True
 
     def handle_events(self) -> None:
@@ -95,45 +95,49 @@ class Game:
             if event.type == pygame.QUIT:
                 self.running = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
-                if self.state is GameState.QUIZ and event.button == 1:
-                    self._choose(self.quiz_panel.choice_at(event.pos))
-            elif event.type != pygame.KEYDOWN:
-                continue
-            elif event.key == pygame.K_ESCAPE:
-                if self.state is GameState.START:
-                    self.running = False
-                else:
-                    self.go_to_start()
-            elif self.state is GameState.RUNNING and event.key in (pygame.K_SPACE, pygame.K_UP):
-                if self.player.jump():
-                    self.sounds.play(Sound.JUMP)
-            elif self.state is GameState.QUIZ:
-                self._choose(_CHOICE_KEYS.get(event.key))
-            elif event.key == pygame.K_SPACE:
-                # Chờ một chút, để cú bấm nhảy hơi trễ không bị tính là chơi lại
-                waited = self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
-                if self.state is GameState.START and not self.stats.quiz_error:
-                    self.start_run()
-                elif self.state is GameState.GAME_OVER and waited:
-                    self.start_run()
+                if self.state is GameState.QUIZ and event.button == pygame.BUTTON_LEFT:
+                    self._choose_answer(self.quiz_panel.choice_at(event.pos))
+            elif event.type == pygame.KEYDOWN:
+                self._handle_key(event.key)
 
-    def _choose(self, index: int | None) -> None:
-        """Chọn ô đáp án `index` (đếm từ 0); None thì bỏ qua."""
-        if index is not None:
-            self.quiz_round.choose(index)
+    def _handle_key(self, key: int) -> None:
+        if key == pygame.K_ESCAPE:
+            if self.state is GameState.START:
+                self.running = False
+            else:
+                self.go_to_start()
+        elif self.state is GameState.RUNNING:
+            if key in (pygame.K_SPACE, pygame.K_UP) and self.player.jump():
+                self.sounds.play(Sound.JUMP)
+        elif self.state is GameState.QUIZ:
+            self._choose_answer(_CHOICE_KEYS.get(key))
+        elif key == pygame.K_SPACE:
+            if self.state is GameState.START and not self.stats.quiz_error:
+                self.start_run()
+            elif self.state is GameState.GAME_OVER and self._can_play_again():
+                self.start_run()
 
-    def _play_answer_sound(self, right: bool) -> None:
+    def _can_play_again(self) -> bool:
+        """Màn hình thua phải hiện một chút đã, để cú bấm nhảy hơi trễ không bị tính là chơi lại."""
+        return self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
+
+    def _choose_answer(self, choice_index: int | None) -> None:
+        """Chọn ô đáp án `choice_index` (đếm từ 0); None thì bỏ qua."""
+        if choice_index is not None:
+            self.quiz_round.choose(choice_index)
+
+    def _play_answer_sound(self, is_correct: bool) -> None:
         """QuizRound gọi ngay lúc chọn đáp án hoặc hết giờ."""
-        self.sounds.play(Sound.RIGHT if right else Sound.WRONG)
+        self.sounds.play(Sound.RIGHT if is_correct else Sound.WRONG)
 
     def _play_level_up_sound(self) -> None:
         """Phát tiếng khi vừa lên cấp. Cấp đầu tiên của lượt thì không phát."""
         level = self.stats.level  # đọc một lần: luồng của bus có thể ghi cấp mới giữa chừng
         if level is None:
             return
-        if self._last_level is not None and LEVELS.index(level) > LEVELS.index(self._last_level):
+        if self._previous_level is not None and LEVELS.index(level) > LEVELS.index(self._previous_level):
             self.sounds.play(Sound.LEVEL_UP)
-        self._last_level = level
+        self._previous_level = level
 
     def reset_scene(self) -> None:
         """Dọn chướng ngại vật, đặt lại nhân vật và spawner.
@@ -149,7 +153,7 @@ class Game:
         self.reset_scene()
         self.score.reset()
         self.stats.start_run()
-        self._last_level = None
+        self._previous_level = None
         self.bus.send(Channel.CORE, RunStarted())
         self.state = GameState.RUNNING
 
@@ -164,8 +168,8 @@ class Game:
         for obstacle in self.obstacles.sprites():
             obstacle.kill()
 
-    def update(self, dt: float) -> None:
-        """Cập nhật một khung theo trạng thái, `dt` tính bằng giây.
+    def update(self, delta_time: float) -> None:
+        """Cập nhật một khung theo trạng thái, `delta_time` tính bằng giây.
 
         Lệnh của Game Manager tới lúc không chờ (ví dụ vừa bấm Esc về START) thì bị bỏ.
         """
@@ -173,33 +177,34 @@ class Game:
         if self.state in (GameState.RUNNING, GameState.QUIZ):
             self._play_level_up_sound()
         if self.state is GameState.QUIZ:
-            self._update_quiz(dt)
+            self._update_quiz(delta_time)
             return
         # Lấy ra trước khi kiểm tra va chạm, để không bỏ nhầm ShowQuiz của lần đụng ngay trong khung này
         result = self.stats.take_game_over()
         self.stats.take_show_quiz()
         self.stats.take_run_resumed()
         if self.state is GameState.GAME_OVER:
-            self.game_over_time += dt
+            self.game_over_time += delta_time
         elif self.state is GameState.RUNNING:
             if result is not None:
                 self._end_run(result)
             else:
-                self._update_running(dt)
+                self._update_running(delta_time)
 
-    def _update_running(self, dt: float) -> None:
+    def _update_running(self, delta_time: float) -> None:
         """Cập nhật cảnh chơi, cộng điểm, sinh chướng ngại vật rồi kiểm tra va chạm."""
         # Vài khung đầu chưa có SpeedChanged thì chạy ở tốc độ gốc.
         # Đọc một lần: luồng của bus có thể ghi số mới giữa chừng
         speed = self.stats.speed
         if speed is not None:
             self.player.speed = speed
-        self.all_sprites.update(dt)
-        self.score.add_distance(self.player.speed * dt)
+        self.all_sprites.update(delta_time)
+        self.score.add_distance(self.player.speed * delta_time)
         # Sinh sau khi cập nhật: chướng ngại vật mới đã được tính sẵn đoạn trôi trong khung này
-        self.spawner.update(dt)
+        self.spawner.update(delta_time)
         # So theo pixel chứ không theo rect, nếu không thì cúi vẫn đụng chướng ngại vật bay ngang đầu
-        if pygame.sprite.spritecollideany(self.player, self.obstacles, pygame.sprite.collide_mask):
+        hit_obstacle = pygame.sprite.spritecollideany(self.player, self.obstacles, pygame.sprite.collide_mask)
+        if hit_obstacle is not None:
             self.sounds.play(Sound.HIT)
             self.quiz_round.start()
             self.state = GameState.QUIZ
@@ -207,12 +212,12 @@ class Game:
             self.score.report()
             self.bus.send(Channel.CORE, PlayerHit())
 
-    def _update_quiz(self, dt: float) -> None:
+    def _update_quiz(self, delta_time: float) -> None:
         """Cho đồng hồ của câu hỏi chạy; đang chờ Game Manager thì làm theo lệnh vừa nhận.
 
         Đang hiện kết quả thì chưa lấy lệnh ra, để người chơi xem xong đáp án đúng.
         """
-        if self.quiz_round.update(dt):
+        if self.quiz_round.update(delta_time):
             self._resume_run()
         elif self.quiz_round.phase is QuizPhase.WAITING:
             result = self.stats.take_game_over()
@@ -251,15 +256,14 @@ class Game:
         elif self.state is GameState.START:
             self.screens.draw_start(self.screen, self.stats.quiz_error)
         elif self.state is GameState.GAME_OVER:
-            show_prompt = self.game_over_time >= settings.GAME_OVER_INPUT_DELAY
-            self.screens.draw_game_over(self.screen, self.game_over, show_prompt)
+            self.screens.draw_game_over(self.screen, self.game_over, show_prompt=self._can_play_again())
         pygame.display.flip()
 
     def run(self) -> None:
         """Chạy vòng lặp cho tới khi thoát rồi đóng pygame."""
         while self.running:
-            dt = min(self.clock.tick(settings.FPS) / 1000, settings.MAX_DT)
+            delta_time = min(self.clock.tick(settings.FPS) / 1000, settings.MAX_DELTA_TIME)
             self.handle_events()
-            self.update(dt)
+            self.update(delta_time)
             self.draw()
         pygame.quit()

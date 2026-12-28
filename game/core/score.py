@@ -23,14 +23,14 @@ class RunScore:
     def reset(self) -> None:
         """Lượt mới: về 0, không gửi event."""
         self._distance = 0.0  # px đã chạy trong lượt
-        self._steps = 0  # số mốc SCORE_REPORT_STEP đã báo
+        self._reported_steps = 0  # đã báo bao nhiêu mốc SCORE_REPORT_STEP
 
     def add_distance(self, pixels: float) -> None:
         """Chạy thêm `pixels` px; qua mốc mới thì báo Game Manager một lần."""
         self._distance += pixels
-        steps = self.value // settings.SCORE_REPORT_STEP
-        if steps > self._steps:
-            self._steps = steps
+        reached_steps = self.value // settings.SCORE_REPORT_STEP
+        if reached_steps > self._reported_steps:
+            self._reported_steps = reached_steps
             self.report()
 
     def report(self) -> None:

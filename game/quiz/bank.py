@@ -13,6 +13,7 @@ from pathlib import Path
 QUESTIONS_FILE = Path(__file__).resolve().parents[2] / "data" / "quiz" / "questions.json"
 
 LEVELS = ("A1", "A2", "B1", "B2", "C1")  # từ thấp đến cao
+CHOICE_COUNT = 4
 
 
 @dataclass(frozen=True)
@@ -30,37 +31,54 @@ class Question:
         return choice_index == self.answer
 
 
+def _is_valid(question: Question) -> bool:
+    texts = (question.topic, question.text, *question.choices)
+    return (
+        question.level in LEVELS
+        and len(question.choices) == CHOICE_COUNT
+        and all(isinstance(text, str) for text in texts)
+        and isinstance(question.answer, int)
+        and 0 <= question.answer < CHOICE_COUNT
+    )
+
+
 def _to_question(row: dict) -> Question | None:
     """Đổi một câu trong file JSON thành Question; sai định dạng thì trả None."""
     try:
-        # JSON ghi đáp án 1-4, bên trong dùng chỉ số 0-3
         question = Question(
-            row["level"], row["topic"], row["question"], tuple(row["choices"]), row["answer"] - 1
+            level=row["level"],
+            topic=row["topic"],
+            text=row["question"],
+            choices=tuple(row["choices"]),
+            answer=row["answer"] - 1,  # file ghi 1-4, bên trong dùng 0-3
         )
     except (KeyError, TypeError):  # thiếu mục hoặc sai kiểu dữ liệu
         return None
-    is_text = all(isinstance(s, str) for s in (question.topic, question.text, *question.choices))
-    is_answer = isinstance(question.answer, int) and question.answer in range(4)
-    is_valid = question.level in LEVELS and len(question.choices) == 4
-    return question if is_text and is_answer and is_valid else None
+    return question if _is_valid(question) else None
+
+
+def _load_questions(path: Path | str) -> list[Question]:
+    """Đọc các câu hợp lệ. Không đọc được file thì in cảnh báo và trả danh sách rỗng."""
+    try:
+        # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
+        rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:  # ValueError gồm cả lỗi JSON và lỗi mã hoá chữ
+        print(f"Warning: cannot read quiz file ({error})", file=sys.stderr)
+        return []
+    if not isinstance(rows, list):
+        return []
+    converted_rows = [_to_question(row) for row in rows]
+    return [question for question in converted_rows if question is not None]
 
 
 class QuizBank:
     """Giữ các câu hỏi và nhớ câu nào đã hỏi trong lượt."""
 
-    def __init__(self, path: Path | str = QUESTIONS_FILE, rng: random.Random | None = None) -> None:
-        """File thiếu hoặc hỏng thì in cảnh báo, ngân hàng rỗng. Test truyền `rng` có seed."""
-        self._rng = rng or random.Random()
-        self._questions: list[Question] = []
-        self._asked: set[Question] = set()  # các câu đã hỏi trong lượt chơi này
-        try:
-            # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
-            rows = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError) as err:  # ValueError gồm cả lỗi JSON và lỗi mã hoá chữ
-            print(f"Warning: cannot read quiz file ({err})", file=sys.stderr)
-            return
-        if isinstance(rows, list):
-            self._questions = [q for q in map(_to_question, rows) if q is not None]
+    def __init__(self, path: Path | str = QUESTIONS_FILE, random_generator: random.Random | None = None) -> None:
+        """File thiếu hoặc hỏng thì ngân hàng rỗng. Test truyền `random_generator` có seed."""
+        self._questions = _load_questions(path)
+        self._asked_questions: set[Question] = set()
+        self._random_generator = random_generator or random.Random()
 
     @property
     def is_empty(self) -> bool:
@@ -82,17 +100,20 @@ class QuizBank:
         if self.is_empty:
             return None
         # Tên cấp độ theo bảng chữ cái cũng là từ thấp đến cao nên so sánh trực tiếp được
-        level = max(level, min(q.level for q in self._questions))
-        questions = [q for q in self._questions if q.level <= level]
-        unasked = [q for q in questions if q not in self._asked]
-        if not unasked:  # hết sạch: cho lặp lại
-            self._asked.difference_update(questions)
-            unasked = questions
-        nearest = max(q.level for q in unasked)
-        question = self._rng.choice([q for q in unasked if q.level == nearest])
-        self._asked.add(question)
-        return question
+        lowest_level = min(question.level for question in self._questions)
+        highest_allowed_level = max(level, lowest_level)
+        allowed_questions = [question for question in self._questions if question.level <= highest_allowed_level]
+        unasked_questions = [question for question in allowed_questions if question not in self._asked_questions]
+        if not unasked_questions:  # hết sạch: cho lặp lại
+            self._asked_questions.difference_update(allowed_questions)
+            unasked_questions = allowed_questions
+
+        nearest_level = max(question.level for question in unasked_questions)
+        nearest_questions = [question for question in unasked_questions if question.level == nearest_level]
+        chosen_question = self._random_generator.choice(nearest_questions)
+        self._asked_questions.add(chosen_question)
+        return chosen_question
 
     def new_round(self) -> None:
         """Bắt đầu lượt mới: các câu đã hỏi được hỏi lại."""
-        self._asked.clear()
+        self._asked_questions.clear()
