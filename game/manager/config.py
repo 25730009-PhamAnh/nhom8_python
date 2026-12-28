@@ -40,8 +40,8 @@ def _read_object(path: Path) -> dict:
         # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
         with open(path, encoding="utf-8-sig") as file:
             data = json.load(file)
-    except (OSError, ValueError) as err:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
-        _warn(f"{path.name}: cannot read ({err}), using default config")
+    except (OSError, ValueError) as error:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
+        _warn(f"{path.name}: cannot read ({error}), using default config")
         return {}
     if not isinstance(data, dict):
         _warn(f"{path.name}: must be a JSON object {{...}}, using default config")
@@ -49,15 +49,15 @@ def _read_object(path: Path) -> dict:
     return data
 
 
-def _valid(value: object, default: object) -> object | None:
-    """`value` nếu hợp lệ (cùng kiểu với `default`, số thì phải > 0), không thì None."""
+def _valid_or_none(value: object, default_value: object) -> object | None:
+    """`value` nếu hợp lệ (cùng kiểu với `default_value`, số thì phải > 0), không thì None."""
     if isinstance(value, bool):  # bool cũng là int nên phải loại riêng
         return None
-    if isinstance(default, str):
+    if isinstance(default_value, str):
         return value if isinstance(value, str) and value.strip() else None
-    if isinstance(default, int):
+    if isinstance(default_value, int):
         return value if isinstance(value, int) and value > 0 else None
-    if isinstance(default, float) and isinstance(value, (int, float)):
+    if isinstance(default_value, float) and isinstance(value, (int, float)):
         try:
             number = float(value)
         except OverflowError:  # số nguyên quá lớn không đổi được sang float
@@ -69,19 +69,20 @@ def _valid(value: object, default: object) -> object | None:
 
 def load_config(path: Path = CONFIG_FILE) -> GameConfig:
     """Đọc config từ file JSON. Không bao giờ ném lỗi: khoá thiếu hoặc sai thì dùng giá trị mặc định."""
-    data = _read_object(path)
+    file_values = _read_object(path)
     defaults = GameConfig()
-    values = {}
+    valid_values = {}
     for field in fields(GameConfig):
-        if field.name not in data:
+        if field.name not in file_values:
             continue
-        default = getattr(defaults, field.name)
-        value = _valid(data[field.name], default)
-        if value is None:
-            _warn(f"{path.name}: invalid '{field.name}' {data[field.name]!r}, using {default!r}")
+        file_value = file_values[field.name]
+        default_value = getattr(defaults, field.name)
+        valid_value = _valid_or_none(file_value, default_value)
+        if valid_value is None:
+            _warn(f"{path.name}: invalid '{field.name}' {file_value!r}, using {default_value!r}")
         else:
-            values[field.name] = value
-    config = GameConfig(**values)
+            valid_values[field.name] = valid_value
+    config = GameConfig(**valid_values)
     if config.max_speed < config.initial_speed:
         _warn(f"{path.name}: max_speed is lower than initial_speed, using max_speed = initial_speed")
         config = replace(config, max_speed=config.initial_speed)

@@ -3,6 +3,7 @@
 import json
 import random
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -37,8 +38,8 @@ def _read_list(path: Path) -> list | None:
         # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
         with open(path, encoding="utf-8-sig") as file:
             data = json.load(file)
-    except (OSError, ValueError) as err:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
-        _warn(f"{path.name}: cannot read ({err}), using built-in data")
+    except (OSError, ValueError) as error:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
+        _warn(f"{path.name}: cannot read ({error}), using built-in data")
         return None
     if not isinstance(data, list):
         _warn(f"{path.name}: must be a JSON list [...], using built-in data")
@@ -73,41 +74,46 @@ def load_patterns(path: Path = PATTERNS_FILE) -> list[LeveledPattern] | None:
     rows = _read_list(path)
     if rows is None:
         return None
-    patterns = []
+    leveled_patterns = []
     for number, row in enumerate(rows, start=1):
         name = row.get("name") if isinstance(row, dict) else None
         if not isinstance(name, str) or not name:
             name = f"#{number}"
         try:
-            patterns.append(_parse_pattern(row))
-        except ValueError as err:
-            _warn(f"{path.name}: pattern '{name}' skipped: {err}")
-    return patterns
+            leveled_patterns.append(_parse_pattern(row))
+        except ValueError as error:
+            _warn(f"{path.name}: pattern '{name}' skipped: {error}")
+    return leveled_patterns
+
+
+def _usable_patterns(leveled_patterns: Iterable[LeveledPattern], level: str) -> tuple[Pattern, ...]:
+    """Các pattern dùng được ở `level`, tức là có `min_level` không cao hơn `level`."""
+    allowed_levels = LEVELS[: LEVELS.index(level) + 1]
+    return tuple(leveled.pattern for leveled in leveled_patterns if leveled.min_level in allowed_levels)
 
 
 class PatternBank:
     """Giữ các pattern theo cấp độ. Đọc file một lần lúc tạo, nên lúc chơi không phải đọc file."""
 
     def __init__(self, path: Path = PATTERNS_FILE) -> None:
-        patterns = load_patterns(path)
-        if not patterns:
-            if patterns is not None:  # file đọc được nhưng không có pattern nào hợp lệ
-                _warn(f"{path.name}: no valid pattern, using built-in data")
-            patterns = list(DEFAULT_PATTERNS)
+        leveled_patterns = load_patterns(path)
+        if leveled_patterns == []:  # file đọc được nhưng không có pattern nào hợp lệ
+            _warn(f"{path.name}: no valid pattern, using built-in data")
+        if not leveled_patterns:
+            leveled_patterns = list(DEFAULT_PATTERNS)
         # Cấp nào cũng có ít nhất một pattern
-        self._by_level: dict[str, tuple[Pattern, ...]] = {}
-        for index, level in enumerate(LEVELS):
-            allowed = LEVELS[: index + 1]
-            usable = tuple(leveled.pattern for leveled in patterns if leveled.min_level in allowed)
-            if not usable:
+        self._patterns_by_level: dict[str, tuple[Pattern, ...]] = {}
+        for level in LEVELS:
+            usable_patterns = _usable_patterns(leveled_patterns, level)
+            if not usable_patterns:
                 _warn(f"{path.name}: no pattern for level {level}, using built-in data")
-                usable = tuple(leveled.pattern for leveled in DEFAULT_PATTERNS if leveled.min_level in allowed)
-            self._by_level[level] = usable
-        self._last: Pattern | None = None  # để lần sau không bốc lại đúng nó
+                usable_patterns = _usable_patterns(DEFAULT_PATTERNS, level)
+            self._patterns_by_level[level] = usable_patterns
+        self._last_pattern: Pattern | None = None  # để lần sau không bốc lại đúng nó
 
     def pick(self, level: str) -> Pattern:
         """Bốc ngẫu nhiên một pattern dùng được ở `level`, khác pattern vừa bốc nếu còn cái khác."""
-        usable = self._by_level[level]
-        choices = [pattern for pattern in usable if pattern != self._last] or usable
-        self._last = random.choice(choices)
-        return self._last
+        usable_patterns = self._patterns_by_level[level]
+        other_patterns = [pattern for pattern in usable_patterns if pattern != self._last_pattern]
+        self._last_pattern = random.choice(other_patterns or usable_patterns)
+        return self._last_pattern

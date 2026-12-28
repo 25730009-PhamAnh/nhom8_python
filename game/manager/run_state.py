@@ -8,14 +8,14 @@ from game.manager.config import GameConfig
 
 def level_for(score: int, points_per_level: int) -> str:
     """Cấp độ theo điểm: cứ `points_per_level` điểm lên một cấp, tới C1 thì dừng."""
-    index = max(score, 0) // points_per_level
-    return LEVELS[min(index, len(LEVELS) - 1)]
+    level_index = max(score, 0) // points_per_level
+    return LEVELS[min(level_index, len(LEVELS) - 1)]
 
 
 def speed_for(score: int, config: GameConfig) -> float:
     """Tốc độ (px/giây) theo điểm: cứ `speed_step_points` điểm tăng một nấc, tới `max_speed` thì dừng."""
-    steps = max(score, 0) // config.speed_step_points
-    return min(config.initial_speed + steps * config.speed_step_increase, config.max_speed)
+    speed_steps = max(score, 0) // config.speed_step_points
+    return min(config.initial_speed + speed_steps * config.speed_step_increase, config.max_speed)
 
 
 class RunPhase(Enum):

@@ -80,9 +80,9 @@ class GameManager:
             self._send(HighScoreChanged(run.saved_best))
             self._send(PixelsPerPointChanged(self._config.pixels_per_point))
             self._quiz.new_round()  # sau cùng: Quiz có lỗi thì Core vẫn đã nhận đủ số của lượt mới
-        except Exception as err:
+        except Exception as error:
             # Bus cũng bắt lỗi, nhưng tự báo ở đây cho rõ event nào hỏng
-            _warn(f"Game Manager could not start the run: {type(err).__name__}: {err}")
+            _warn(f"Game Manager could not start the run: {type(error).__name__}: {error}")
 
     def _on_score_changed(self, event: ScoreChanged) -> None:
         """Ghi điểm, rồi báo cấp độ và tốc độ nếu vừa đổi. Điểm sai thì in cảnh báo và giữ điểm cũ."""
@@ -94,34 +94,34 @@ class GameManager:
                 self._send(LevelChanged(run.level))
             if run.speed != old_speed:
                 self._send(SpeedChanged(run.speed))
-        except ValueError as err:
-            _warn(f"{event!r} from Core skipped: {err}")
-        except Exception as err:
-            _warn(f"Game Manager could not use the score: {type(err).__name__}: {err}")
+        except ValueError as error:
+            _warn(f"{event!r} from Core skipped: {error}")
+        except Exception as error:
+            _warn(f"Game Manager could not use the score: {type(error).__name__}: {error}")
 
     def _on_player_hit(self, event: PlayerHit) -> None:
         """Đếm lần đụng rồi hỏi một câu. Không trừ tim."""
         try:
             self._run.hit()
-        except Exception as err:
-            _warn(f"Game Manager could not count the hit: {type(err).__name__}: {err}")
-        self._answer(self._ask)
+        except Exception as error:
+            _warn(f"Game Manager could not count the hit: {type(error).__name__}: {error}")
+        self._reply_to_core(self._send_question)
 
     def _on_wrong_answer(self, event: WrongAnswer) -> None:
         """Trả lời sai hoặc hết giờ: trừ một tim, rồi cho chạy tiếp hoặc báo thua."""
         try:
             if self._run.lose_life():
                 self._send(LivesChanged(self._run.lives, self._run.max_lives))
-        except Exception as err:
-            _warn(f"Game Manager could not take a life: {type(err).__name__}: {err}")
-        self._answer(self._resume)
+        except Exception as error:
+            _warn(f"Game Manager could not take a life: {type(error).__name__}: {error}")
+        self._reply_to_core(self._send_run_resumed)
 
     def _on_right_answer(self, event: RightAnswer) -> None:
         """Không gửi gì, Core tự chạy tiếp."""
         self._run.resume()
 
-    def _answer(self, if_alive: Callable[[], None]) -> None:
-        """Còn tim thì làm `if_alive`, hết tim thì báo thua.
+    def _reply_to_core(self, reply_if_alive: Callable[[], None]) -> None:
+        """Còn tim thì làm `reply_if_alive`, hết tim thì báo thua.
 
         Core đứng yên chờ sau PlayerHit và WrongAnswer, không trả lời là game treo. Vì vậy gặp lỗi bất ngờ thì
         kết thúc lượt bằng GameOver.
@@ -130,17 +130,17 @@ class GameManager:
             if self._run.phase is RunPhase.OVER:
                 self._end_run()
             else:
-                if_alive()
-        except Exception as err:
-            _warn(f"Game Manager could not answer Core ({type(err).__name__}: {err}), ending the run")
+                reply_if_alive()
+        except Exception as error:
+            _warn(f"Game Manager could not answer Core ({type(error).__name__}: {error}), ending the run")
             if not self._game_over_sent:
                 self._game_over_sent = True
                 self._send(GameOver(final_score=0, new_best=False))
 
-    def _resume(self) -> None:
+    def _send_run_resumed(self) -> None:
         self._send(RunResumed())
 
-    def _ask(self) -> None:
+    def _send_question(self) -> None:
         """Gửi một câu hỏi ở cấp hiện tại; Quiz không có câu nào thì gửi NoQuestions."""
         question = self._quiz.get_question(self._run.level)
         if question is None:
@@ -170,7 +170,7 @@ class GameManager:
             self._send(HighScoreChanged(final_score))
         # Gửi trước khi ghi file, để Core chuyển sang màn hình thua ngay
         self._send(GameOver(final_score, new_best))
-        # Chỉ đánh dấu khi đã gửi xong: lỗi trước đó thì `_answer` còn biết để gửi GameOver thay
+        # Chỉ đánh dấu khi đã gửi xong: lỗi trước đó thì `_reply_to_core` còn biết để gửi GameOver thay
         self._game_over_sent = True
         if new_best:
             # Nhớ kỷ lục mới cả khi ghi file lỗi, để các lượt sau vẫn so đúng
