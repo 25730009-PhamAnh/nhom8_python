@@ -99,7 +99,8 @@ trình duyệt ──► QUIZ MANAGER ──► MySQL: bảng questions ◄─�
 - Chọn câu hỏi theo luật:
   - chọn ngẫu nhiên;
   - không lặp lại câu đã hỏi trong cùng một lượt chơi;
-  - cấp độ hết câu thì lấy câu ở cấp thấp hơn.
+  - cấp độ hết câu thì lấy câu ở cấp thấp hơn;
+  - file không có câu nào ở cấp đó trở xuống thì lấy câu ở cấp cao hơn gần nhất.
 
 **Nhận vào**
 
