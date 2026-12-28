@@ -109,9 +109,9 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 ## 7. Điểm và độ khó
 
 - Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi.
-- 5 cấp: `A1 → A2 → B1 → B2 → C1`. Cứ **500 điểm** lên một cấp *(đề xuất)*; từ 2000 điểm trở đi là C1.
+- 5 cấp: `A1 → A2 → B1 → B2 → C1`. Cứ **1000 điểm** lên một cấp; từ 4000 điểm trở đi là C1.
 - Lên cấp thì phát âm thanh báo hiệu *(đề xuất)*.
-- Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa.
+- Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa. Lên tới C1 vẫn chưa đạt tối đa, phải chạy thêm một quãng ở C1 nữa.
 
 ## 8. Câu hỏi
 

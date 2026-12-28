@@ -23,11 +23,11 @@ class GameConfig:
 
     lives: int = 3  # số tim mỗi lượt
     initial_speed: float = 360.0  # tốc độ lúc bắt đầu lượt (px/giây)
-    max_speed: float = 720.0  # tốc độ tối đa (px/giây)
+    max_speed: float = 1080.0  # tốc độ tối đa (px/giây)
     speed_step_points: int = 100  # cứ chừng này điểm thì tăng tốc một nấc
-    speed_step_increase: float = 18.0  # mỗi nấc tăng bao nhiêu px/giây
+    speed_step_increase: float = 12.0  # mỗi nấc tăng bao nhiêu px/giây
     pixels_per_point: float = 10.0  # chạy bao nhiêu pixel thì được 1 điểm
-    points_per_level: int = 500  # cứ chừng này điểm thì lên một cấp (A1, A2, B1, B2, C1)
+    points_per_level: int = 1000  # cứ chừng này điểm thì lên một cấp (A1, A2, B1, B2, C1)
     answer_time: float = 20.0  # thời gian trả lời mỗi câu hỏi (giây)
     high_score_file: str = "data/highscore.json"  # đường dẫn tính từ thư mục gốc repo
 

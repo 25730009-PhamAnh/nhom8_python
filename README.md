@@ -98,7 +98,7 @@ with EventBus() as bus:
         bus.listen(Channel.MANAGER, handler)
     GameManager(bus)
     bus.send(Channel.CORE, RunStarted())
-    bus.send(Channel.CORE, ScoreChanged(500))
+    bus.send(Channel.CORE, ScoreChanged(1000))
     bus.send(Channel.CORE, PlayerHit())
     input("Nhấn Enter để thoát\n")  # chờ các luồng của bus gửi xong
 ```
@@ -109,7 +109,7 @@ Kết quả (dòng "Nhấn Enter để thoát" có thể hiện xen vào giữa)
 LevelChanged(level='A1')
 SpeedChanged(speed=360.0)
 LevelChanged(level='A2')
-SpeedChanged(speed=450.0)
+SpeedChanged(speed=480.0)
 ShowQuiz(death=1, level='A2')
 ```
 
@@ -135,10 +135,10 @@ Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì ga
 |---|---|---|
 | `lives` | 3 | Số tim mỗi lượt |
 | `initial_speed` | 360 | Tốc độ đầu lượt (px/giây) |
-| `max_speed` | 720 | Tốc độ tối đa (px/giây) |
+| `max_speed` | 1080 | Tốc độ tối đa (px/giây) |
 | `speed_step_points` | 100 | Cứ chừng này điểm thì tăng tốc một nấc, nên là bội của 100 |
-| `speed_step_increase` | 18 | Mỗi nấc tăng bao nhiêu px/giây |
-| `points_per_level` | 500 | Cứ chừng này điểm thì lên một cấp, nên là bội của 100 |
+| `speed_step_increase` | 12 | Mỗi nấc tăng bao nhiêu px/giây |
+| `points_per_level` | 1000 | Cứ chừng này điểm thì lên một cấp, nên là bội của 100 |
 | `pixels_per_point` | 10 | Chạy bao nhiêu px thì được 1 điểm |
 | `answer_time` | 20 | Thời gian trả lời mỗi câu (giây) |
 | `high_score_file` | `data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |

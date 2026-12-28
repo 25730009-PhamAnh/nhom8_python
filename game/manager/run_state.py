@@ -14,7 +14,7 @@ from game.manager.config import GameConfig
 def level_for(score: int, points_per_level: int) -> str:
     """Cấp độ theo điểm: cứ `points_per_level` điểm lên một cấp, tới C1 thì dừng.
 
-    Với 500 điểm mỗi cấp: 0–499 là A1, 500–999 là A2, ..., từ 2000 trở lên là C1.
+    Với 1000 điểm mỗi cấp: 0–999 là A1, 1000–1999 là A2, ..., từ 4000 trở lên là C1.
     Điểm âm được coi là 0, nên kết quả luôn nằm trong LEVELS.
     """
     index = max(score, 0) // points_per_level
@@ -24,7 +24,7 @@ def level_for(score: int, points_per_level: int) -> str:
 def speed_for(score: int, config: GameConfig) -> float:
     """Tốc độ (px/giây) theo điểm: cứ `speed_step_points` điểm tăng `speed_step_increase`, tới `max_speed` thì dừng.
 
-    Với config mặc định: 0–99 điểm là 360, 100–199 là 378, ..., từ 2000 điểm trở lên là 720.
+    Với config mặc định: 0–99 điểm là 360, 100–199 là 372, ..., từ 6000 điểm trở lên là 1080.
     Điểm âm được coi là 0.
     """
     steps = max(score, 0) // config.speed_step_points

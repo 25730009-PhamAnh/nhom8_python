@@ -318,7 +318,7 @@ Chỉ có một lỗi làm người chơi không chơi được: Quiz không có
 | Thư viện | pygame-ce | PyQt6 | pygame-ce có sẵn công cụ cho game 2D. PyQt6 hợp với ứng dụng dạng form, phải tự làm vòng lặp game và va chạm. `pygame` bản gốc chưa hỗ trợ Python 3.14. |
 | Ai vẽ bảng câu hỏi | Game Core | Quiz | Mọi thứ trên màn hình nằm một chỗ thì giao diện đồng bộ, còn Quiz chỉ lo dữ liệu nên đơn giản và chạy thử được không cần pygame. |
 | Ai giữ mạng, cấp độ, tốc độ, điểm cao | Game Manager | Rải rác trong Game Core | Gom về một chỗ thì luật lên cấp, trừ tim, tăng tốc dễ đọc và dễ chỉnh. Game Core không phình to. |
-| Ai đếm điểm | Game Core, tròn 100 điểm thì báo Game Manager | Game Manager cộng theo quãng đường Core báo mỗi khung hình | Điểm trên màn hình tăng mượt mà không phải gửi 60 event mỗi giây. Lên cấp mỗi 500 điểm nên báo theo mốc 100 vẫn đúng lúc. |
+| Ai đếm điểm | Game Core, tròn 100 điểm thì báo Game Manager | Game Manager cộng theo quãng đường Core báo mỗi khung hình | Điểm trên màn hình tăng mượt mà không phải gửi 60 event mỗi giây. Lên cấp mỗi 1000 điểm nên báo theo mốc 100 vẫn đúng lúc. |
 | Ai gọi Quiz | Game Manager, rồi gửi câu hỏi trong `ShowQuiz` | Game Core gọi thẳng | Manager giữ cấp độ và quyết định hỏi hay thua nên chọn câu luôn một chỗ. Game Core chỉ làm việc với Game Manager. |
 | Ai chấm đáp án | Game Core so với đáp án đi kèm câu hỏi | Quiz chấm | Quiz chỉ trả câu hỏi kèm đáp án, không cần biết người chơi đã chọn gì. Kết quả đúng/sai đi thẳng sang Game Manager. |
 | Câu hỏi hiển thị ở đâu | Một chế độ bên trong màn hình chơi | Màn hình riêng | Cảnh chơi phải đứng yên phía sau bảng câu hỏi. |
