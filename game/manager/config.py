@@ -1,7 +1,4 @@
-"""Game config: đọc các con số chỉnh được của game từ data/config.json, lỗi thì dùng giá trị mặc định.
-
-File này là Python thuần, không dùng pygame và không import Core (quy tắc ở game/events/definitions.py).
-"""
+"""Game config: các con số chỉnh được của game, đọc từ data/config.json."""
 
 import json
 import math
@@ -9,17 +6,13 @@ import sys
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
-# Tính từ vị trí file này nên chạy game từ thư mục nào cũng tìm được dữ liệu
 ROOT_DIR = Path(__file__).resolve().parents[2]
 CONFIG_FILE = ROOT_DIR / "data" / "config.json"
 
 
 @dataclass(frozen=True)
 class GameConfig:
-    """Các con số chỉnh được của game; giá trị ghi ở đây là mặc định khi file thiếu, hỏng hoặc sai.
-
-    Chỉnh độ khó bằng cách sửa data/config.json, không phải sửa code.
-    """
+    """Các con số chỉnh được của game; giá trị ở đây là mặc định khi file thiếu hoặc sai."""
 
     lives: int = 3  # số tim mỗi lượt
     initial_speed: float = 360.0  # tốc độ lúc bắt đầu lượt (px/giây)
@@ -33,19 +26,18 @@ class GameConfig:
 
     @property
     def high_score_path(self) -> Path:
-        """Đường dẫn đầy đủ của file điểm cao (tính từ thư mục gốc repo)."""
+        """Đường dẫn đầy đủ của file điểm cao."""
         return ROOT_DIR / self.high_score_file
 
 
 def _warn(message: str) -> None:
-    """In một dòng cảnh báo ra stderr (giống assets.py và obstacle_data.py)."""
     print(f"Warning: {message}", file=sys.stderr)
 
 
 def _read_object(path: Path) -> dict:
-    """Đọc một file JSON có gốc là object {...}; không đọc được thì in cảnh báo rồi trả dict rỗng."""
+    """Đọc một file JSON có gốc là object; không đọc được thì in cảnh báo rồi trả dict rỗng."""
     try:
-        # utf-8-sig đọc được cả file có BOM (một số trình soạn thảo trên Windows lưu kèm BOM)
+        # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
         with open(path, encoding="utf-8-sig") as file:
             data = json.load(file)
     except (OSError, ValueError) as err:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
@@ -58,8 +50,8 @@ def _read_object(path: Path) -> dict:
 
 
 def _valid(value: object, default: object) -> object | None:
-    """Trả về giá trị hợp lệ (cùng kiểu với `default`, số thì phải > 0), sai thì trả None."""
-    if isinstance(value, bool):  # bool là lớp con của int trong Python nên phải loại riêng true/false
+    """`value` nếu hợp lệ (cùng kiểu với `default`, số thì phải > 0), không thì None."""
+    if isinstance(value, bool):  # bool cũng là int nên phải loại riêng
         return None
     if isinstance(default, str):
         return value if isinstance(value, str) and value.strip() else None
@@ -70,18 +62,13 @@ def _valid(value: object, default: object) -> object | None:
             number = float(value)
         except OverflowError:  # số nguyên quá lớn không đổi được sang float
             return None
-        # NaN và Infinity (json của Python đọc được) làm game hỏng nên cũng loại
+        # json của Python đọc được cả NaN và Infinity
         return number if math.isfinite(number) and number > 0 else None
     return None
 
 
 def load_config(path: Path = CONFIG_FILE) -> GameConfig:
-    """Đọc config từ file JSON. Không bao giờ ném lỗi.
-
-    File không dùng được (thiếu, hỏng, gốc không phải object) thì in cảnh báo rồi dùng mặc định.
-    Khoá nào thiếu thì dùng mặc định của khoá đó; khoá sai kiểu hoặc sai giá trị thì in cảnh báo
-    rồi cũng dùng mặc định. Khoá lạ được bỏ qua, để sau này thêm khoá không phải sửa code đọc file.
-    """
+    """Đọc config từ file JSON. Không bao giờ ném lỗi: khoá thiếu hoặc sai thì dùng giá trị mặc định."""
     data = _read_object(path)
     defaults = GameConfig()
     values = {}

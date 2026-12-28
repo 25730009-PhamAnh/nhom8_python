@@ -1,4 +1,4 @@
-"""Chướng ngại vật: một class chung cho mọi loại, object pool, nạp hình và sinh theo hàng đợi pattern."""
+"""Chướng ngại vật: object pool, nạp hình và sinh theo hàng đợi pattern."""
 
 import sys
 from collections import deque
@@ -14,36 +14,31 @@ from game.events.definitions import Pattern, PatternItem, PatternRequested, Patt
 
 
 def _warn(message: str) -> None:
-    """In một dòng cảnh báo ra stderr (giống obstacle_data.py)."""
     print(f"Warning: {message}", file=sys.stderr)
 
 
 class ObstaclePool:
-    """Giữ các Obstacle đang rảnh để dùng lại. Không tạo sẵn: hết object rảnh thì mới tạo."""
+    """Giữ các Obstacle đang rảnh để dùng lại."""
 
     def __init__(self, player: Player) -> None:
         self._player = player
         self._free: list[Obstacle] = []
-        self.created = 0  # số Obstacle đã tạo từ đầu, để kiểm tra pool có dùng lại thật không
+        self.created = 0  # để kiểm tra pool có dùng lại thật không
 
     def acquire(self) -> "Obstacle":
-        """Lấy một Obstacle rảnh; pool trống thì tạo mới. Nhớ gọi reset() trước khi dùng."""
+        """Lấy một Obstacle rảnh, hết thì tạo mới. Nhớ gọi reset() trước khi dùng."""
         if self._free:
             return self._free.pop()
         self.created += 1
         return Obstacle(self, self._player)
 
     def release(self, obstacle: "Obstacle") -> None:
-        """Nhận lại một Obstacle vừa bị gỡ khỏi màn hình (Obstacle.kill() tự gọi hàm này)."""
+        """Nhận lại một Obstacle; Obstacle.kill() tự gọi hàm này."""
         self._free.append(obstacle)
 
 
 class Obstacle(pygame.sprite.Sprite):
-    """Một chướng ngại vật, dùng chung cho cả dưới đất lẫn trên trời.
-
-    Loại chỉ quyết định vị trí y (do nơi gọi reset() tính); mọi chướng ngại vật đều
-    trôi sang trái theo tốc độ của nhân vật và chạy hình động nếu có nhiều khung.
-    """
+    """Một chướng ngại vật, dưới đất hay bay đều dùng chung class này."""
 
     def __init__(self, pool: ObstaclePool, player: Player) -> None:
         super().__init__()
@@ -58,8 +53,8 @@ class Obstacle(pygame.sprite.Sprite):
         self._anim_ms = 0.0
 
     def reset(self, frames: list[pygame.Surface], masks: list[pygame.mask.Mask], x: float, bottom: float) -> None:
-        """Dùng lại object cho một chướng ngại vật mới: gán hình, mask và vị trí, hình động chạy lại từ đầu."""
-        # Giữ nguyên list, mọi chướng ngại vật cùng id dùng chung một list hình và một list mask
+        """Gán hình, mask và vị trí mới để dùng lại object."""
+        # Mọi chướng ngại vật cùng id dùng chung hai list này
         self.frames = frames
         self.masks = masks
         self.x = x
@@ -68,7 +63,7 @@ class Obstacle(pygame.sprite.Sprite):
         self._place()
 
     def update(self, dt: float) -> None:
-        """Trôi sang trái `player.speed * dt` px, đổi khung hình; ra khỏi mép trái thì kill()."""
+        """Trôi sang trái theo tốc độ của nhân vật; ra khỏi mép trái thì kill()."""
         self.x -= self.player.speed * dt
         self._anim_ms += dt * 1000
         self._place()
@@ -76,17 +71,13 @@ class Obstacle(pygame.sprite.Sprite):
             self.kill()
 
     def kill(self) -> None:
-        """Gỡ khỏi mọi group rồi trả về pool.
-
-        Chỉ trả về pool khi còn nằm trong group, để gọi kill() hai lần không trả về pool hai lần.
-        Muốn dọn chướng ngại vật thì gọi hàm này, không dùng Group.empty() (cách đó không trả về pool).
-        """
+        """Gỡ khỏi mọi group rồi trả về pool. Gọi hai lần cũng chỉ trả về một lần."""
         if self.alive():
             super().kill()
             self._pool.release(self)
 
     def _place(self) -> None:
-        """Chọn khung hình (và mask đi kèm) theo thời gian rồi đặt hình theo mép trái và đáy."""
+        """Chọn khung hình theo thời gian rồi đặt đúng vị trí."""
         index = int(self._anim_ms // settings.OBSTACLE_ANIM_MS) % len(self.frames)
         self.image = self.frames[index]
         self.mask = self.masks[index]
@@ -94,17 +85,12 @@ class Obstacle(pygame.sprite.Sprite):
 
 
 class ObstacleSpawner:
-    """Sinh chướng ngại vật theo hàng đợi pattern, ngay ngoài mép phải màn hình.
+    """Sinh chướng ngại vật ngay ngoài mép phải màn hình, theo hàng đợi pattern Game Manager gửi.
 
-    Core chỉ làm theo lệnh: Game Manager gửi pattern qua event `PatternsAdded` trên
-    `Channel.MANAGER`, spawner xếp vào cuối hàng đợi rồi sinh lần lượt. Hàng đợi trống thì
-    không sinh gì (nhân vật vẫn chạy) và spawner gửi `PatternRequested` lên `Channel.CORE`;
-    vẫn trống thì cứ PATTERN_REQUEST_RETRY giây xin lại. Manager trả lời hay không là quyền của Manager.
+    Hàng đợi trống thì gửi `PatternRequested`; vẫn trống thì cứ PATTERN_REQUEST_RETRY giây gửi lại.
 
-    Con trỏ `_cursor` đếm quãng đường (px ở tốc độ gốc PLAYER_SPEED) tính từ đầu pattern
-    hiện tại. Nó luôn tăng theo tốc độ gốc, còn chướng ngại vật trôi theo `player.speed`,
-    nên khi nhân vật chạy nhanh hơn thì khoảng cách trên màn hình tự giãn ra và thời gian
-    để né vẫn y như lúc thiết kế pattern.
+    `_cursor` là quãng đường từ đầu pattern hiện tại, luôn tăng theo tốc độ gốc, còn chướng ngại vật trôi theo
+    `player.speed`. Nhờ vậy chạy nhanh hơn thì khoảng cách tự giãn ra, thời gian để né vẫn như lúc thiết kế.
     """
 
     def __init__(
@@ -119,7 +105,7 @@ class ObstacleSpawner:
     ) -> None:
         self._catalog = catalog
         self._images = images
-        # Mask của từng khung hình, tính một lần lúc mở game như hình (va chạm so theo pixel dùng tới)
+        # Tính một lần lúc mở game, để so va chạm theo pixel
         self._masks = {
             obstacle_id: [pygame.mask.from_surface(frame) for frame in frames] for obstacle_id, frames in images.items()
         }
@@ -129,58 +115,42 @@ class ObstacleSpawner:
         self._player = player
         self._bus = bus
         standing, ducking = player.visible_heights()
-        # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt.
-        # Khe chỉ vài px và mọi khung nhân vật có phần trong suốt phía trên, nên va chạm (Game.update)
-        # phải so theo pixel bằng collide_mask; so theo rect thì cúi vẫn bị tính là đụng.
+        # Đáy chướng ngại vật "head" nằm giữa đỉnh đầu lúc cúi và lúc đứng: đứng thì đụng, cúi thì lọt
         self._head_clearance = (standing + ducking) // 2
-        # Luồng của bus thêm vào cuối, vòng lặp game lấy ra từ đầu: deque làm hai việc này an toàn
-        # khi chạy ở hai luồng khác nhau
+        # Luồng của bus thêm vào, vòng lặp game lấy ra: deque an toàn khi dùng từ hai luồng
         self._queue: deque[Pattern] = deque()
         self.reset()
         bus.listen(Channel.MANAGER, self._on_patterns_added)
 
     def reset(self) -> None:
-        """Về trạng thái lúc mới vào game: hàng đợi trống, không có pattern đang sinh, khung sau xin pattern ngay.
-
-        Dùng khi dọn cảnh (Game.reset_scene). Giữ nguyên object để bus vẫn chỉ có một handler
-        của spawner (bus không có cách bỏ handler). Pattern còn trong hàng đợi từ lượt trước bị xoá;
-        pattern nào tới sau lúc xoá thì vẫn được dùng.
-        """
+        """Xoá hàng đợi và pattern đang sinh; khung sau xin pattern ngay."""
         self._queue.clear()
-        self._pattern: Pattern | None = None  # pattern đang sinh, None khi không có pattern nào
+        self._pattern: Pattern | None = None  # pattern đang sinh
         self._index = 0  # chướng ngại vật kế tiếp cần sinh trong pattern hiện tại
         self._cursor = 0.0
         self._retry_in = 0.0  # còn bao nhiêu giây nữa thì được xin pattern lại
 
     def drop_current_pattern(self) -> None:
-        """Bỏ phần còn lại của pattern đang sinh dở rồi nghỉ PATTERN_GAP trước pattern kế tiếp.
-
-        Dùng sau khi trả lời xong (đúng, hoặc sai mà còn tim), để người chơi có một đoạn trống trước khi chạy tiếp.
-        Pattern còn trong hàng đợi giữ nguyên, lịch xin pattern (`_retry_in`) cũng giữ nguyên.
-        """
+        """Bỏ phần còn lại của pattern đang sinh, để người chơi có một đoạn trống sau khi trả lời."""
         self._pattern = None
         self._index = 0
-        # Con trỏ âm: pattern kế tiếp bắt đầu sau PATTERN_GAP px (ở tốc độ gốc) tính từ lúc này
+        # Con trỏ âm: pattern kế tiếp bắt đầu sau PATTERN_GAP px
         self._cursor = -settings.PATTERN_GAP
 
     def update(self, dt: float) -> None:
-        """Tăng con trỏ, sinh mọi chướng ngại vật đã tới lượt (một khung dt lớn có thể sinh nhiều cái).
-
-        Sinh xong mà hàng đợi trống thì xin pattern.
-        """
+        """Sinh mọi chướng ngại vật đã tới lượt, rồi xin thêm pattern nếu hàng đợi trống."""
         self._cursor += settings.PLAYER_SPEED * dt
         while True:
             if self._pattern is None:
                 if not self._queue:
-                    # Không có pattern: kẹp con trỏ ở 0 để pattern tới muộn sinh ngay ở mép phải.
-                    # Con trỏ âm (đang nghỉ PATTERN_GAP) thì giữ nguyên
+                    # Kẹp con trỏ ở 0 để pattern tới muộn sinh ngay ở mép phải
                     self._cursor = min(self._cursor, 0.0)
                     break
                 self._pattern, self._index = self._queue.popleft(), 0
             item = self._pattern.items[self._index]
             if item.x > self._cursor:
                 break
-            # Đoạn chướng ngại vật lẽ ra đã trôi trong khung này, tính theo tốc độ thật của nhân vật
+            # Đoạn chướng ngại vật lẽ ra đã trôi trong khung này
             overshoot = (self._cursor - item.x) * self._player.speed / settings.PLAYER_SPEED
             obstacle = self._pool.acquire()
             obstacle.reset(
@@ -189,25 +159,22 @@ class ObstacleSpawner:
             obstacle.add(*self._groups)
             self._index += 1
             if self._index == len(self._pattern.items):
-                # Hết pattern: nghỉ PATTERN_GAP rồi mới tới pattern sau. Lùi con trỏ ít nhất 1 px
-                # để vòng lặp luôn dừng, kể cả khi ai đó đặt PATTERN_GAP = 0
+                # Nghỉ PATTERN_GAP rồi mới tới pattern sau. Lùi ít nhất 1 px để vòng lặp luôn dừng
                 self._cursor -= max(self._pattern.items[-1].x + settings.PATTERN_GAP, 1.0)
                 self._pattern = None
-        # Hàng đợi trống thì xin ngay (kể cả lúc vừa lấy pattern cuối ra, để Manager có trọn một
-        # pattern để trả lời); vẫn trống thì PATTERN_REQUEST_RETRY giây sau xin lại
+        # Xin ngay lúc vừa lấy pattern cuối ra, để Manager có trọn một pattern để trả lời
         if self._queue:
             self._retry_in = 0.0
         else:
             self._retry_in -= dt
             if self._retry_in <= 0:
-                self._bus.send(Channel.CORE, PatternRequested())  # Manager có thể không trả lời
+                self._bus.send(Channel.CORE, PatternRequested())
                 self._retry_in = settings.PATTERN_REQUEST_RETRY
 
     def _on_patterns_added(self, event: PatternsAdded) -> None:
-        """Nhận pattern từ Game Manager: kiểm tra từng cái rồi xếp các pattern đúng vào cuối hàng đợi.
+        """Xếp các pattern đúng vào cuối hàng đợi; pattern sai thì bỏ và in cảnh báo.
 
-        Chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên không gọi pygame.
-        Pattern sai thì bỏ pattern đó và in một dòng cảnh báo; các pattern đúng vẫn được xếp.
+        Chạy trên luồng của channel MANAGER nên không được gọi pygame.
         """
         if not isinstance(event.patterns, (list, tuple)):
             _warn("PatternsAdded from Game Manager skipped: patterns must be a tuple of Pattern")
@@ -223,7 +190,7 @@ class ObstacleSpawner:
         self._queue.extend(accepted)
 
     def _bottom_for(self, item: PatternItem) -> float:
-        """Toạ độ y của đáy chướng ngại vật: loại quyết định đặt trên mặt đất hay trên trời."""
+        """Toạ độ y của đáy chướng ngại vật."""
         if self._catalog[item.id].type == "ground":
             return self._ground_y
         if item.height == "low":
@@ -232,17 +199,14 @@ class ObstacleSpawner:
 
 
 def _placeholder(index: int) -> pygame.Surface:
-    """Khối xám thay cho khung hình thứ `index`; khung chẵn nhạt, khung lẻ đậm để vẫn thấy đang động."""
+    """Khối xám thay cho hình; khung chẵn nhạt, khung lẻ đậm để vẫn thấy đang động."""
     surface = pygame.Surface(settings.OBSTACLE_PLACEHOLDER_SIZE, pygame.SRCALPHA)
     surface.fill(settings.PLACEHOLDER_COLOR if index % 2 == 0 else settings.PLACEHOLDER_DARK)
     return surface
 
 
 def load_obstacle_images(catalog: dict[str, ObstacleDef]) -> dict[str, list[pygame.Surface]]:
-    """Nạp hình của mọi id trong danh mục một lần; thiếu hình thì dùng khối xám.
-
-    Phải gọi sau pygame.display.set_mode() vì load_image dùng convert_alpha().
-    """
+    """Nạp hình của mọi id trong danh mục; thiếu hình thì dùng khối xám."""
     return {
         obstacle.id: [load_image(name, _placeholder(index)) for index, name in enumerate(obstacle.frames)]
         for obstacle in catalog.values()

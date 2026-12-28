@@ -1,4 +1,4 @@
-"""HUD lúc đang chơi: tim ở góc trên bên trái, `LV`, `BEST`, `SCORE` canh phải cùng hàng (spec mục 2)."""
+"""HUD lúc đang chơi: tim bên trái, `LV`, `BEST`, `SCORE` bên phải (Docs/3_game_spec.md mục 2)."""
 
 import math
 
@@ -11,7 +11,7 @@ from game.core.stats import ManagerStats
 
 
 def _heart_points(width: int, height: int) -> list[tuple[float, float]]:
-    """Các điểm trên viền một hình trái tim vừa khung `width` × `height` (đường cong trái tim quen thuộc)."""
+    """Các điểm trên viền một hình trái tim vừa khung `width` × `height`."""
     points = []
     for i in range(48):
         t = 2 * math.pi * i / 48
@@ -23,7 +23,7 @@ def _heart_points(width: int, height: int) -> list[tuple[float, float]]:
 
 
 def _placeholder_heart(filled: bool) -> pygame.Surface:
-    """Tim vẽ thay khi thiếu hình: tim đầy tô PLACEHOLDER_DARK, tim rỗng chỉ có viền PLACEHOLDER_COLOR."""
+    """Tim vẽ thay khi thiếu hình: tim đầy tô kín, tim rỗng chỉ có viền."""
     surface = pygame.Surface(settings.HEART_SIZE, pygame.SRCALPHA)
     points = _heart_points(*settings.HEART_SIZE)
     if filled:
@@ -34,7 +34,7 @@ def _placeholder_heart(filled: bool) -> pygame.Surface:
 
 
 class Hearts:
-    """Hàng tim, HUD và bảng câu hỏi dùng chung. Phải tạo sau pygame.display.set_mode()."""
+    """Hàng tim, HUD và bảng câu hỏi dùng chung."""
 
     def __init__(self) -> None:
         self._full = load_image("heart_full.png", _placeholder_heart(filled=True))
@@ -45,9 +45,8 @@ class Hearts:
         return max_lives * (settings.HEART_SIZE[0] + settings.HEART_GAP) - settings.HEART_GAP
 
     def draw(self, surface: pygame.Surface, lives: tuple[int, int], topleft: tuple[int, int]) -> None:
-        """Vẽ cặp `(lives, max_lives)`: `lives` tim đầy rồi tới tim rỗng, bắt đầu từ `topleft`."""
+        """Vẽ cặp `(lives, max_lives)`: tim đầy trước, tim rỗng sau."""
         count, max_lives = lives
-        # Manager gửi số tim ngoài khoảng 0..max_lives thì kẹp lại cho nằm trong khoảng
         full = min(max(count, 0), max_lives)
         for i in range(max_lives):
             image = self._full if i < full else self._empty
@@ -55,10 +54,7 @@ class Hearts:
 
 
 class Hud:
-    """Vẽ HUD: điểm do Core đếm, các số khác là số mới nhất trong ManagerStats. Số nào chưa có thì bỏ phần đó.
-
-    Phải tạo sau pygame.display.set_mode() vì nạp hình có convert_alpha().
-    """
+    """Vẽ HUD. Số nào Game Manager chưa gửi thì bỏ phần đó."""
 
     def __init__(self, stats: ManagerStats, score: RunScore) -> None:
         self.stats = stats
@@ -67,7 +63,6 @@ class Hud:
         self.hearts = Hearts()
 
     def draw(self, surface: pygame.Surface) -> None:
-        """Vẽ hàng tim rồi dòng chữ `LV ...   BEST ...   SCORE ...` lên `surface`."""
         # Đọc cặp một lần: luồng của bus có thể ghi cặp mới giữa chừng
         lives = self.stats.lives
         if lives is not None:
@@ -81,10 +76,8 @@ class Hud:
             parts.append(f"BEST {high_score}")
         parts.append("SCORE ")
         score = str(self.score.value)
-        # Chữ số "1" hẹp hơn các chữ số khác. Chừa chỗ cho điểm như thể chữ số nào cũng rộng bằng "0",
-        # để LV và BEST đứng yên khi điểm tăng liên tục
+        # Chừa chỗ như thể chữ số nào cũng rộng bằng "0", để LV và BEST đứng yên khi điểm tăng
         score_left = settings.WIDTH - settings.HUD_MARGIN - self.font.size("0" * len(score))[0]
-        # Canh giữa theo chiều dọc với hàng tim
         middle = settings.HUD_MARGIN + settings.HEART_SIZE[1] // 2
         labels = self.font.render("   ".join(parts), True, settings.TEXT_COLOR)
         surface.blit(labels, labels.get_rect(midright=(score_left, middle)))

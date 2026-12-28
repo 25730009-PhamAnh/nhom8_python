@@ -1,8 +1,4 @@
-"""Unit test cho module event (`game/events/`).
-
-Chạy ở thư mục gốc của repo: `python -m unittest -v`.
-Chỉ module event có unit test (Anh quyết định); Game Core kiểm tra bằng cách chạy game.
-"""
+"""Unit test cho module event. Chạy ở thư mục gốc: `python -m unittest -v`."""
 
 import contextlib
 import io
@@ -86,7 +82,6 @@ class EventBusTest(unittest.TestCase):
 
     def test_every_call_returns_the_same_bus(self) -> None:
         self.bus.listen(Channel.CORE, self.ping_handler("a"))
-        # Lỡ module nào tự gọi EventBus() sau đó thì vẫn là bus chung, handler cũ còn nguyên
         other = EventBus()
         self.assertIs(other, self.bus)
         other.send(Channel.CORE, Ping(1))

@@ -1,8 +1,4 @@
-"""Giữ thứ mới nhất mà Game Manager gửi về: tim, cấp độ, tốc độ, điểm cao, số px mỗi điểm, câu hỏi và kết quả thua.
-
-Core không tự đặt ra hay tự đổi số nào ở đây. Điểm của lượt do Core đếm, nằm ở score.py.
-Python thuần, không import pygame.
-"""
+"""Thứ mới nhất Game Manager gửi về: tim, cấp độ, tốc độ, điểm cao, câu hỏi, kết quả thua..."""
 
 import math
 import sys
@@ -25,7 +21,7 @@ from game.events.definitions import (
 
 
 def _is_int(value: object) -> bool:
-    """`int` thật, không tính `bool` (trong Python `True` cũng là một `int`)."""
+    """`int` thật, không tính `bool`."""
     return isinstance(value, int) and not isinstance(value, bool)
 
 
@@ -35,12 +31,12 @@ def _is_score(value: object) -> bool:
 
 
 def _is_positive(value: object) -> bool:
-    """`int` hoặc `float` lớn hơn 0; `bool`, NaN và Infinity không tính."""
+    """Số lớn hơn 0; `bool`, NaN và Infinity không tính."""
     return isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < math.inf
 
 
 def _question_problem(event: ShowQuiz) -> str | None:
-    """Trả lý do câu hỏi trong ShowQuiz không hiện được, hoặc None nếu dùng được."""
+    """Lý do câu hỏi không hiện được, hoặc None nếu dùng được."""
     if not all(isinstance(text, str) for text in (event.level, event.topic, event.text)):
         return "level, topic and text must be str"
     choices = event.choices
@@ -54,19 +50,16 @@ def _question_problem(event: ShowQuiz) -> str | None:
 
 
 def _skip(event: object, reason: str) -> None:
-    """In cảnh báo ra stderr, kèm dữ liệu đã nhận, khi bỏ một event."""
+    """In cảnh báo khi bỏ một event."""
     print(f"Warning: {event!r} from Game Manager skipped: {reason}", file=sys.stderr)
 
 
 class ManagerStats:
-    """Nghe 9 event trên Channel.MANAGER và giữ số mới nhất của từng thứ.
+    """Nghe Channel.MANAGER và giữ số mới nhất của từng thứ, chưa nhận thì là None.
 
-    Số nào chưa nhận thì là None, và phần đó chưa vẽ.
-    Handler chạy trên luồng của channel MANAGER, không phải vòng lặp game, nên chỉ ghi giá trị vào thuộc tính.
-    Mỗi event ghi đúng một thuộc tính: tim ghi một cặp `(lives, max_lives)` để vòng lặp game không đọc lệch nhau.
-    Dữ liệu sai thì bỏ event đó, in một dòng cảnh báo và giữ số cũ. Riêng GameOver mỗi lượt chỉ gửi một lần,
-    bỏ đi thì lượt không bao giờ kết thúc, nên vẫn nhận và chỉ thay phần sai. ShowQuiz cũng vậy: bỏ đi thì
-    game đứng yên chờ mãi, nên câu hỏi không hiện được thì coi như Quiz không có câu nào (`quiz_error`).
+    Handler chạy trên luồng của channel, không phải vòng lặp game, nên chỉ ghi giá trị vào thuộc tính.
+    Dữ liệu sai thì in cảnh báo và giữ số cũ. Riêng GameOver sai vẫn nhận và chỉ thay phần sai, ShowQuiz sai thì
+    coi như Quiz không có câu nào: bỏ hẳn hai event này là game đứng yên mãi.
     """
 
     def __init__(self, bus: EventBus) -> None:
@@ -76,12 +69,11 @@ class ManagerStats:
         self.high_score: int | None = None
         self.pixels_per_point: float | None = None
         self.quiz_error = False  # True thì không có câu hỏi nào, không chơi được
-        # Kết quả thua đang chờ vòng lặp game xử lý. Luồng của bus thêm vào, vòng lặp game lấy ra:
-        # deque làm hai việc này an toàn khi chạy ở hai luồng khác nhau
+        # Đang chờ vòng lặp game xử lý. Luồng của bus thêm vào, vòng lặp game lấy ra: deque an toàn cho việc này
         self._game_over: deque[GameOver] = deque(maxlen=1)
-        self._show_quiz: deque[ShowQuiz] = deque(maxlen=1)  # câu hỏi đang chờ hiện, giống _game_over
-        self._run_resumed: deque[RunResumed] = deque(maxlen=1)  # lệnh chạy tiếp sau khi trả lời sai, giống _game_over
-        # Đã nhận LivesChanged của lượt này chưa. Chưa thì GameOver nhận được là của lượt trước tới trễ
+        self._show_quiz: deque[ShowQuiz] = deque(maxlen=1)
+        self._run_resumed: deque[RunResumed] = deque(maxlen=1)
+        # Chưa nhận LivesChanged của lượt này thì GameOver vừa tới là của lượt trước
         self._lives_received = False
         bus.listen(Channel.MANAGER, self._on_lives_changed)
         bus.listen(Channel.MANAGER, self._on_level_changed)
@@ -116,10 +108,7 @@ class ManagerStats:
         return True
 
     def start_run(self) -> None:
-        """Quên số của lượt trước, trừ điểm cao và số px mỗi điểm.
-
-        Phải gọi trước khi gửi RunStarted, để không xoá nhầm số mới.
-        """
+        """Quên số của lượt trước, trừ điểm cao và số px mỗi điểm. Phải gọi trước khi gửi RunStarted."""
         self._lives_received = False
         self._game_over.clear()
         self._show_quiz.clear()
