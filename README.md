@@ -79,6 +79,16 @@ python -m quiz_manager.setup_database
 
 Lệnh tự tạo database và bảng `questions`, rồi nạp 100 câu từ `data/quiz/questions.json` khi bảng còn trống. Chạy lại sẽ giữ nguyên câu hỏi hiện có, không nạp trùng và luôn in số câu trong bảng. Nếu thiếu cấu hình, hãy tạo `data/database.json` từ file mẫu; nếu không kết nối được, kiểm tra MySQL đang chạy và thông tin tài khoản trong file cấu hình.
 
+## Mở Quiz Manager
+
+Sau khi đã cài MySQL, tạo `data/database.json` và chạy `python -m quiz_manager.setup_database`, mở trang danh sách câu hỏi bằng lệnh:
+
+```bash
+python -m quiz_manager
+```
+
+Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Trang hiển thị cấp độ, loại, nội dung câu hỏi, đáp án đúng và tổng số câu; trang chỉ lắng nghe trên máy cục bộ. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang sẽ hiện hướng dẫn cấu hình và lệnh khởi tạo database.
+
 ## Chạy
 
 Mỗi lần mở terminal mới phải kích hoạt lại môi trường ảo rồi mới chạy game.
@@ -211,7 +221,8 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
 │   └── events/      gửi và nhận event giữa các module (#24)
-├── quiz_manager/    khởi tạo database câu hỏi MySQL
+├── quiz_manager/    trang xem câu hỏi và khởi tạo database MySQL
+│   └── templates/   giao diện Quiz Manager
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao

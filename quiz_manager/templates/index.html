@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Manager{% endblock %}
+
+{% block content %}
+  <header>
+    <h1>Quiz Manager</h1>
+    <div class="count">{{ total }} câu</div>
+  </header>
+
+  <section class="card" aria-label="Danh sách câu hỏi">
+    {% if questions %}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Cấp</th>
+            <th scope="col">Loại</th>
+            <th scope="col">Câu hỏi</th>
+            <th scope="col">Đáp án đúng</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for question in questions %}
+            <tr>
+              <td class="level">{{ question.level }}</td>
+              <td class="topic">{{ question.topic }}</td>
+              <td>{{ question.question }}</td>
+              <td class="answer">{{ question.answer_text }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="empty">Chưa có câu hỏi nào.</div>
+    {% endif %}
+  </section>
+{% endblock %}
