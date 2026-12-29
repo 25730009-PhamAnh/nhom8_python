@@ -18,6 +18,7 @@
             <th scope="col">Loại</th>
             <th scope="col">Câu hỏi</th>
             <th scope="col">Đáp án đúng</th>
+            <th scope="col">Thao tác</th>
           </tr>
         </thead>
         <tbody>
@@ -27,6 +28,15 @@
               <td class="topic">{{ question.topic }}</td>
               <td>{{ question.question }}</td>
               <td class="answer">{{ question.answer_text }}</td>
+              <td>
+                <div class="row-actions">
+                  <a class="button" href="{{ url_for('edit_question', question_id=question.id) }}">Sửa</a>
+                  <form method="post" action="{{ url_for('remove_question', question_id=question.id) }}"
+                        onsubmit="return confirm('Bạn có chắc muốn xoá câu hỏi này?');">
+                    <button class="button button-danger" type="submit">Xoá</button>
+                  </form>
+                </div>
+              </td>
             </tr>
           {% endfor %}
         </tbody>

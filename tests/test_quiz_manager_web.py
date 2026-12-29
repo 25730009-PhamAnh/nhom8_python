@@ -10,7 +10,10 @@ from quiz_manager.__main__ import main
 from quiz_manager.repository import (
     DuplicateQuestionError,
     create_question,
+    delete_question,
+    get_question,
     list_questions,
+    update_question,
 )
 from quiz_manager.validator import validate_question
 
@@ -157,6 +160,139 @@ class QuizManagerPageTest(unittest.TestCase):
             }
         )
 
+    def test_list_has_edit_link_and_post_delete_confirmation(self) -> None:
+        question = {
+            "id": 17,
+            "level": "B1",
+            "topic": "GRAMMAR",
+            "question": "Question?",
+            "answer_text": "one",
+        }
+        with mock.patch("quiz_manager.app.list_questions", return_value=([question], 1)):
+            page = self.client.get("/").get_data(as_text=True)
+
+        self.assertIn('href="/questions/17/edit"', page)
+        self.assertIn('method="post"', page)
+        self.assertIn('action="/questions/17/delete"', page)
+        self.assertIn("confirm(", page)
+
+    def test_edit_get_prefills_existing_question(self) -> None:
+        existing = {
+            "id": 17,
+            "level": "B1",
+            "topic": "GRAMMAR",
+            "question": "Existing question?",
+            "choice_1": "one",
+            "choice_2": "two",
+            "choice_3": "three",
+            "choice_4": "four",
+            "answer": 3,
+        }
+        with (
+            mock.patch("quiz_manager.app.get_question", return_value=existing),
+            mock.patch("quiz_manager.app.update_question") as update,
+        ):
+            response = self.client.get("/questions/17/edit")
+
+        page = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Sửa câu hỏi", page)
+        self.assertIn('value="Existing question?"', page)
+        self.assertIn('value="three"', page)
+        self.assertRegex(page, r'name="answer" value="3"\s+checked')
+        update.assert_not_called()
+
+    def test_editing_same_question_is_saved_without_duplicate_error(self) -> None:
+        existing = {
+            "id": 17,
+            "level": "B1",
+            "topic": "GRAMMAR",
+            "question": "Existing question?",
+            "choice_1": "one",
+            "choice_2": "two",
+            "choice_3": "three",
+            "choice_4": "four",
+            "answer": 3,
+        }
+        form_data = {
+            "level": "B1",
+            "topic": "GRAMMAR",
+            "question": "Existing question?",
+            "choice_1": "one",
+            "choice_2": "two",
+            "choice_3": "three",
+            "choice_4": "four",
+            "answer": "3",
+        }
+        with (
+            mock.patch("quiz_manager.app.get_question", return_value=existing),
+            mock.patch("quiz_manager.app.update_question", return_value=True) as update,
+        ):
+            response = self.client.post("/questions/17/edit", data=form_data)
+
+        self.assertEqual(response.status_code, 302)
+        update.assert_called_once()
+        self.assertEqual(update.call_args.args[0], 17)
+        self.assertEqual(update.call_args.args[1]["question"], "Existing question?")
+
+    def test_editing_question_deleted_in_another_tab_shows_not_found(self) -> None:
+        existing = {
+            "id": 17,
+            "level": "B1",
+            "topic": "GRAMMAR",
+            "question": "Existing question?",
+            "choice_1": "one",
+            "choice_2": "two",
+            "choice_3": "three",
+            "choice_4": "four",
+            "answer": 3,
+        }
+        with (
+            mock.patch("quiz_manager.app.get_question", return_value=existing),
+            mock.patch("quiz_manager.app.update_question", return_value=False),
+        ):
+            response = self.client.post(
+                "/questions/17/edit",
+                data={
+                    "level": "B1",
+                    "topic": "GRAMMAR",
+                    "question": "Existing question?",
+                    "choice_1": "one",
+                    "choice_2": "two",
+                    "choice_3": "three",
+                    "choice_4": "four",
+                    "answer": "3",
+                },
+            )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("Không còn câu này.", response.get_data(as_text=True))
+
+    def test_edit_missing_question_shows_not_found(self) -> None:
+        with mock.patch("quiz_manager.app.get_question", return_value=None):
+            response = self.client.get("/questions/17/edit")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("Không còn câu này.", response.get_data(as_text=True))
+
+    def test_delete_is_post_only_and_missing_question_is_reported(self) -> None:
+        with mock.patch("quiz_manager.app.delete_question", return_value=False) as delete:
+            get_response = self.client.get("/questions/17/delete")
+            post_response = self.client.post("/questions/17/delete")
+
+        self.assertEqual(get_response.status_code, 405)
+        self.assertEqual(post_response.status_code, 404)
+        self.assertIn("Không còn câu này.", post_response.get_data(as_text=True))
+        delete.assert_called_once_with(17)
+
+    def test_delete_success_redirects_to_updated_list(self) -> None:
+        with mock.patch("quiz_manager.app.delete_question", return_value=True) as delete:
+            response = self.client.post("/questions/17/delete")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.location, "/")
+        delete.assert_called_once_with(17)
+
 
 class QuestionRepositoryTest(unittest.TestCase):
     def test_selects_correct_answer_text_and_total_count(self) -> None:
@@ -251,6 +387,87 @@ class QuestionRepositoryTest(unittest.TestCase):
 
         connection.rollback.assert_called_once()
         connection.commit.assert_not_called()
+
+    def test_get_question_uses_parameterized_id(self) -> None:
+        connection = mock.Mock()
+        cursor = mock.Mock()
+        cursor.fetchone.return_value = {"id": 17, "question": "Question?"}
+        connection.cursor.return_value = cursor
+        with mock.patch("quiz_manager.repository.connect", return_value=connection):
+            question = get_question(17)
+
+        self.assertEqual(question["id"], 17)
+        sql, params = cursor.execute.call_args.args
+        self.assertIn("WHERE id = %s", sql)
+        self.assertEqual(params, (17,))
+        cursor.close.assert_called_once()
+        connection.close.assert_called_once()
+
+    def test_update_question_commits_unchanged_existing_row(self) -> None:
+        question, errors = validate_question(
+            {
+                "level": "B1",
+                "topic": "GRAMMAR",
+                "question": "Same question",
+                "choice_1": "one",
+                "choice_2": "two",
+                "choice_3": "three",
+                "choice_4": "four",
+                "answer": "3",
+            }
+        )
+        self.assertEqual(errors, {})
+        self.assertIsNotNone(question)
+
+        connection = mock.Mock()
+        cursor = mock.Mock()
+        cursor.rowcount = 0
+        cursor.fetchone.return_value = {"id": 17}
+        connection.cursor.return_value = cursor
+        with mock.patch("quiz_manager.repository.connect", return_value=connection):
+            updated = update_question(17, question)
+
+        self.assertTrue(updated)
+        update_sql, update_params = cursor.execute.call_args_list[0].args
+        self.assertIn("UPDATE questions", update_sql)
+        self.assertIn("WHERE id = %s", update_sql)
+        self.assertEqual(update_params[-1], 17)
+        self.assertEqual(cursor.execute.call_args_list[1].args, ("SELECT id FROM questions WHERE id = %s", (17,)))
+        connection.commit.assert_called_once()
+
+    def test_update_missing_row_returns_false_and_delete_uses_id_parameter(self) -> None:
+        question, errors = validate_question(
+            {
+                "level": "B1",
+                "topic": "GRAMMAR",
+                "question": "Question",
+                "choice_1": "one",
+                "choice_2": "two",
+                "choice_3": "three",
+                "choice_4": "four",
+                "answer": "1",
+            }
+        )
+        self.assertEqual(errors, {})
+        self.assertIsNotNone(question)
+
+        update_connection = mock.Mock()
+        update_cursor = mock.Mock()
+        update_cursor.rowcount = 0
+        update_cursor.fetchone.return_value = None
+        update_connection.cursor.return_value = update_cursor
+        with mock.patch("quiz_manager.repository.connect", return_value=update_connection):
+            self.assertFalse(update_question(17, question))
+
+        delete_connection = mock.Mock()
+        delete_cursor = mock.Mock()
+        delete_cursor.rowcount = 0
+        delete_connection.cursor.return_value = delete_cursor
+        with mock.patch("quiz_manager.repository.connect", return_value=delete_connection):
+            self.assertFalse(delete_question(17))
+
+        self.assertEqual(delete_cursor.execute.call_args.args, ("DELETE FROM questions WHERE id = %s", (17,)))
+        delete_connection.commit.assert_called_once()
 
 
 if __name__ == "__main__":

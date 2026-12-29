@@ -73,3 +73,75 @@ def create_question(question: CleanQuestion) -> int:
             cursor.close()
     finally:
         connection.close()
+
+
+def get_question(question_id: int) -> dict[str, Any] | None:
+    """Lấy câu hỏi có sẵn để hiển thị trong form sửa."""
+    connection = connect()
+    try:
+        cursor = connection.cursor(dictionary=True)
+        try:
+            cursor.execute(
+                "SELECT id, level, topic, question, choice_1, choice_2, "
+                "choice_3, choice_4, answer FROM questions WHERE id = %s",
+                (question_id,),
+            )
+            return cursor.fetchone()
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+
+def update_question(question_id: int, question: CleanQuestion) -> bool:
+    """Cập nhật câu hỏi; trả False nếu câu đã bị xoá."""
+    sql = (
+        "UPDATE questions SET level = %s, topic = %s, question = %s, "
+        "choice_1 = %s, choice_2 = %s, choice_3 = %s, choice_4 = %s, answer = %s "
+        "WHERE id = %s"
+    )
+    params = (
+        question["level"],
+        question["topic"],
+        question["question"],
+        *question["choices"],
+        question["answer"],
+        question_id,
+    )
+    connection = connect()
+    try:
+        cursor = connection.cursor()
+        try:
+            cursor.execute(sql, params)
+            if cursor.rowcount > 0:
+                connection.commit()
+                return True
+
+            cursor.execute("SELECT id FROM questions WHERE id = %s", (question_id,))
+            question_still_exists = cursor.fetchone() is not None
+            connection.commit()
+            return question_still_exists
+        except mysql.connector.IntegrityError as error:
+            connection.rollback()
+            if getattr(error, "errno", None) == _ERR_DUPLICATE_ENTRY:
+                raise DuplicateQuestionError("Câu hỏi này đã tồn tại trong database.") from error
+            raise
+        finally:
+            cursor.close()
+    finally:
+        connection.close()
+
+
+def delete_question(question_id: int) -> bool:
+    """Xoá câu hỏi theo ID; trả False nếu câu đã bị xoá."""
+    connection = connect()
+    try:
+        cursor = connection.cursor()
+        try:
+            cursor.execute("DELETE FROM questions WHERE id = %s", (question_id,))
+            connection.commit()
+            return cursor.rowcount > 0
+        finally:
+            cursor.close()
+    finally:
+        connection.close()

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Thêm câu hỏi · Quiz Manager{% endblock %}
+{% block title %}{{ title }} · Quiz Manager{% endblock %}
 
 {% block content %}
   <section class="card form-card">
-    <h2>Thêm câu hỏi</h2>
-    <form method="post" action="{{ url_for('new_question') }}">
+    <h2>{{ title }}</h2>
+    <form method="post" action="{{ action_url }}">
       <div class="form-row">
         <div class="field">
           <label for="level">Cấp độ</label>
@@ -61,7 +61,7 @@
 
       <div class="form-actions">
         <a class="cancel" href="{{ url_for('index') }}">Huỷ</a>
-        <button class="button" type="submit">Lưu</button>
+        <button class="button" type="submit">{{ submit_label }}</button>
       </div>
     </form>
   </section>
