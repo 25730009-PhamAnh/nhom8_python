@@ -1,1 +1,2 @@
 pygame-ce==2.5.8
+mysql-connector-python>=9.0,<10.0
