@@ -46,6 +46,39 @@ class QuizManagerPageTest(unittest.TestCase):
         self.assertIn("She has lived here ___ 2015.", page)
         self.assertIn("since", page)
 
+    def test_filter_values_are_applied_and_preserved_with_clear_action(self) -> None:
+        question = {
+            "id": 8,
+            "level": "B1",
+            "topic": "GRAMMAR",
+            "question": "Find ___ here",
+            "answer_text": "one",
+        }
+        with mock.patch(
+            "quiz_manager.app.list_questions",
+            return_value=([question], 12),
+        ) as list_filtered:
+            response = self.client.get("/?q=___&level=B1&topic=GRAMMAR")
+
+        page = response.get_data(as_text=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("12 câu", page)
+        self.assertIn('value="___"', page)
+        self.assertIn('<option value="B1" selected>', page)
+        self.assertIn('<option value="GRAMMAR" selected>', page)
+        self.assertIn('href="/"', page)
+        self.assertIn("Bỏ lọc", page)
+        list_filtered.assert_called_once_with(keyword="___", level="B1", topic="GRAMMAR")
+
+    def test_empty_filtered_results_are_explained(self) -> None:
+        with mock.patch("quiz_manager.app.list_questions", return_value=([], 0)):
+            response = self.client.get("/?q=missing")
+
+        self.assertIn(
+            "Không có câu hỏi nào khớp với điều kiện lọc.",
+            response.get_data(as_text=True),
+        )
+
     def test_empty_database_shows_explicit_empty_state(self) -> None:
         with mock.patch("quiz_manager.app.list_questions", return_value=([], 0)):
             response = self.client.get("/")
@@ -321,6 +354,26 @@ class QuestionRepositoryTest(unittest.TestCase):
         self.assertIn("SELECT COUNT(*) AS total", statements[1])
         cursor.close.assert_called_once()
         connection.close.assert_called_once()
+
+    def test_combined_filters_use_parameters_and_treat_wildcards_literally(self) -> None:
+        connection = mock.Mock()
+        cursor = mock.Mock()
+        cursor.fetchall.return_value = []
+        cursor.fetchone.return_value = {"total": 0}
+        connection.cursor.return_value = cursor
+        with mock.patch("quiz_manager.repository.connect", return_value=connection):
+            questions, total = list_questions(keyword="_%", level="B1", topic="GRAMMAR")
+
+        self.assertEqual(questions, [])
+        self.assertEqual(total, 0)
+        list_sql, list_params = cursor.execute.call_args_list[0].args
+        count_sql, count_params = cursor.execute.call_args_list[1].args
+        self.assertIn("level = %s AND topic = %s", list_sql)
+        self.assertIn("LOCATE(LOWER(%s), LOWER(question)) > 0", list_sql)
+        self.assertIn("LOWER(question)", list_sql)
+        self.assertEqual(list_params, ["B1", "GRAMMAR", "_%"])
+        self.assertIn("LOCATE", count_sql)
+        self.assertEqual(count_params, list_params)
 
     def test_create_question_uses_parameters_and_commits(self) -> None:
         question, errors = validate_question(

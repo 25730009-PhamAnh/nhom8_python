@@ -94,12 +94,30 @@ def _question_form_response(
 @app.route("/")
 def index() -> str | tuple[str, int]:
     """Hiện danh sách câu hỏi hoặc hướng dẫn sửa lỗi kết nối database."""
+    keyword = request.args.get("q", "").strip()
+    level = request.args.get("level", "").strip().upper()
+    topic = request.args.get("topic", "").strip().upper()
+    if level not in LEVELS:
+        level = ""
+    if topic not in TOPICS:
+        topic = ""
+
     try:
-        questions, total = list_questions()
+        questions, total = list_questions(keyword=keyword, level=level, topic=topic)
     except (FileNotFoundError, ValueError, mysql.connector.Error) as error:
         return _database_error_response(error)
 
-    return render_template("index.html", questions=questions, total=total)
+    return render_template(
+        "index.html",
+        questions=questions,
+        total=total,
+        keyword=keyword,
+        selected_level=level,
+        selected_topic=topic,
+        levels=LEVELS,
+        topics=TOPICS,
+        has_filters=bool(keyword or level or topic),
+    )
 
 
 @app.route("/questions/new", methods=["GET", "POST"])

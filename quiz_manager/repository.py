@@ -14,14 +14,31 @@ class DuplicateQuestionError(Exception):
     """Câu hỏi trùng với một câu đã có trong database."""
 
 
-def list_questions() -> tuple[list[dict[str, Any]], int]:
-    """Trả về câu hỏi cùng nội dung đáp án đúng và tổng số câu."""
+def list_questions(
+    keyword: str = "",
+    level: str = "",
+    topic: str = "",
+) -> tuple[list[dict[str, Any]], int]:
+    """Trả về câu hỏi khớp bộ lọc cùng tổng số kết quả."""
+    conditions: list[str] = []
+    params: list[str] = []
+    if level:
+        conditions.append("level = %s")
+        params.append(level)
+    if topic:
+        conditions.append("topic = %s")
+        params.append(topic)
+    if keyword:
+        conditions.append("LOCATE(LOWER(%s), LOWER(question)) > 0")
+        params.append(keyword)
+
+    where_clause = f" WHERE {' AND '.join(conditions)}" if conditions else ""
     connection = connect()
     try:
         cursor = connection.cursor(dictionary=True)
         try:
             cursor.execute(
-                """
+                f"""
                 SELECT id, level, topic, question,
                        CASE answer
                            WHEN 1 THEN choice_1
@@ -30,11 +47,13 @@ def list_questions() -> tuple[list[dict[str, Any]], int]:
                            WHEN 4 THEN choice_4
                        END AS answer_text
                 FROM questions
+                {where_clause}
                 ORDER BY id
-                """
+                """,
+                params,
             )
             questions = list(cursor.fetchall())
-            cursor.execute("SELECT COUNT(*) AS total FROM questions")
+            cursor.execute(f"SELECT COUNT(*) AS total FROM questions{where_clause}", params)
             count_row = cursor.fetchone()
             return questions, int(count_row["total"])
         finally:
