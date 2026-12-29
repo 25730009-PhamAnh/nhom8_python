@@ -7,6 +7,7 @@
     <h1>Quiz Manager</h1>
     <div class="count">{{ total }} câu</div>
   </header>
+  <p><a class="button" href="{{ url_for('new_question') }}">Thêm câu hỏi</a></p>
 
   <section class="card" aria-label="Danh sách câu hỏi">
     {% if questions %}

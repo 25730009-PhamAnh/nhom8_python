@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Thêm câu hỏi · Quiz Manager{% endblock %}
+
+{% block content %}
+  <section class="card form-card">
+    <h2>Thêm câu hỏi</h2>
+    <form method="post" action="{{ url_for('new_question') }}">
+      <div class="form-row">
+        <div class="field">
+          <label for="level">Cấp độ</label>
+          <select id="level" name="level" required class="{% if errors.get('level') %}invalid{% endif %}">
+            {% for level in levels %}
+              <option value="{{ level }}" {% if form_data.level == level %}selected{% endif %}>{{ level }}</option>
+            {% endfor %}
+          </select>
+          {% for error in errors.get("level", []) %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="field">
+          <label for="topic">Loại</label>
+          <select id="topic" name="topic" required class="{% if errors.get('topic') %}invalid{% endif %}">
+            {% for topic in topics %}
+              <option value="{{ topic }}" {% if form_data.topic == topic %}selected{% endif %}>{{ topic }}</option>
+            {% endfor %}
+          </select>
+          {% for error in errors.get("topic", []) %}<span class="field-error">{{ error }}</span>{% endfor %}
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="question">Câu hỏi (tối đa {{ max_question_len }} ký tự)</label>
+        <input id="question" name="question" type="text" maxlength="{{ max_question_len }}"
+               value="{{ form_data.question }}" required
+               class="{% if errors.get('question') %}invalid{% endif %}"
+               aria-invalid="{{ 'true' if errors.get('question') else 'false' }}">
+        {% for error in errors.get("question", []) %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+
+      <div class="field">
+        <span class="choice-title">Đáp án (tối đa {{ max_choice_len }} ký tự mỗi lựa chọn)</span>
+        {% for index in range(1, 5) %}
+          {% set field = "choice_" ~ index %}
+          <div class="choice-row">
+            <label for="{{ field }}">
+              <input type="radio" name="answer" value="{{ index }}"
+                     {% if form_data.answer|string == index|string %}checked{% endif %}
+                     aria-invalid="{{ 'true' if errors.get('answer') else 'false' }}">
+              {{ index }}
+            </label>
+            <div>
+              <input id="{{ field }}" name="{{ field }}" type="text"
+                     maxlength="{{ max_choice_len }}" value="{{ form_data[field] }}" required
+                     class="{% if errors.get(field) %}invalid{% endif %}"
+                     aria-invalid="{{ 'true' if errors.get(field) else 'false' }}">
+              {% for error in errors.get(field, []) %}<span class="field-error">{{ error }}</span>{% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+        {% for error in errors.get("answer", []) %}<span class="field-error">{{ error }}</span>{% endfor %}
+      </div>
+
+      <div class="form-actions">
+        <a class="cancel" href="{{ url_for('index') }}">Huỷ</a>
+        <button class="button" type="submit">Lưu</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}
