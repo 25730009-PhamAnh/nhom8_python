@@ -34,6 +34,51 @@ Nếu dùng PowerShell mà bị báo lỗi `running scripts is disabled on this 
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
+## Khởi tạo database câu hỏi
+
+Game hiện vẫn lấy câu hỏi để chơi từ `data/quiz/questions.json`. MySQL được dùng để tạo kho câu hỏi cho Quiz Manager; chạy setup không đổi cách game hoạt động.
+
+Cài MySQL Server và khởi động dịch vụ:
+
+**macOS (Homebrew)**
+
+```bash
+brew install mysql
+brew services start mysql
+```
+
+**Windows**
+
+Tải và cài **MySQL Installer** từ [trang tải MySQL Community](https://dev.mysql.com/downloads/installer/). Chọn MySQL Server, đặt mật khẩu cho tài khoản `root` trong bước cấu hình và bảo đảm dịch vụ MySQL đang chạy. Nếu cần khởi động từ PowerShell, dùng tên service trên máy (thường là `MySQL80`):
+
+```powershell
+Start-Service MySQL80
+```
+
+Từ thư mục gốc repo, tạo file cấu hình riêng cho máy:
+
+**macOS / Linux**
+
+```bash
+cp data/database.example.json data/database.json
+```
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item data/database.example.json data/database.json
+```
+
+Sửa `data/database.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
+
+Sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`, chạy:
+
+```bash
+python -m quiz_manager.setup_database
+```
+
+Lệnh tự tạo database và bảng `questions`, rồi nạp 100 câu từ `data/quiz/questions.json` khi bảng còn trống. Chạy lại sẽ giữ nguyên câu hỏi hiện có, không nạp trùng và luôn in số câu trong bảng. Nếu thiếu cấu hình, hãy tạo `data/database.json` từ file mẫu; nếu không kết nối được, kiểm tra MySQL đang chạy và thông tin tài khoản trong file cấu hình.
+
 ## Chạy
 
 Mỗi lần mở terminal mới phải kích hoạt lại môi trường ảo rồi mới chạy game.
@@ -166,6 +211,7 @@ nhom8_python/
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
 │   └── events/      gửi và nhận event giữa các module (#24)
+├── quiz_manager/    khởi tạo database câu hỏi MySQL
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 ├── data/            bộ câu hỏi, game config, điểm cao
