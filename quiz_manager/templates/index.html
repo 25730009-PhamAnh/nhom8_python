@@ -1,38 +1,160 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz Manager</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; color: #222; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn { padding: 7px 14px; border: 1px solid #ccc; border-radius: 5px; background: #fff; cursor: pointer; text-decoration: none; color: #222; font-size: 14px; }
+    .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .count-badge { font-weight: bold; color: #1e40af; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; font-size: 14px; }
+    th { background: #f1f5f9; }
+    .error-box { display: none; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 14px; }
+    .empty-box { text-align: center; padding: 24px; color: #64748b; }
+    .manage-panel { display: none; margin-bottom: 16px; padding: 14px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; }
+    .manage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; background: #e2e8f0; padding: 4px 8px; border-radius: 4px; font-size: 13px; }
+    .tag button { border: none; background: transparent; cursor: pointer; font-weight: bold; color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Quiz Manager <span id="question-count" class="count-badge">(0 câu)</span></h1>
+    <div class="actions">
+      <button type="button" id="btn-toggle-meta" class="btn">Quản lý Cấp độ / Chủ đề</button>
+      <a href="/questions/new" class="btn btn-primary">+ Thêm câu hỏi</a>
+    </div>
+  </div>
 
-{% block title %}Quiz Manager{% endblock %}
+  <div id="error-box" class="error-box"></div>
 
-{% block content %}
-  <header>
-    <h1>Quiz Manager</h1>
-    <div class="count">{{ total }} câu</div>
-  </header>
-  <p><a class="button" href="{{ url_for('new_question') }}">Thêm câu hỏi</a></p>
+  <div id="manage-panel" class="manage-panel">
+    <div class="manage-grid">
+      <div>
+        <strong>Cấp độ (Level)</strong>
+        <div style="margin-top:6px; display:flex; gap:6px;">
+          <input type="text" id="new-level-name" placeholder="VD: C2" maxlength="20">
+          <button type="button" id="btn-add-level" class="btn btn-primary">Thêm</button>
+        </div>
+        <div id="level-tags" class="tag-list"></div>
+      </div>
+      <div>
+        <strong>Chủ đề (Topic)</strong>
+        <div style="margin-top:6px; display:flex; gap:6px;">
+          <input type="text" id="new-topic-name" placeholder="VD: READING" maxlength="50">
+          <button type="button" id="btn-add-topic" class="btn btn-primary">Thêm</button>
+        </div>
+        <div id="topic-tags" class="tag-list"></div>
+      </div>
+    </div>
+  </div>
 
-  <section class="card" aria-label="Danh sách câu hỏi">
-    {% if questions %}
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Cấp</th>
-            <th scope="col">Loại</th>
-            <th scope="col">Câu hỏi</th>
-            <th scope="col">Đáp án đúng</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for question in questions %}
-            <tr>
-              <td class="level">{{ question.level }}</td>
-              <td class="topic">{{ question.topic }}</td>
-              <td>{{ question.question }}</td>
-              <td class="answer">{{ question.answer_text }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <div class="empty">Chưa có câu hỏi nào.</div>
-    {% endif %}
-  </section>
-{% endblock %}
+  <table>
+    <thead>
+      <tr>
+        <th style="width:70px;">Cấp</th>
+        <th style="width:130px;">Loại</th>
+        <th>Câu hỏi</th>
+        <th style="width:180px;">Đáp án đúng</th>
+      </tr>
+    </thead>
+    <tbody id="question-tbody">
+      <tr><td colspan="4" class="empty-box">Đang tải dữ liệu...</td></tr>
+    </tbody>
+  </table>
+
+  <script>
+    function showError(msg, hint) {
+      let html = "<strong>Lỗi:</strong> " + $("<div>").text(msg).html();
+      if (hint) html += "<br><small>" + $("<div>").text(hint).html() + "</small>";
+      $("#error-box").html(html).show();
+    }
+
+    function loadLevelsAndTopics() {
+      $.get("/api/levels").done(function (res) {
+        const $tags = $("#level-tags").empty();
+        res.items.forEach(function (lv) {
+          const $tag = $('<span class="tag"></span>').text(lv.name);
+          const $del = $('<button type="button">&times;</button>').click(function () {
+            if (!confirm("Xóa cấp độ '" + lv.name + "'?")) return;
+            $.ajax({ url: "/api/levels/" + lv.id, method: "DELETE" })
+              .done(loadLevelsAndTopics)
+              .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể xóa."); });
+          });
+          $tags.append($tag.append($del));
+        });
+      });
+
+      $.get("/api/topics").done(function (res) {
+        const $tags = $("#topic-tags").empty();
+        res.items.forEach(function (tp) {
+          const $tag = $('<span class="tag"></span>').text(tp.name);
+          const $del = $('<button type="button">&times;</button>').click(function () {
+            if (!confirm("Xóa chủ đề '" + tp.name + "'?")) return;
+            $.ajax({ url: "/api/topics/" + tp.id, method: "DELETE" })
+              .done(loadLevelsAndTopics)
+              .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể xóa."); });
+          });
+          $tags.append($tag.append($del));
+        });
+      });
+    }
+
+    function loadQuestions() {
+      $.get("/api/questions")
+        .done(function (res) {
+          $("#error-box").hide();
+          $("#question-count").text("(" + res.count + " câu)");
+          const $tbody = $("#question-tbody").empty();
+
+          if (res.items.length === 0) {
+            $tbody.append('<tr><td colspan="4" class="empty-box">Chưa có câu hỏi nào trong cơ sở dữ liệu.</td></tr>');
+            return;
+          }
+
+          res.items.forEach(function (item) {
+            const $tr = $("<tr>");
+            $tr.append($("<td>").text(item.level));
+            $tr.append($("<td>").text(item.topic));
+            $tr.append($("<td>").text(item.question_text));
+            $tr.append($("<td>").text(item.correct_text));
+            $tbody.append($tr);
+          });
+        })
+        .fail(function (xhr) {
+          const data = xhr.responseJSON || {};
+          showError(data.error || "Không thể tải danh sách câu hỏi.", data.hint);
+        });
+    }
+
+    $(function () {
+      $("#btn-toggle-meta").click(function () { $("#manage-panel").slideToggle(150); });
+
+      $("#btn-add-level").click(function () {
+        const name = $("#new-level-name").val().trim();
+        if (!name) return;
+        $.ajax({ url: "/api/levels", method: "POST", contentType: "application/json", data: JSON.stringify({ name: name }) })
+          .done(function () { $("#new-level-name").val(""); $("#error-box").hide(); loadLevelsAndTopics(); })
+          .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể thêm cấp độ."); });
+      });
+
+      $("#btn-add-topic").click(function () {
+        const name = $("#new-topic-name").val().trim();
+        if (!name) return;
+        $.ajax({ url: "/api/topics", method: "POST", contentType: "application/json", data: JSON.stringify({ name: name }) })
+          .done(function () { $("#new-topic-name").val(""); $("#error-box").hide(); loadLevelsAndTopics(); })
+          .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể thêm chủ đề."); });
+      });
+
+      loadLevelsAndTopics();
+      loadQuestions();
+    });
+  </script>
+</body>
+</html>
