@@ -5,13 +5,15 @@
   <title>Quiz Manager</title>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; color: #222; }
+    body { font-family: Arial, sans-serif; max-width: 1000px; margin: 24px auto; padding: 0 16px; color: #222; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .actions { display: flex; gap: 8px; align-items: center; }
     .btn { padding: 7px 14px; border: 1px solid #ccc; border-radius: 5px; background: #fff; cursor: pointer; text-decoration: none; color: #222; font-size: 14px; }
     .btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
     .btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
-    .count-badge { font-weight: bold; color: #1e40af; }
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .filter-bar input, .filter-bar select { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 14px; }
+    .count-badge { margin-left: auto; font-weight: bold; color: #1e40af; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
     th, td { border: 1px solid #e2e8f0; padding: 9px 10px; text-align: left; font-size: 14px; }
     th { background: #f1f5f9; }
@@ -26,15 +28,17 @@
 </head>
 <body>
   <div class="topbar">
-    <h1>Quiz Manager <span id="question-count" class="count-badge">(0 câu)</span></h1>
+    <h1>Quiz Manager</h1>
     <div class="actions">
       <button type="button" id="btn-toggle-meta" class="btn">Quản lý Cấp độ / Chủ đề</button>
       <a href="/questions/new" class="btn btn-primary">+ Thêm câu hỏi</a>
     </div>
   </div>
 
+  <!-- Khung báo lỗi kết nối MySQL / thông báo -->
   <div id="error-box" class="error-box"></div>
 
+  <!-- Khung quản lý Level & Topic (có thể thay đổi linh hoạt) -->
   <div id="manage-panel" class="manage-panel">
     <div class="manage-grid">
       <div>
@@ -56,6 +60,17 @@
     </div>
   </div>
 
+  <!-- Thanh tìm kiếm và lọc -->
+  <form id="filter-form" class="filter-bar">
+    <input type="text" id="filter-q" placeholder="Tìm trong câu hỏi (VD: ___)">
+    <select id="filter-level"><option value="">Cấp: Tất cả</option></select>
+    <select id="filter-topic"><option value="">Loại: Tất cả</option></select>
+    <button type="submit" class="btn btn-primary">Lọc</button>
+    <button type="button" id="btn-reset" class="btn">Bỏ lọc</button>
+    <span id="question-count" class="count-badge">0 câu</span>
+  </form>
+
+  <!-- Bảng danh sách câu hỏi -->
   <table>
     <thead>
       <tr>
@@ -74,49 +89,80 @@
   <script>
     function showError(msg, hint) {
       let html = "<strong>Lỗi:</strong> " + $("<div>").text(msg).html();
-      if (hint) html += "<br><small>" + $("<div>").text(hint).html() + "</small>";
+      if (hint) {
+        html += "<br><small>" + $("<div>").text(hint).html() + "</small>";
+      }
       $("#error-box").html(html).show();
     }
 
+    function hideError() {
+      $("#error-box").hide().empty();
+    }
+
     function loadLevelsAndTopics() {
+      const currentLevel = $("#filter-level").val();
+      const currentTopic = $("#filter-topic").val();
+
       $.get("/api/levels").done(function (res) {
+        const $sel = $("#filter-level").empty().append('<option value="">Cấp: Tất cả</option>');
         const $tags = $("#level-tags").empty();
         res.items.forEach(function (lv) {
+          $sel.append($("<option>").val(lv.name).text(lv.name));
           const $tag = $('<span class="tag"></span>').text(lv.name);
-          const $del = $('<button type="button">&times;</button>').click(function () {
-            if (!confirm("Xóa cấp độ '" + lv.name + "'?")) return;
-            $.ajax({ url: "/api/levels/" + lv.id, method: "DELETE" })
-              .done(loadLevelsAndTopics)
-              .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể xóa."); });
+          const $del = $('<button type="button" title="Xóa">&times;</button>').click(function () {
+            deleteMeta("/api/levels/" + lv.id, lv.name);
           });
           $tags.append($tag.append($del));
         });
+        $sel.val(currentLevel);
       });
 
       $.get("/api/topics").done(function (res) {
+        const $sel = $("#filter-topic").empty().append('<option value="">Loại: Tất cả</option>');
         const $tags = $("#topic-tags").empty();
         res.items.forEach(function (tp) {
+          $sel.append($("<option>").val(tp.name).text(tp.name));
           const $tag = $('<span class="tag"></span>').text(tp.name);
-          const $del = $('<button type="button">&times;</button>').click(function () {
-            if (!confirm("Xóa chủ đề '" + tp.name + "'?")) return;
-            $.ajax({ url: "/api/topics/" + tp.id, method: "DELETE" })
-              .done(loadLevelsAndTopics)
-              .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể xóa."); });
+          const $del = $('<button type="button" title="Xóa">&times;</button>').click(function () {
+            deleteMeta("/api/topics/" + tp.id, tp.name);
           });
           $tags.append($tag.append($del));
         });
+        $sel.val(currentTopic);
       });
     }
 
+    function deleteMeta(url, name) {
+      if (!confirm("Bạn có chắc muốn xóa '" + name + "'?")) return;
+      $.ajax({ url: url, method: "DELETE" })
+        .done(function () {
+          hideError();
+          loadLevelsAndTopics();
+        })
+        .fail(function (xhr) {
+          const data = xhr.responseJSON || {};
+          showError(data.error || "Không thể xóa.", data.hint);
+        });
+    }
+
     function loadQuestions() {
-      return $.get("/api/questions")
+      const params = {
+        q: $("#filter-q").val().trim(),
+        level: $("#filter-level").val(),
+        topic: $("#filter-topic").val()
+      };
+
+      return $.get("/api/questions", params)
         .done(function (res) {
-          $("#error-box").hide();
-          $("#question-count").text("(" + res.count + " câu)");
+          hideError();
+          $("#question-count").text(res.count + " câu");
           const $tbody = $("#question-tbody").empty();
 
           if (res.items.length === 0) {
-            $tbody.append('<tr><td colspan="5" class="empty-box">Chưa có câu hỏi nào trong cơ sở dữ liệu.</td></tr>');
+            const msg = res.total_in_db === 0
+              ? "Chưa có câu hỏi nào trong cơ sở dữ liệu."
+              : "Không có câu hỏi nào phù hợp với điều kiện lọc.";
+            $tbody.append('<tr><td colspan="5" class="empty-box">' + msg + '</td></tr>');
             return;
           }
 
@@ -131,7 +177,7 @@
             const $delBtn = $('<button type="button" class="btn btn-danger">Xóa</button>').click(function () {
               if (!confirm("Bạn có chắc muốn xóa câu hỏi này không?")) return;
               $.ajax({ url: "/api/questions/" + item.id, method: "DELETE" })
-                .done(loadQuestions)
+                .done(function () { loadQuestions(); })
                 .fail(function (xhr) {
                   const data = xhr.responseJSON || {};
                   // Tải lại danh sách trước, vì loadQuestions() sẽ ẩn khung báo lỗi.
@@ -140,6 +186,7 @@
                   });
                 });
             });
+
             $tr.append($("<td>").append($editLink, " ", $delBtn));
             $tbody.append($tr);
           });
@@ -147,26 +194,61 @@
         .fail(function (xhr) {
           const data = xhr.responseJSON || {};
           showError(data.error || "Không thể tải danh sách câu hỏi.", data.hint);
+          $("#question-tbody").html('<tr><td colspan="5" class="empty-box">Không tải được dữ liệu.</td></tr>');
         });
     }
 
     $(function () {
-      $("#btn-toggle-meta").click(function () { $("#manage-panel").slideToggle(150); });
+      $("#btn-toggle-meta").click(function () {
+        $("#manage-panel").slideToggle(150);
+      });
 
       $("#btn-add-level").click(function () {
         const name = $("#new-level-name").val().trim();
         if (!name) return;
-        $.ajax({ url: "/api/levels", method: "POST", contentType: "application/json", data: JSON.stringify({ name: name }) })
-          .done(function () { $("#new-level-name").val(""); $("#error-box").hide(); loadLevelsAndTopics(); })
-          .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể thêm cấp độ."); });
+        $.ajax({
+          url: "/api/levels",
+          method: "POST",
+          contentType: "application/json",
+          data: JSON.stringify({ name: name })
+        }).done(function () {
+          $("#new-level-name").val("");
+          hideError();
+          loadLevelsAndTopics();
+        }).fail(function (xhr) {
+          const data = xhr.responseJSON || {};
+          showError(data.error || "Không thể thêm cấp độ.", data.hint);
+        });
       });
 
       $("#btn-add-topic").click(function () {
         const name = $("#new-topic-name").val().trim();
         if (!name) return;
-        $.ajax({ url: "/api/topics", method: "POST", contentType: "application/json", data: JSON.stringify({ name: name }) })
-          .done(function () { $("#new-topic-name").val(""); $("#error-box").hide(); loadLevelsAndTopics(); })
-          .fail(function (xhr) { showError((xhr.responseJSON || {}).error || "Không thể thêm chủ đề."); });
+        $.ajax({
+          url: "/api/topics",
+          method: "POST",
+          contentType: "application/json",
+          data: JSON.stringify({ name: name })
+        }).done(function () {
+          $("#new-topic-name").val("");
+          hideError();
+          loadLevelsAndTopics();
+        }).fail(function (xhr) {
+          const data = xhr.responseJSON || {};
+          showError(data.error || "Không thể thêm chủ đề.", data.hint);
+        });
+      });
+
+      $("#filter-form").submit(function (e) {
+        e.preventDefault();
+        loadQuestions();
+      });
+
+      $("#btn-reset").click(function () {
+        $("#filter-q").val("");
+        $("#filter-level").val("");
+        $("#filter-topic").val("");
+        loadQuestions();
       });
 
       loadLevelsAndTopics();

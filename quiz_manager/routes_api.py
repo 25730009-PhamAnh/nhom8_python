@@ -1,4 +1,4 @@
-"""Luồng 2 (REST API): Xem danh sách, thêm câu hỏi, quản lý Level và Topic."""
+"""Luồng 2 (REST API): Toàn bộ thao tác dữ liệu đều đi qua /api/..."""
 
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import func
@@ -11,6 +11,7 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 
 def _db_error_response(exc: Exception):
+    """Trả lỗi DB dễ hiểu kèm hướng dẫn sửa, không làm văng server."""
     return jsonify({
         "error": "Không thể kết nối cơ sở dữ liệu MySQL hoặc chưa tạo bảng.",
         "detail": str(exc),
@@ -23,6 +24,7 @@ def _db_error_response(exc: Exception):
 
 @api_bp.before_request
 def check_db_config():
+    """Chặn sớm nếu chưa có file data/database.json."""
     config_error = current_app.config.get("DB_CONFIG_ERROR")
     if config_error:
         return jsonify({
@@ -31,23 +33,61 @@ def check_db_config():
         }), 503
 
 
-# --- API Câu hỏi ---
+def _escape_like(keyword: str) -> str:
+    """Escape ký tự đặc biệt % và _ để tìm chính xác chữ có '___' hoặc '%'."""
+    return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# =========================================================
+# 1. REST API cho CÂU HỎI (/api/questions)
+# =========================================================
 
 @api_bp.get("/questions")
 def api_list_questions():
+    """Lấy danh sách câu hỏi, hỗ trợ lọc theo q, level, topic."""
     try:
-        questions = Question.query.order_by(Question.id.desc()).all()
+        q = request.args.get("q", "").strip()
+        level = request.args.get("level", "").strip()
+        topic = request.args.get("topic", "").strip()
+
+        query = Question.query
+        if level:
+            query = query.filter(Question.level == level)
+        if topic:
+            query = query.filter(Question.topic == topic)
+        if q:
+            escaped = _escape_like(q)
+            query = query.filter(
+                Question.question_text.ilike(f"%{escaped}%", escape="\\")
+            )
+
+        questions = query.order_by(Question.id.desc()).all()
+        total_in_db = Question.query.count()
+
         return jsonify({
             "items": [item.to_dict() for item in questions],
             "count": len(questions),
+            "total_in_db": total_in_db,
         })
+    except SQLAlchemyError as exc:
+        return _db_error_response(exc)
+
+
+@api_bp.get("/questions/<int:question_id>")
+def api_get_question(question_id: int):
+    """Lấy chi tiết 1 câu hỏi theo ID."""
+    try:
+        question = db.session.get(Question, question_id)
+        if not question:
+            return jsonify({"error": "Không còn câu hỏi này."}), 404
+        return jsonify(question.to_dict())
     except SQLAlchemyError as exc:
         return _db_error_response(exc)
 
 
 @api_bp.post("/questions")
 def api_create_question():
-    """Thêm câu hỏi mới (POST /api/questions)."""
+    """Thêm câu hỏi mới."""
     try:
         payload = request.get_json(silent=True) or {}
         valid_levels = [lv.name for lv in Level.query.order_by(Level.name).all()]
@@ -57,6 +97,7 @@ def api_create_question():
         if errors:
             return jsonify({"errors": errors}), 400
 
+        # Kiểm tra trùng câu hỏi (không phân biệt hoa thường)
         duplicate = Question.query.filter(
             func.lower(Question.question_text) == cleaned["question_text"].lower()
         ).first()
@@ -74,21 +115,9 @@ def api_create_question():
         return _db_error_response(exc)
 
 
-@api_bp.get("/questions/<int:question_id>")
-def api_get_question(question_id: int):
-    """Lấy chi tiết 1 câu hỏi theo ID."""
-    try:
-        question = db.session.get(Question, question_id)
-        if not question:
-            return jsonify({"error": "Không còn câu hỏi này."}), 404
-        return jsonify(question.to_dict())
-    except SQLAlchemyError as exc:
-        return _db_error_response(exc)
-
-
 @api_bp.put("/questions/<int:question_id>")
 def api_update_question(question_id: int):
-    """Cập nhật câu hỏi (PUT /api/questions/<id>)."""
+    """Cập nhật câu hỏi đã có."""
     try:
         question = db.session.get(Question, question_id)
         if not question:
@@ -102,6 +131,7 @@ def api_update_question(question_id: int):
         if errors:
             return jsonify({"errors": errors}), 400
 
+        # Kiểm tra trùng với câu KHÁC (không báo trùng với chính nó)
         duplicate = Question.query.filter(
             func.lower(Question.question_text) == cleaned["question_text"].lower(),
             Question.id != question_id,
@@ -123,7 +153,7 @@ def api_update_question(question_id: int):
 
 @api_bp.delete("/questions/<int:question_id>")
 def api_delete_question(question_id: int):
-    """Xóa câu hỏi (DELETE /api/questions/<id>)."""
+    """Xóa câu hỏi theo ID."""
     try:
         question = db.session.get(Question, question_id)
         if not question:
@@ -137,7 +167,9 @@ def api_delete_question(question_id: int):
         return _db_error_response(exc)
 
 
-# --- API Level (thay đổi linh hoạt) ---
+# =========================================================
+# 2. REST API cho CẤP ĐỘ (/api/levels) — Thay đổi linh hoạt
+# =========================================================
 
 @api_bp.get("/levels")
 def api_list_levels():
@@ -166,6 +198,28 @@ def api_create_level():
         return _db_error_response(exc)
 
 
+@api_bp.put("/levels/<int:level_id>")
+def api_update_level(level_id: int):
+    try:
+        level = db.session.get(Level, level_id)
+        if not level:
+            return jsonify({"error": "Không tìm thấy cấp độ này."}), 404
+
+        name = str((request.get_json(silent=True) or {}).get("name", "")).strip().upper()
+        if not name or len(name) > 20:
+            return jsonify({"error": "Tên cấp độ từ 1 đến 20 ký tự."}), 400
+
+        level.name = name
+        db.session.commit()
+        return jsonify(level.to_dict())
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Tên cấp độ này đã tồn tại."}), 409
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
 @api_bp.delete("/levels/<int:level_id>")
 def api_delete_level(level_id: int):
     try:
@@ -183,7 +237,9 @@ def api_delete_level(level_id: int):
         return _db_error_response(exc)
 
 
-# --- API Topic (thay đổi linh hoạt) ---
+# =========================================================
+# 3. REST API cho CHỦ ĐỀ (/api/topics) — Thay đổi linh hoạt
+# =========================================================
 
 @api_bp.get("/topics")
 def api_list_topics():
@@ -207,9 +263,28 @@ def api_create_topic():
         db.session.add(topic)
         db.session.commit()
         return jsonify(topic.to_dict()), 201
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
+@api_bp.put("/topics/<int:topic_id>")
+def api_update_topic(topic_id: int):
+    try:
+        topic = db.session.get(Topic, topic_id)
+        if not topic:
+            return jsonify({"error": "Không tìm thấy chủ đề này."}), 404
+
+        name = str((request.get_json(silent=True) or {}).get("name", "")).strip().upper()
+        if not name or len(name) > 50:
+            return jsonify({"error": "Tên chủ đề từ 1 đến 50 ký tự."}), 400
+
+        topic.name = name
+        db.session.commit()
+        return jsonify(topic.to_dict())
     except IntegrityError:
         db.session.rollback()
-        return jsonify({"error": "Chủ đề này đã tồn tại."}), 409
+        return jsonify({"error": "Tên chủ đề này đã tồn tại."}), 409
     except SQLAlchemyError as exc:
         db.session.rollback()
         return _db_error_response(exc)
