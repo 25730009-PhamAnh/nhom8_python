@@ -71,17 +71,29 @@ Copy-Item data/database.example.json data/database.json
 
 Sửa `data/database.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
 
-Sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`, chạy:
+Sau đó chạy file `quiz_manager/schema.sql` để tạo database và các bảng:
+
+**macOS / Linux**
 
 ```bash
-python -m quiz_manager.setup_database
+mysql -u root -p < quiz_manager/schema.sql
 ```
 
-Lệnh tự tạo database và bảng `questions`, rồi nạp 100 câu từ `data/quiz/questions.json` khi bảng còn trống. Chạy lại sẽ giữ nguyên câu hỏi hiện có, không nạp trùng và luôn in số câu trong bảng. Nếu thiếu cấu hình, hãy tạo `data/database.json` từ file mẫu; nếu không kết nối được, kiểm tra MySQL đang chạy và thông tin tài khoản trong file cấu hình.
+**Windows**
+
+Mở file `quiz_manager/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
+
+File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 5 câu hỏi mẫu, nên hãy giữ `database` là `english_dash` trong `data/database.json`. Chạy lại không thêm trùng câu mẫu và không xóa câu hỏi hiện có.
+
+Nếu máy đã có bảng `questions` tạo từ bản cũ (PR #78), tên cột đã đổi nên phải xóa bảng cũ rồi chạy lại `schema.sql`. Lệnh này xóa luôn các câu hỏi trong bảng cũ:
+
+```sql
+DROP TABLE english_dash.questions;
+```
 
 ## Mở Quiz Manager
 
-Sau khi đã cài MySQL, tạo `data/database.json` và chạy `python -m quiz_manager.setup_database`, mở trang danh sách câu hỏi bằng lệnh:
+Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `data/database.json` và chạy `quiz_manager/schema.sql`, mở trang danh sách câu hỏi bằng lệnh:
 
 ```bash
 python -m quiz_manager
