@@ -99,7 +99,7 @@ Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `d
 python -m quiz_manager
 ```
 
-Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Trang hiển thị cấp độ, loại, nội dung câu hỏi, đáp án đúng và tổng số câu; nhấn **Thêm câu hỏi** để mở biểu mẫu thêm câu mới. Form kiểm tra dữ liệu trước khi lưu và giữ lại nội dung đã nhập nếu có lỗi. Trang chỉ lắng nghe trên máy cục bộ. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang sẽ hiện hướng dẫn cấu hình và lệnh khởi tạo database.
+Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Trang hiển thị cấp độ, loại, nội dung câu hỏi, đáp án đúng và tổng số câu; dùng **Thêm câu hỏi**, **Sửa** hoặc **Xoá** để quản lý dữ liệu. Form kiểm tra dữ liệu trước khi lưu và giữ lại nội dung đã nhập nếu có lỗi. Xoá cần xác nhận và chỉ thay đổi dữ liệu khi gửi yêu cầu DELETE. Trang chỉ lắng nghe trên máy cục bộ. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang sẽ hiện hướng dẫn cấu hình và lệnh khởi tạo database.
 
 ## Chạy
 

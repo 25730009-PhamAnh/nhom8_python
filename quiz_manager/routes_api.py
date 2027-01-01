@@ -74,6 +74,69 @@ def api_create_question():
         return _db_error_response(exc)
 
 
+@api_bp.get("/questions/<int:question_id>")
+def api_get_question(question_id: int):
+    """Lấy chi tiết 1 câu hỏi theo ID."""
+    try:
+        question = db.session.get(Question, question_id)
+        if not question:
+            return jsonify({"error": "Không còn câu hỏi này."}), 404
+        return jsonify(question.to_dict())
+    except SQLAlchemyError as exc:
+        return _db_error_response(exc)
+
+
+@api_bp.put("/questions/<int:question_id>")
+def api_update_question(question_id: int):
+    """Cập nhật câu hỏi (PUT /api/questions/<id>)."""
+    try:
+        question = db.session.get(Question, question_id)
+        if not question:
+            return jsonify({"error": "Không còn câu hỏi này."}), 404
+
+        payload = request.get_json(silent=True) or {}
+        valid_levels = [lv.name for lv in Level.query.order_by(Level.name).all()]
+        valid_topics = [tp.name for tp in Topic.query.order_by(Topic.name).all()]
+
+        cleaned, errors = validate_question_data(payload, valid_levels, valid_topics)
+        if errors:
+            return jsonify({"errors": errors}), 400
+
+        duplicate = Question.query.filter(
+            func.lower(Question.question_text) == cleaned["question_text"].lower(),
+            Question.id != question_id,
+        ).first()
+        if duplicate:
+            return jsonify({
+                "errors": {"question_text": "Câu hỏi này đã tồn tại ở mục khác."}
+            }), 409
+
+        for field, value in cleaned.items():
+            setattr(question, field, value)
+
+        db.session.commit()
+        return jsonify(question.to_dict())
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
+@api_bp.delete("/questions/<int:question_id>")
+def api_delete_question(question_id: int):
+    """Xóa câu hỏi (DELETE /api/questions/<id>)."""
+    try:
+        question = db.session.get(Question, question_id)
+        if not question:
+            return jsonify({"error": "Không còn câu hỏi này."}), 404
+
+        db.session.delete(question)
+        db.session.commit()
+        return jsonify({"message": "Đã xóa câu hỏi."})
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
 # --- API Level (thay đổi linh hoạt) ---
 
 @api_bp.get("/levels")

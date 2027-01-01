@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Thêm câu hỏi</title>
+  <title>{{ "Chỉnh sửa câu hỏi" if question_id else "Thêm câu hỏi" }}</title>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <style>
     body { font-family: Arial, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #222; }
@@ -19,7 +19,8 @@
   </style>
 </head>
 <body>
-  <h1>Thêm câu hỏi</h1>
+  <h1>{{ "Chỉnh sửa câu hỏi" if question_id else "Thêm câu hỏi" }}</h1>
+
   <div id="alert-box" class="alert-box"></div>
 
   <form id="question-form">
@@ -86,18 +87,66 @@
   </form>
 
   <script>
+    const QUESTION_ID = {{ question_id | tojson }};
+
+    function clearErrors() {
+      $(".err").text("");
+      $("#alert-box").hide().text("");
+    }
+
+    function showAlert(msg) {
+      $("#alert-box").text(msg).show();
+    }
+
+    function loadDropdowns() {
+      const reqLevels = $.get("/api/levels").done(function (res) {
+        const $sel = $("#level").empty();
+        res.items.forEach(function (lv) {
+          $sel.append($("<option>").val(lv.name).text(lv.name));
+        });
+      });
+
+      const reqTopics = $.get("/api/topics").done(function (res) {
+        const $sel = $("#topic").empty();
+        res.items.forEach(function (tp) {
+          $sel.append($("<option>").val(tp.name).text(tp.name));
+        });
+      });
+
+      return $.when(reqLevels, reqTopics);
+    }
+
     $(function () {
-      $.get("/api/levels").done(function (res) {
-        res.items.forEach(function (lv) { $("#level").append($("<option>").val(lv.name).text(lv.name)); });
-      });
-      $.get("/api/topics").done(function (res) {
-        res.items.forEach(function (tp) { $("#topic").append($("<option>").val(tp.name).text(tp.name)); });
-      });
+      loadDropdowns()
+        .done(function () {
+          // Nếu là chế độ Sửa thì nạp dữ liệu cũ từ API
+          if (QUESTION_ID) {
+            $.get("/api/questions/" + QUESTION_ID)
+              .done(function (q) {
+                $("#level").val(q.level);
+                $("#topic").val(q.topic);
+                $("#question_text").val(q.question_text);
+                $("#option_1").val(q.option_1);
+                $("#option_2").val(q.option_2);
+                $("#option_3").val(q.option_3);
+                $("#option_4").val(q.option_4);
+                $('input[name="correct_index"][value="' + q.correct_index + '"]').prop("checked", true);
+              })
+              .fail(function (xhr) {
+                const data = xhr.responseJSON || {};
+                showAlert(data.error || "Không còn câu hỏi này.");
+                $("#question-form button[type='submit']").prop("disabled", true);
+              });
+          }
+        })
+        .fail(function (xhr) {
+          const data = xhr.responseJSON || {};
+          showAlert(data.error || "Không thể kết nối cơ sở dữ liệu.");
+        });
 
       $("#question-form").submit(function (e) {
         e.preventDefault();
-        $(".err").text("");
-        $("#alert-box").hide();
+        clearErrors();
 
         const payload = {
           level: $("#level").val(),
@@ -110,19 +159,26 @@
           correct_index: Number($('input[name="correct_index"]:checked').val())
         };
 
+        const url = QUESTION_ID ? ("/api/questions/" + QUESTION_ID) : "/api/questions";
+        const method = QUESTION_ID ? "PUT" : "POST";
+
         $.ajax({
-          url: "/api/questions",
-          method: "POST",
+          url: url,
+          method: method,
           contentType: "application/json",
           data: JSON.stringify(payload)
         })
-          .done(function () { window.location.href = "/"; })
+          .done(function () {
+            window.location.href = "/";
+          })
           .fail(function (xhr) {
             const data = xhr.responseJSON || {};
             if (data.errors) {
-              Object.keys(data.errors).forEach(function (field) { $("#err-" + field).text(data.errors[field]); });
+              Object.keys(data.errors).forEach(function (field) {
+                $("#err-" + field).text(data.errors[field]);
+              });
             } else {
-              $("#alert-box").text(data.error || "Có lỗi xảy ra khi lưu câu hỏi.").show();
+              showAlert(data.error || "Có lỗi xảy ra khi lưu câu hỏi.");
             }
           });
       });
