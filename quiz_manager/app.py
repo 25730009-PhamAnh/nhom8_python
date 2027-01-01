@@ -1,70 +1,28 @@
-"""Trang web quản lý câu hỏi."""
+"""Khởi tạo ứng dụng Flask, gắn SQLAlchemy và 2 luồng (HTML + REST API)."""
 
-import mysql.connector
-from flask import Flask, Response, redirect, render_template, request, url_for
+from flask import Flask
 
-from quiz_manager.repository import (
-    DuplicateQuestionError,
-    create_question,
-    delete_question,
-    get_question,
-    list_questions,
-    update_question,
-)
-from quiz_manager.validator import (
-    LEVELS,
-    MAX_CHOICE_LEN,
-    MAX_QUESTION_LEN,
-    TOPICS,
-    validate_question,
-)
-
-app = Flask(__name__)
+from .config import load_database_uri
+from .models import db
+from .routes_api import api_bp
+from .routes_pages import pages_bp
 
 
-def _database_error_response(
-    error: FileNotFoundError | ValueError | mysql.connector.Error,
-) -> tuple[str, int]:
-    if isinstance(error, FileNotFoundError):
-        message = "Chưa có file cấu hình data/database.json."
-        guidance = (
-            "Sao chép data/database.example.json thành data/database.json, "
-            "điền thông tin MySQL rồi chạy lại trang."
-        )
-        setup_command = None
-    elif isinstance(error, ValueError):
-        message = "Cấu hình MySQL chưa hợp lệ."
-        guidance = "Kiểm tra host, port, user, password và database trong data/database.json."
-        setup_command = None
-    else:
-        message = "Không kết nối được MySQL hoặc chưa có bảng questions."
-        guidance = "Kiểm tra MySQL đang chạy và thông tin kết nối trong data/database.json."
-        setup_command = "python -m quiz_manager.setup_database"
+def create_app() -> Flask:
+    app = Flask(__name__)
 
-    return (
-        render_template(
-            "error.html",
-            message=message,
-            detail=str(error),
-            guidance=guidance,
-            setup_command=setup_command,
-        ),
-        503,
-    )
+    db_uri, config_error = load_database_uri()
+    app.config["DB_CONFIG_ERROR"] = config_error
+    app.config["SQLALCHEMY_DATABASE_URI"] = db_uri or "sqlite:///:memory:"
+    app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+    db.init_app(app)
 
-def _missing_question_response() -> tuple[str, int]:
-    return (
-        render_template(
-            "error.html",
-            message="Không còn câu này.",
-            detail="Câu hỏi có thể đã bị xoá ở một tab khác.",
-            guidance="Quay lại danh sách để tải lại dữ liệu mới nhất.",
-            setup_command=None,
-        ),
-        404,
-    )
+    # Đăng ký 2 luồng tách biệt: HTML và REST API
+    app.register_blueprint(pages_bp)
+    app.register_blueprint(api_bp)
 
+<<<<<<< HEAD
 
 def _question_form_response(
     form_data: dict[str, str],
@@ -213,3 +171,6 @@ def remove_question(question_id: int) -> str | tuple[str, int] | Response:
     if not deleted:
         return _missing_question_response()
     return redirect(url_for("index"))
+=======
+    return app
+>>>>>>> origin/39-quiz-manager-edit-delete-question
