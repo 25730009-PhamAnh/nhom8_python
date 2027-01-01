@@ -152,7 +152,7 @@
         topic: $("#filter-topic").val()
       };
 
-      $.get("/api/questions", params)
+      return $.get("/api/questions", params)
         .done(function (res) {
           hideError();
           $("#question-count").text(res.count + " câu");
@@ -180,8 +180,10 @@
                 .done(function () { loadQuestions(); })
                 .fail(function (xhr) {
                   const data = xhr.responseJSON || {};
-                  showError(data.error || "Không thể xóa câu hỏi.", data.hint);
-                  loadQuestions();
+                  // Tải lại danh sách trước, vì loadQuestions() sẽ ẩn khung báo lỗi.
+                  loadQuestions().always(function () {
+                    showError(data.error || "Không thể xóa câu hỏi.", data.hint);
+                  });
                 });
             });
 
