@@ -1,0 +1,31 @@
+"""Đọc cấu hình kết nối MySQL từ file data/database.json."""
+
+import json
+from pathlib import Path
+from urllib.parse import quote_plus
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DB_CONFIG_PATH = PROJECT_ROOT / "data" / "database.json"
+
+
+def load_database_uri() -> tuple[str | None, str | None]:
+    """Trả về (sqlalchemy_uri, error_message). Không văng lỗi nếu thiếu file."""
+    if not DB_CONFIG_PATH.exists():
+        return None, (
+            "Chưa có file cấu hình data/database.json. "
+            "Hãy sao chép data/database.example.json thành data/database.json "
+            "rồi điền thông tin MySQL của máy bạn."
+        )
+
+    try:
+        cfg = json.loads(DB_CONFIG_PATH.read_text(encoding="utf-8"))
+        host = cfg["host"]
+        port = cfg.get("port", 3306)
+        user = quote_plus(str(cfg["user"]))
+        password = quote_plus(str(cfg["password"]))
+        database = cfg["database"]
+    except (json.JSONDecodeError, KeyError) as exc:
+        return None, f"File data/database.json không hợp lệ ({exc}). Hãy kiểm tra lại theo file mẫu."
+
+    uri = f"mysql+mysqlconnector://{user}:{password}@{host}:{port}/{database}"
+    return uri, None

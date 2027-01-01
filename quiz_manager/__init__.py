@@ -1,1 +1,1 @@
-"""Công cụ khởi tạo và quản lý database câu hỏi."""
+"""Gói quản lý câu hỏi Quiz Manager (Flask + SQLAlchemy + jQuery)."""
