@@ -1,9 +1,11 @@
-"""Luồng 2 (REST API): Lấy danh sách câu hỏi từ MySQL qua Question model."""
+"""Luồng 2 (REST API): Xem danh sách, thêm câu hỏi, quản lý Level và Topic."""
 
-from flask import Blueprint, current_app, jsonify
-from sqlalchemy.exc import SQLAlchemyError
+from flask import Blueprint, current_app, jsonify, request
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from .models import Question
+from .models import Level, Question, Topic, db
+from .validator import validate_question_data
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -29,9 +31,10 @@ def check_db_config():
         }), 503
 
 
+# --- API Câu hỏi ---
+
 @api_bp.get("/questions")
 def api_list_questions():
-    """Lấy toàn bộ danh sách câu hỏi bằng SQLAlchemy Question model."""
     try:
         questions = Question.query.order_by(Question.id.desc()).all()
         return jsonify({
@@ -39,4 +42,128 @@ def api_list_questions():
             "count": len(questions),
         })
     except SQLAlchemyError as exc:
+        return _db_error_response(exc)
+
+
+@api_bp.post("/questions")
+def api_create_question():
+    """Thêm câu hỏi mới (POST /api/questions)."""
+    try:
+        payload = request.get_json(silent=True) or {}
+        valid_levels = [lv.name for lv in Level.query.order_by(Level.name).all()]
+        valid_topics = [tp.name for tp in Topic.query.order_by(Topic.name).all()]
+
+        cleaned, errors = validate_question_data(payload, valid_levels, valid_topics)
+        if errors:
+            return jsonify({"errors": errors}), 400
+
+        duplicate = Question.query.filter(
+            func.lower(Question.question_text) == cleaned["question_text"].lower()
+        ).first()
+        if duplicate:
+            return jsonify({
+                "errors": {"question_text": "Câu hỏi này đã tồn tại trong danh sách."}
+            }), 409
+
+        question = Question(**cleaned)
+        db.session.add(question)
+        db.session.commit()
+        return jsonify(question.to_dict()), 201
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
+# --- API Level (thay đổi linh hoạt) ---
+
+@api_bp.get("/levels")
+def api_list_levels():
+    try:
+        levels = Level.query.order_by(Level.name).all()
+        return jsonify({"items": [lv.to_dict() for lv in levels]})
+    except SQLAlchemyError as exc:
+        return _db_error_response(exc)
+
+
+@api_bp.post("/levels")
+def api_create_level():
+    try:
+        name = str((request.get_json(silent=True) or {}).get("name", "")).strip().upper()
+        if not name or len(name) > 20:
+            return jsonify({"error": "Tên cấp độ từ 1 đến 20 ký tự."}), 400
+        if Level.query.filter(func.lower(Level.name) == name.lower()).first():
+            return jsonify({"error": "Cấp độ này đã tồn tại."}), 409
+
+        level = Level(name=name)
+        db.session.add(level)
+        db.session.commit()
+        return jsonify(level.to_dict()), 201
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
+@api_bp.delete("/levels/<int:level_id>")
+def api_delete_level(level_id: int):
+    try:
+        level = db.session.get(Level, level_id)
+        if not level:
+            return jsonify({"error": "Không tìm thấy cấp độ này."}), 404
+        if Question.query.filter_by(level=level.name).first():
+            return jsonify({"error": f"Không thể xóa '{level.name}' vì vẫn còn câu hỏi đang dùng."}), 409
+
+        db.session.delete(level)
+        db.session.commit()
+        return jsonify({"message": "Đã xóa cấp độ."})
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
+# --- API Topic (thay đổi linh hoạt) ---
+
+@api_bp.get("/topics")
+def api_list_topics():
+    try:
+        topics = Topic.query.order_by(Topic.name).all()
+        return jsonify({"items": [tp.to_dict() for tp in topics]})
+    except SQLAlchemyError as exc:
+        return _db_error_response(exc)
+
+
+@api_bp.post("/topics")
+def api_create_topic():
+    try:
+        name = str((request.get_json(silent=True) or {}).get("name", "")).strip().upper()
+        if not name or len(name) > 50:
+            return jsonify({"error": "Tên chủ đề từ 1 đến 50 ký tự."}), 400
+        if Topic.query.filter(func.lower(Topic.name) == name.lower()).first():
+            return jsonify({"error": "Chủ đề này đã tồn tại."}), 409
+
+        topic = Topic(name=name)
+        db.session.add(topic)
+        db.session.commit()
+        return jsonify(topic.to_dict()), 201
+    except IntegrityError:
+        db.session.rollback()
+        return jsonify({"error": "Chủ đề này đã tồn tại."}), 409
+    except SQLAlchemyError as exc:
+        db.session.rollback()
+        return _db_error_response(exc)
+
+
+@api_bp.delete("/topics/<int:topic_id>")
+def api_delete_topic(topic_id: int):
+    try:
+        topic = db.session.get(Topic, topic_id)
+        if not topic:
+            return jsonify({"error": "Không tìm thấy chủ đề này."}), 404
+        if Question.query.filter_by(topic=topic.name).first():
+            return jsonify({"error": f"Không thể xóa '{topic.name}' vì vẫn còn câu hỏi đang dùng."}), 409
+
+        db.session.delete(topic)
+        db.session.commit()
+        return jsonify({"message": "Đã xóa chủ đề."})
+    except SQLAlchemyError as exc:
+        db.session.rollback()
         return _db_error_response(exc)
