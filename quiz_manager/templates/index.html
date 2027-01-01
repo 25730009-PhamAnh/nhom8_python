@@ -109,7 +109,7 @@
     }
 
     function loadQuestions() {
-      $.get("/api/questions")
+      return $.get("/api/questions")
         .done(function (res) {
           $("#error-box").hide();
           $("#question-count").text("(" + res.count + " câu)");
@@ -133,8 +133,11 @@
               $.ajax({ url: "/api/questions/" + item.id, method: "DELETE" })
                 .done(loadQuestions)
                 .fail(function (xhr) {
-                  showError((xhr.responseJSON || {}).error || "Không còn câu hỏi này.");
-                  loadQuestions();
+                  const data = xhr.responseJSON || {};
+                  // Tải lại danh sách trước, vì loadQuestions() sẽ ẩn khung báo lỗi.
+                  loadQuestions().always(function () {
+                    showError(data.error || "Không thể xóa câu hỏi.", data.hint);
+                  });
                 });
             });
             $tr.append($("<td>").append($editLink, " ", $delBtn));
