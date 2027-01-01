@@ -1,38 +1,8 @@
-<<<<<<< HEAD
-{% extends "base.html" %}
-
-{% block title %}{{ title }} · Quiz Manager{% endblock %}
-
-{% block content %}
-  <section class="card form-card">
-    <h2>{{ title }}</h2>
-    <form method="post" action="{{ action_url }}">
-      <div class="form-row">
-        <div class="field">
-          <label for="level">Cấp độ</label>
-          <select id="level" name="level" required class="{% if errors.get('level') %}invalid{% endif %}">
-            {% for level in levels %}
-              <option value="{{ level }}" {% if form_data.level == level %}selected{% endif %}>{{ level }}</option>
-            {% endfor %}
-          </select>
-          {% for error in errors.get("level", []) %}<span class="field-error">{{ error }}</span>{% endfor %}
-        </div>
-        <div class="field">
-          <label for="topic">Loại</label>
-          <select id="topic" name="topic" required class="{% if errors.get('topic') %}invalid{% endif %}">
-            {% for topic in topics %}
-              <option value="{{ topic }}" {% if form_data.topic == topic %}selected{% endif %}>{{ topic }}</option>
-            {% endfor %}
-          </select>
-          {% for error in errors.get("topic", []) %}<span class="field-error">{{ error }}</span>{% endfor %}
-        </div>
-      </div>
-=======
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Thêm câu hỏi</title>
+  <title>{{ "Chỉnh sửa câu hỏi" if question_id else "Thêm câu hỏi" }}</title>
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <style>
     body { font-family: Arial, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; color: #222; }
@@ -49,9 +19,9 @@
   </style>
 </head>
 <body>
-  <h1>Thêm câu hỏi</h1>
+  <h1>{{ "Chỉnh sửa câu hỏi" if question_id else "Thêm câu hỏi" }}</h1>
+
   <div id="alert-box" class="alert-box"></div>
->>>>>>> origin/38-quiz-manager-add-question
 
   <form id="question-form">
     <div class="row">
@@ -67,11 +37,6 @@
       </div>
     </div>
 
-<<<<<<< HEAD
-      <div class="form-actions">
-        <a class="cancel" href="{{ url_for('index') }}">Huỷ</a>
-        <button class="button" type="submit">{{ submit_label }}</button>
-=======
     <div class="field">
       <label for="question_text">Câu hỏi (tối đa 200 ký tự)</label>
       <input type="text" id="question_text" maxlength="200" placeholder="VD: She has lived here ___ 2015.">
@@ -86,7 +51,6 @@
           <input type="text" id="option_1" maxlength="45" placeholder="Đáp án 1">
         </div>
         <div class="err" id="err-option_1"></div>
->>>>>>> origin/38-quiz-manager-add-question
       </div>
       <div class="field">
         <div class="option-item">
@@ -123,18 +87,66 @@
   </form>
 
   <script>
+    const QUESTION_ID = {{ question_id | tojson }};
+
+    function clearErrors() {
+      $(".err").text("");
+      $("#alert-box").hide().text("");
+    }
+
+    function showAlert(msg) {
+      $("#alert-box").text(msg).show();
+    }
+
+    function loadDropdowns() {
+      const reqLevels = $.get("/api/levels").done(function (res) {
+        const $sel = $("#level").empty();
+        res.items.forEach(function (lv) {
+          $sel.append($("<option>").val(lv.name).text(lv.name));
+        });
+      });
+
+      const reqTopics = $.get("/api/topics").done(function (res) {
+        const $sel = $("#topic").empty();
+        res.items.forEach(function (tp) {
+          $sel.append($("<option>").val(tp.name).text(tp.name));
+        });
+      });
+
+      return $.when(reqLevels, reqTopics);
+    }
+
     $(function () {
-      $.get("/api/levels").done(function (res) {
-        res.items.forEach(function (lv) { $("#level").append($("<option>").val(lv.name).text(lv.name)); });
-      });
-      $.get("/api/topics").done(function (res) {
-        res.items.forEach(function (tp) { $("#topic").append($("<option>").val(tp.name).text(tp.name)); });
-      });
+      loadDropdowns()
+        .done(function () {
+          // Nếu là chế độ Sửa thì nạp dữ liệu cũ từ API
+          if (QUESTION_ID) {
+            $.get("/api/questions/" + QUESTION_ID)
+              .done(function (q) {
+                $("#level").val(q.level);
+                $("#topic").val(q.topic);
+                $("#question_text").val(q.question_text);
+                $("#option_1").val(q.option_1);
+                $("#option_2").val(q.option_2);
+                $("#option_3").val(q.option_3);
+                $("#option_4").val(q.option_4);
+                $('input[name="correct_index"][value="' + q.correct_index + '"]').prop("checked", true);
+              })
+              .fail(function (xhr) {
+                const data = xhr.responseJSON || {};
+                showAlert(data.error || "Không còn câu hỏi này.");
+                $("#question-form button[type='submit']").prop("disabled", true);
+              });
+          }
+        })
+        .fail(function (xhr) {
+          const data = xhr.responseJSON || {};
+          showAlert(data.error || "Không thể kết nối cơ sở dữ liệu.");
+        });
 
       $("#question-form").submit(function (e) {
         e.preventDefault();
-        $(".err").text("");
-        $("#alert-box").hide();
+        clearErrors();
 
         const payload = {
           level: $("#level").val(),
@@ -147,19 +159,26 @@
           correct_index: Number($('input[name="correct_index"]:checked').val())
         };
 
+        const url = QUESTION_ID ? ("/api/questions/" + QUESTION_ID) : "/api/questions";
+        const method = QUESTION_ID ? "PUT" : "POST";
+
         $.ajax({
-          url: "/api/questions",
-          method: "POST",
+          url: url,
+          method: method,
           contentType: "application/json",
           data: JSON.stringify(payload)
         })
-          .done(function () { window.location.href = "/"; })
+          .done(function () {
+            window.location.href = "/";
+          })
           .fail(function (xhr) {
             const data = xhr.responseJSON || {};
             if (data.errors) {
-              Object.keys(data.errors).forEach(function (field) { $("#err-" + field).text(data.errors[field]); });
+              Object.keys(data.errors).forEach(function (field) {
+                $("#err-" + field).text(data.errors[field]);
+              });
             } else {
-              $("#alert-box").text(data.error || "Có lỗi xảy ra khi lưu câu hỏi.").show();
+              showAlert(data.error || "Có lỗi xảy ra khi lưu câu hỏi.");
             }
           });
       });

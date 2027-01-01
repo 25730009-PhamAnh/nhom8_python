@@ -1,4 +1,4 @@
-"""Luồng 1 (HTML): Trang danh sách và trang thêm câu hỏi."""
+"""Luồng 1 (HTML): Trang danh sách, thêm và chỉnh sửa câu hỏi."""
 
 from flask import Blueprint, render_template
 
@@ -12,4 +12,9 @@ def index_page():
 
 @pages_bp.get("/questions/new")
 def new_question_page():
-    return render_template("form.html")
+    return render_template("form.html", question_id=None)
+
+
+@pages_bp.get("/questions/<int:question_id>/edit")
+def edit_question_page(question_id: int):
+    return render_template("form.html", question_id=question_id)
