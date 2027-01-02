@@ -70,7 +70,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 - Có 2 loại chướng ngại vật:
   - **Dưới đất** — phải nhảy qua.
   - **Bay** *(đề xuất)* — phải cúi hoặc nhảy qua tùy độ cao. Xuất hiện từ đầu lượt, ở mọi cấp.
-- Chướng ngại vật xuất hiện ngẫu nhiên, khoảng cách giữa chúng luôn đủ để người chơi né kịp.
+- Chướng ngại vật xuất hiện ngẫu nhiên. Điểm càng cao thì càng dày: các mốc 500, 1500, 3000 và 5000 điểm chuyển sang bộ khó hơn. Từ 1500 điểm phải biết thả Space sớm để nhảy thấp và bấm ↓ để xuống đất nhanh.
 
 ## 5. Va chạm và câu hỏi
 
@@ -117,7 +117,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 
 - Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi.
 - 5 cấp: `A1`, `A2`, `B1`, `B2`, `C1`. Người chơi chọn trước khi bắt đầu, cấp giữ nguyên cả lượt và chỉ quyết định câu hỏi.
-- Phần chạy và né như nhau ở mọi cấp: cùng chướng ngại vật, cùng cách tăng tốc.
+- Phần chạy và né như nhau ở mọi cấp: cùng chướng ngại vật, cùng cách tăng tốc và tăng độ dày theo điểm.
 - Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa. Với config mặc định thì tới 6000 điểm là nhanh nhất.
 
 ## 8. Câu hỏi

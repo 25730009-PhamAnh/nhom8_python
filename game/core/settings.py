@@ -32,7 +32,7 @@ ANIMATION_FRAME_MS = 100  # thời gian hiện mỗi khung hình động (ms)
 SCORE_REPORT_STEP = 100  # cứ qua chừng này điểm thì báo Game Manager một lần
 
 # Chướng ngại vật
-PATTERN_GAP = 420.0  # px ở tốc độ gốc, khoảng nghỉ giữa hai pattern
+RESUME_GAP = 420.0  # px ở tốc độ gốc, đoạn trống sau khi trả lời câu hỏi
 PATTERN_REQUEST_RETRY = 1.0  # giây; hàng đợi pattern vẫn trống thì xin lại
 AIR_LOW_CLEARANCE = 16  # px từ mặt đất tới đáy chướng ngại vật bay "low"
 OBSTACLE_ANIMATION_FRAME_MS = 150  # thời gian hiện mỗi khung hình động của chướng ngại vật (ms)

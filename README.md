@@ -231,7 +231,7 @@ Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai th
 | `high_score_file` | `game/data/highscore.json` | File lưu điểm cao của từng cấp, tính từ thư mục gốc |
 
 - **Đặt lại điểm cao:** tắt game rồi xoá `game/data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
-- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
+- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`. `min_score` là số điểm bắt đầu gặp pattern, `rest` là khoảng nghỉ sau nó. Cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
 
 ## Unit test
 

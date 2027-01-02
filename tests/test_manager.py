@@ -11,6 +11,7 @@ from unittest import mock
 from game.events.definitions import LEVELS, GameOver, PlayerHit, RunStarted, ScoreChanged, WrongAnswer
 from game.manager import GameManager
 from game.manager.config import GameConfig
+from game.manager.pattern_bank import PatternBank
 from game.manager.run_state import RunState
 from game.manager.score_store import ScoreStore
 from game.quiz import Question
@@ -25,6 +26,22 @@ class RunStateTest(unittest.TestCase):
         run.start("B1", 0)
         run.set_score(5000)
         self.assertEqual((run.level, run.speed), ("B1", 960.0))
+
+
+class PatternBankTest(unittest.TestCase):
+    def test_higher_scores_bring_harder_patterns(self) -> None:
+        rows = [
+            {"name": "easy", "obstacles": [["rock", 0]]},  # không ghi min_score là dùng từ đầu lượt
+            {"name": "hard 1", "min_score": 500, "rest": 300, "obstacles": [["rock", 0], ["bee", 150, "low"]]},
+            {"name": "hard 2", "min_score": 500, "obstacles": [["rock", 0], ["bee", 150, "head"]]},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "patterns.json"
+            path.write_text(json.dumps(rows), encoding="utf-8")
+            bank = PatternBank(path)
+        picked = {score: {bank.pick(score).name for _ in range(20)} for score in (0, 499, 500, 9000)}
+        hard = {"hard 1", "hard 2"}
+        self.assertEqual(picked, {0: {"easy"}, 499: {"easy"}, 500: hard, 9000: hard})
 
 
 class HighScoreTest(unittest.TestCase):

@@ -135,8 +135,8 @@ class ObstacleSpawner:
         """Bỏ phần còn lại của pattern đang sinh, để người chơi có một đoạn trống sau khi trả lời."""
         self._current_pattern = None
         self._next_item_index = 0
-        # Số âm: pattern kế tiếp bắt đầu sau PATTERN_GAP px
-        self._pattern_distance = -settings.PATTERN_GAP
+        # Số âm: pattern kế tiếp bắt đầu sau RESUME_GAP px
+        self._pattern_distance = -settings.RESUME_GAP
 
     def update(self, delta_time: float) -> None:
         """Sinh mọi chướng ngại vật đã tới lượt, rồi xin thêm pattern nếu hàng đợi trống."""
@@ -148,8 +148,8 @@ class ObstacleSpawner:
             self._spawn(next_item)
             self._next_item_index += 1
             if self._next_item_index == len(self._current_pattern.items):
-                # Nghỉ PATTERN_GAP rồi mới tới pattern sau. Lùi ít nhất 1 px để vòng lặp luôn dừng
-                self._pattern_distance -= max(next_item.x + settings.PATTERN_GAP, 1.0)
+                # Nghỉ một khoảng rồi mới tới pattern sau. Lùi ít nhất 1 px để vòng lặp luôn dừng
+                self._pattern_distance -= max(next_item.x + self._current_pattern.rest, 1.0)
                 self._current_pattern = None
         self._request_patterns_if_needed(delta_time)
 

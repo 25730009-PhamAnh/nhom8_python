@@ -118,7 +118,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 | **Tốc độ, cấp độ** | Cấp độ do người chơi chọn, Game Core gửi trong `RunStarted`, giữ nguyên cả lượt. Tốc độ tính theo điểm Game Core báo, như nhau ở mọi cấp, có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi nấc tốc độ nên là bội của 100. |
 | **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, thời gian trả lời…) để cả game dùng chung. Game Core không đọc config mà nhận số nó cần qua event. |
 | **Câu hỏi** | Lấy từ Quiz một câu ở cấp của lượt mỗi khi cần hỏi rồi gửi cho Game Core kèm thời gian trả lời. Lượt mới thì báo Quiz xoá danh sách câu đã hỏi. |
-| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn ngẫu nhiên trong tất cả pattern, không phụ thuộc cấp độ, chỉ tránh lặp lại cái vừa gửi. Game Manager giữ file `game/data/obstacles/patterns.json`. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo điểm, không phụ thuộc cấp độ: điểm đã tới mức nào thì bốc ngẫu nhiên trong các pattern của mức đó, chỉ tránh lặp lại cái vừa gửi. Game Manager giữ file `game/data/obstacles/patterns.json`. |
 
 **Event nhận từ Game Core** (trên `Channel.CORE`)
 
@@ -168,7 +168,7 @@ Game Core ── event "xin pattern" (hàng đợi trống; vẫn trống thì 1
           ◄── game event "pattern" (một hoặc nhiều, gửi lúc nào cũng được) ──
 ```
 
-Hai bên không chờ nhau. Hàng đợi trống thì không có chướng ngại vật, nhân vật vẫn chạy. Pattern mới luôn cách pattern trước ít nhất một khoảng nghỉ cố định.
+Hai bên không chờ nhau. Hàng đợi trống thì không có chướng ngại vật, nhân vật vẫn chạy. Pattern mới luôn cách pattern trước ít nhất một khoảng nghỉ, ghi trong `rest` của pattern trước.
 
 **Khi va chạm**
 
@@ -251,14 +251,26 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 ```json
 [
   {"name": "hai xuong rong", "obstacles": [["cactus", 0], ["cactus", 380]]},
-  {"name": "da roi ong", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
+  {"name": "da roi ong", "min_score": 1500, "rest": 300, "obstacles": [["rock", 0], ["bee", 200, "head"]]}
 ]
 ```
 
 - `name` chỉ để đọc cho dễ và để in cảnh báo; `obstacles` là danh sách chướng ngại vật của pattern.
 - Chướng ngại vật dưới đất viết `[id, vị trí]`. Chướng ngại vật bay viết `[id, vị trí, độ cao]`, với độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
 - Vị trí tính bằng px ở tốc độ gốc, đo từ mép trái của chướng ngại vật đầu tiên. Khi nhân vật chạy nhanh hơn, game tự giãn khoảng cách theo tỉ lệ tốc độ, nên thời gian để né vẫn y như lúc thiết kế. Pattern có né kịp không thì người thiết kế tự chơi thử.
-- Hai chướng ngại vật nên cách nhau 48 px (sát nhau, né một lần) hoặc từ 200 px trở lên. Khoảng 80 đến 160 px thường không né được lúc game còn chậm.
+- `min_score` là số điểm bắt đầu gặp pattern, không ghi thì là 0. Các pattern cùng `min_score` là một mức. Lên mức mới thì game chỉ bốc pattern của mức đó.
+- `rest` là khoảng nghỉ (px ở tốc độ gốc) từ chướng ngại vật cuối tới pattern kế tiếp, không ghi thì là 420.
+- Các mức hiện có, mỗi mức 20 pattern. Hai chướng ngại vật cách nhau 48 px là một cụm sát nhau, né một lần:
+
+| `min_score` | Khoảng cách trong pattern | Số chướng ngại vật | `rest` |
+|---|---|---|---|
+| 0 | 200–480 px | 1–3 | 420 |
+| 500 | 200–300 px | 2–4 | 360 |
+| 1500 | 150–220 px | 3–5 | 300 |
+| 3000 | 120–180 px | 4–6 | 260 |
+| 5000 | 90–150 px | 5–8 | 220 |
+
+- Chạy càng nhanh thì càng đặt dày được. Khoảng 80 đến 160 px thường không né được khi dưới 500 điểm.
 - Độ cao `head` tính từ hình nhân vật thật (giữa đỉnh đầu lúc cúi và lúc đứng), nên đổi hình nhân vật thì không phải sửa pattern.
 - Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới không phải đổi cách viết.
 

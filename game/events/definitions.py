@@ -51,16 +51,22 @@ class PatternItem:
             raise ValueError(f"height of '{self.id}' must be one of {', '.join(HEIGHTS)}, got {self.height!r}")
 
 
+DEFAULT_REST = 420.0  # px ở tốc độ gốc, khoảng nghỉ sau một pattern không ghi `rest`
+
+
 @dataclass(frozen=True)
 class Pattern:
     """Nhóm chướng ngại vật xuất hiện cùng nhau. Dữ liệu sai thì ném ValueError lúc tạo.
 
-    `name` chỉ để in cảnh báo, để trống cũng được.
+    - `name`: chỉ để in cảnh báo, để trống cũng được.
+    - `rest`: px ở tốc độ gốc, từ chướng ngại vật cuối tới pattern kế tiếp, lớn hơn 0.
+
     Ví dụ: Pattern("bui roi ong", (PatternItem("bush", 0), PatternItem("bee", 450, "head")))
     """
 
     name: str
     items: tuple[PatternItem, ...]
+    rest: float = DEFAULT_REST
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str):
@@ -71,6 +77,8 @@ class Pattern:
             or not all(isinstance(item, PatternItem) for item in self.items)
         ):
             raise ValueError("items must be a non-empty tuple of PatternItem")
+        if not isinstance(self.rest, (int, float)) or isinstance(self.rest, bool) or not 0 < self.rest < math.inf:
+            raise ValueError(f"rest must be a number > 0, got {self.rest!r}")
 
 
 @dataclass(frozen=True)
