@@ -257,7 +257,7 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 
 - `name` chỉ để đọc cho dễ và để in cảnh báo; `obstacles` là danh sách chướng ngại vật của pattern.
 - Chướng ngại vật dưới đất viết `[id, vị trí]`. Chướng ngại vật bay viết `[id, vị trí, độ cao]`, với độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
-- Vị trí tính bằng px ở tốc độ gốc, đo từ mép trái của chướng ngại vật đầu tiên. Khi nhân vật chạy nhanh hơn, game tự giãn khoảng cách theo tỉ lệ tốc độ, nên thời gian để né vẫn y như lúc thiết kế. Test `tests/test_patterns.py` kiểm tra mọi pattern trong file đều né được ở các tốc độ từ đầu lượt tới tối đa. Chơi có vui không thì người thiết kế tự chơi thử.
+- Vị trí tính bằng px ở tốc độ gốc, đo từ mép trái của chướng ngại vật đầu tiên. Khi nhân vật chạy nhanh hơn, game tự giãn khoảng cách theo tỉ lệ tốc độ, nên thời gian để né vẫn y như lúc thiết kế. Pattern có né kịp không thì người thiết kế tự chơi thử.
 - Hai chướng ngại vật nên cách nhau 48 px (sát nhau, né một lần) hoặc từ 200 px trở lên. Khoảng 80 đến 160 px thường không né được lúc game còn chậm.
 - Độ cao `head` tính từ hình nhân vật thật (giữa đỉnh đầu lúc cúi và lúc đứng), nên đổi hình nhân vật thì không phải sửa pattern.
 - Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới không phải đổi cách viết.
