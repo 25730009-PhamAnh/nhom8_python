@@ -115,7 +115,13 @@ python -m quiz_manager
 
 Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Trang hiển thị cấp độ, loại, nội dung câu hỏi, đáp án đúng và tổng số câu; dùng ô tìm kiếm và bộ lọc cấp/loại để thu hẹp danh sách, hoặc dùng **Thêm câu hỏi**, **Sửa** và **Xoá** để quản lý dữ liệu. Form kiểm tra dữ liệu trước khi lưu và giữ lại nội dung đã nhập nếu có lỗi. Xoá cần xác nhận và chỉ thay đổi dữ liệu khi gửi yêu cầu DELETE. Trang chỉ lắng nghe trên máy cục bộ. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang sẽ hiện hướng dẫn cấu hình và lệnh khởi tạo database.
 
-Game lấy câu hỏi từ `GET /api/questions` của chương trình này, nên phải để nó chạy trong lúc chơi. Sửa câu hỏi xong thì lượt chơi kế tiếp dùng nội dung mới, không phải mở lại game. Game chỉ hỏi câu ở cấp A1, A2, B1, B2 và C1; câu ở cấp khác bị bỏ qua.
+Game lấy câu hỏi từ `GET /api/questions` và danh sách cấp từ `GET /api/levels` của chương trình này, nên phải để nó chạy trong lúc chơi. Sửa câu hỏi xong thì lượt chơi kế tiếp dùng nội dung mới, không phải mở lại game.
+
+Thêm, đổi tên hoặc xoá cấp thì màn hình bắt đầu của game cũng đổi theo. Game đọc danh sách cấp lúc mở và đầu mỗi lượt, nên nếu đang mở game thì phải vào một lượt rồi bấm `Esc`, hoặc mở lại game. Cần biết khi sửa cấp:
+
+- Game xếp cấp từ dễ tới khó theo bảng chữ cái, nên đặt tên kiểu `A1`, `B2`, `C2`. Tên như `STARTER` sẽ bị xếp sau `C1`, thành cấp khó nhất.
+- Cấp chưa có câu hỏi vẫn chọn được; game tạm lấy câu ở cấp thấp hơn gần nhất.
+- Điểm cao lưu theo tên cấp, nên đổi tên cấp thì điểm cao của cấp đó bắt đầu lại từ 0.
 
 ## Chạy
 
@@ -141,7 +147,7 @@ Nếu màn hình bắt đầu hiện `CHECK QUIZ MANAGER AND RESTART` thì game 
 
 | Phím | Tác dụng |
 |---|---|
-| `←` `→` | Chọn cấp độ A1 đến C1 (ở màn hình bắt đầu) |
+| `←` `→` | Chọn cấp độ (ở màn hình bắt đầu) |
 | `Space` | Bắt đầu (ở màn hình bắt đầu), nhảy (giữ lâu nhảy cao hơn), chơi lại cùng cấp (ở màn hình thua) |
 | `↑` | Nhảy (giữ lâu nhảy cao hơn) |
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
@@ -159,7 +165,7 @@ Câu hỏi lấy theo cấp đã chọn, và cấp giữ nguyên cả lượt. M
 
 ### Cách dùng
 
-Tạo `GameManager(bus)` **sau** khi bên nhận đã `listen`, vì nó gửi điểm cao ngay lúc được tạo, mà bus bỏ event khi chưa có ai nghe. Bus giữ `GameManager` nên không cần gán vào biến. Trong game, `main.py` đã làm sẵn việc này.
+Tạo `GameManager(bus)` **sau** khi bên nhận đã `listen`, vì nó gửi các cấp và điểm cao ngay lúc được tạo, mà bus bỏ event khi chưa có ai nghe. Bus giữ `GameManager` nên không cần gán vào biến. Trong game, `main.py` đã làm sẵn việc này.
 
 Đoạn sau chạy thử `GameManager` mà không mở cửa sổ game. Lưu thành một file `.py` ở thư mục gốc (đừng commit) rồi chạy:
 
@@ -204,8 +210,8 @@ ShowQuiz(death=1, level='A1')
 
 | Nhận từ Core (`Channel.CORE`) | Gửi lại (`Channel.MANAGER`) |
 |---|---|
-| *(lúc vừa tạo `GameManager`)* | `HighScoreChanged` cho từng cấp, thêm `NoQuestions` nếu Quiz không có câu nào |
-| `RunStarted` kèm cấp đã chọn | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`, `PixelsPerPointChanged` |
+| *(lúc vừa tạo `GameManager`)* | `HighScoreChanged` cho từng cấp, `LevelListChanged`, thêm `NoQuestions` nếu Quiz không có câu nào |
+| `RunStarted` kèm cấp đã chọn | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`, `PixelsPerPointChanged`. Đọc lại Quiz Manager xong thì gửi thêm `HighScoreChanged` cho từng cấp và `LevelListChanged` |
 | `ScoreChanged` | `SpeedChanged` nếu đổi tốc độ |
 | `PlayerHit` | `ShowQuiz` kèm câu hỏi ở cấp của lượt (Quiz không có câu nào thì `NoQuestions`). Không trừ tim |
 | `WrongAnswer` | Trừ một tim: `LivesChanged`, rồi `RunResumed` nếu còn tim, lượt chạy tiếp. Hết tim thì `GameOver`, trước đó có `HighScoreChanged` nếu phá kỷ lục |

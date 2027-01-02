@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 from game.quiz import Question, QuizBank
-from game.quiz.question_reader import read_questions
+from game.quiz.question_reader import read_levels, read_questions
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -33,18 +33,23 @@ GOOD_ITEM = {
 
 
 class FakeQuizManager:
-    """Server giả, trả lời /api/questions như Quiz Manager thật. Mỗi câu chỉ cần ghi chỗ khác `GOOD_ITEM`."""
+    """Server giả, trả lời /api/questions và /api/levels như Quiz Manager thật.
+
+    Mỗi câu chỉ cần ghi chỗ khác `GOOD_ITEM`. Chưa gọi `set_levels` thì không có cấp nào.
+    """
 
     def __init__(self, *items: dict) -> None:
         self.status = 200
         self.set_items(*items)
+        self.set_levels()
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:
-                self.send_response(fake.status if self.path == "/api/questions" else 404)
+                bodies = {"/api/questions": fake.body, "/api/levels": fake.levels_body}
+                self.send_response(fake.status if self.path in bodies else 404)
                 self.end_headers()
-                self.wfile.write(fake.body.encode("utf-8"))
+                self.wfile.write(bodies.get(self.path, "").encode("utf-8"))
 
             def log_message(self, *args: object) -> None:
                 """Không in từng yêu cầu ra terminal."""
@@ -56,6 +61,10 @@ class FakeQuizManager:
     def set_items(self, *items: dict) -> None:
         """Đổi danh sách câu hỏi, như khi sửa trong Quiz Manager."""
         self.body = json.dumps({"items": [{**GOOD_ITEM, **item} for item in items]})
+
+    def set_levels(self, *names: str) -> None:
+        """Đổi danh sách cấp, như khi thêm, đổi tên hoặc xoá cấp trong Quiz Manager."""
+        self.levels_body = json.dumps({"items": [{"id": i, "name": name} for i, name in enumerate(names)]})
 
     def stop(self) -> None:
         """Tắt server. Gọi nhiều lần cũng được."""
@@ -121,10 +130,10 @@ class ReadQuestionsTest(FakeServerTestCase):
         questions, _ = self.read(self.start_server({}).url + "/")
         self.assertEqual(len(questions), 1)
 
-    def test_levels_the_game_does_not_have_are_skipped_with_a_warning(self) -> None:
+    def test_questions_of_a_new_level_are_kept(self) -> None:
         questions, warning = self.read(self.start_server({"level": "C2"}, {}).url)
-        self.assertEqual([question.level for question in questions], ["A1"])
-        self.assertIn("C2", warning)
+        self.assertEqual([question.level for question in questions], ["C2", "A1"])
+        self.assertEqual(warning, "")
 
     def test_no_questions_gives_an_empty_list_and_a_warning(self) -> None:
         questions, warning = self.read(self.start_server().url)
@@ -182,6 +191,24 @@ class ReadQuestionsTest(FakeServerTestCase):
         self.assertLess(elapsed, 6)
 
 
+class ReadLevelsTest(FakeServerTestCase):
+    """Lấy danh sách cấp từ Quiz Manager."""
+
+    def test_reads_the_level_names(self) -> None:
+        server = self.start_server()
+        server.set_levels("A1", "C2")
+        self.assertEqual(read_levels(server.url), ["A1", "C2"])
+
+    def test_unusable_replies_give_none_and_a_warning(self) -> None:
+        server = self.start_server()
+        for body in ("<html>", "{}", '{"items": [{"id": 1}]}'):
+            warning = io.StringIO()
+            with self.subTest(body=body), contextlib.redirect_stderr(warning):
+                server.levels_body = body
+                self.assertIsNone(read_levels(server.url))
+                self.assertIn("cannot read levels", warning.getvalue())
+
+
 class QuizBankTest(FakeServerTestCase):
     """Lấy câu theo cấp độ và đọc lại câu hỏi ở mỗi lượt mới."""
 
@@ -219,9 +246,30 @@ class QuizBankTest(FakeServerTestCase):
             bank = self.bank()
         self.assertIsNone(bank.get_question("A1"))
 
-    def test_get_question_rejects_an_unknown_level(self) -> None:
-        with self.assertRaises(ValueError):
-            self.bank({}).get_question("Z9")
+    def test_a_level_without_questions_uses_the_nearest_lower_level(self) -> None:
+        # C2 vừa thêm nên chưa có câu, hoặc vừa bị xoá trong lúc người chơi đang chọn nó
+        bank = self.bank(*[{"level": level} for level in ("A1", "C1")])
+        self.assertEqual(bank.get_question("C2").level, "C1")
+
+    def test_levels_are_sorted_by_name_and_include_levels_without_questions(self) -> None:
+        server = self.start_server({"level": "B1"})
+        server.set_levels("C2", "B1", "A1")
+        self.assertEqual(QuizBank(server.url).levels, ("A1", "B1", "C2"))
+
+    def test_levels_come_from_the_questions_when_the_level_list_is_broken(self) -> None:
+        server = self.start_server({"level": "B1"}, {"level": "A1"}, {"level": "B1"})
+        server.levels_body = "<html>"
+        with contextlib.redirect_stderr(io.StringIO()):
+            bank = QuizBank(server.url)
+        self.assertEqual(bank.levels, ("A1", "B1"))
+
+    def test_new_round_reads_the_levels_again(self) -> None:
+        server = self.start_server({})
+        server.set_levels("A1", "B1")
+        bank = QuizBank(server.url)
+        server.set_levels("A1", "C2")  # xoá B1, thêm C2
+        bank.new_round()
+        self.assertEqual(bank.levels, ("A1", "C2"))
 
     def test_questions_do_not_repeat_until_new_round(self) -> None:
         bank = self.bank(*[{"question_text": f"q{i}"} for i in range(5)])
@@ -248,12 +296,14 @@ class QuizBankTest(FakeServerTestCase):
         bank.new_round()
         self.assertEqual(bank.get_question("A1").text, "new")
 
-    def test_new_round_keeps_the_questions_when_the_server_is_gone(self) -> None:
+    def test_new_round_keeps_the_questions_and_levels_when_the_server_is_gone(self) -> None:
         server = self.start_server({})
+        server.set_levels("A1", "C2")
         bank = QuizBank(server.url)
         server.stop()
         self.new_round_without_warning_text(bank)
         self.assertEqual(bank.get_question("A1").text, "q")
+        self.assertEqual(bank.levels, ("A1", "C2"))
 
     def test_new_round_empties_the_bank_when_every_question_was_deleted(self) -> None:
         server = self.start_server({})

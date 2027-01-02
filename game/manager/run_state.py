@@ -2,7 +2,6 @@
 
 from enum import Enum, auto
 
-from game.events.definitions import LEVELS
 from game.manager.config import GameConfig
 
 
@@ -34,7 +33,7 @@ class RunState:
     def __init__(self, config: GameConfig) -> None:
         self._config = config
         self.max_lives = config.lives
-        self.start(LEVELS[0], 0)
+        self.start("", 0)  # chưa có lượt nào nên chưa có cấp
 
     def start(self, level: str, saved_best: int) -> None:
         """Bắt đầu lượt mới ở cấp `level`, giữ tới hết lượt.

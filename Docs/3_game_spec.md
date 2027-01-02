@@ -17,7 +17,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
      └──────────ESC──────────┴─────────ESC────────┘       └──SPACE──► PlayScreen (lượt mới)
 ```
 
-**Màn hình bắt đầu:** cấp đang chọn có khung, `BEST` là điểm cao nhất của cấp đó. Mở game thì đang chọn A1; game nhớ cấp vừa chọn cho tới khi tắt.
+**Màn hình bắt đầu:** cấp đang chọn có khung, `BEST` là điểm cao nhất của cấp đó. Mở game thì đang chọn cấp đầu tiên (A1); game nhớ cấp vừa chọn cho tới khi tắt. Các cấp lấy từ Quiz Manager; nhiều hơn 9 cấp thì hàng này cuộn theo cấp đang chọn.
 ```
             English Dash
       <  A1   A2  [B1]  B2   C1  >
@@ -55,7 +55,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 
 | Phím | Tác dụng |
 |---|---|
-| ← → | Chọn cấp ở màn hình bắt đầu; tới A1 hoặc C1 thì dừng |
+| ← → | Chọn cấp ở màn hình bắt đầu; tới cấp đầu hoặc cấp cuối thì dừng |
 | Space | Bắt đầu, nhảy (giữ lâu nhảy cao hơn), chơi lại |
 | ↑ | Nhảy (giữ lâu nhảy cao hơn) |
 | ↓ | Giữ khi đang chạy: cúi *(đề xuất)*. Bấm khi đang trên không: rơi nhanh |
@@ -116,7 +116,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 ## 7. Điểm và độ khó
 
 - Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi.
-- 5 cấp: `A1`, `A2`, `B1`, `B2`, `C1`. Người chơi chọn trước khi bắt đầu, cấp giữ nguyên cả lượt và chỉ quyết định câu hỏi.
+- Các cấp lấy từ Quiz Manager, xếp theo tên từ dễ tới khó. Ban đầu có 5 cấp: `A1`, `A2`, `B1`, `B2`, `C1`. Người chơi chọn trước khi bắt đầu, cấp giữ nguyên cả lượt và chỉ quyết định câu hỏi.
 - Phần chạy và né như nhau ở mọi cấp: cùng chướng ngại vật, cùng cách tăng tốc và tăng độ dày theo điểm.
 - Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa. Với config mặc định thì tới 6000 điểm là nhanh nhất.
 
@@ -129,7 +129,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 | Thông tin | Ý nghĩa | Ví dụ |
 |---|---|---|
 | Loại | Hiện thành nhãn trên bảng | `GRAMMAR`, `VOCABULARY` |
-| Cấp độ | Một trong A1, A2, B1, B2, C1 | `B1` |
+| Cấp độ | Một trong các cấp của Quiz Manager | `B1` |
 | Câu hỏi | Có thể có chỗ trống `___` | `Excuse me, ___ I borrow your pen for a moment?` |
 | 4 đáp án | | `will`, `am`, `may`, `must` |
 | Đáp án đúng | Số thứ tự 1–4 | `3` |
@@ -176,6 +176,6 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 |---|---|
 | Mở game mà không lấy được câu hỏi từ Quiz Manager, hoặc không có câu hợp lệ nào | Màn hình bắt đầu hiện thông báo lỗi thay cho hàng chọn cấp, không vào chơi được |
 | Quiz Manager tắt khi đang mở game | Không thấy gì, chơi tiếp với các câu đã lấy |
-| Một vài câu hỏi ở cấp game không có | Không thấy gì, các câu đó bị bỏ qua |
+| Cấp đang chọn bị xoá hoặc đổi tên trong Quiz Manager | Lần sau về màn hình bắt đầu thì đang chọn cấp đầu tiên |
 | Thiếu hình / âm thanh / font | Khối xám / im lặng / font mặc định |
 | File điểm cao bị thiếu hoặc hỏng | Điểm cao nhất của mọi cấp về 0; chỉ sai ở một cấp thì riêng cấp đó về 0 |

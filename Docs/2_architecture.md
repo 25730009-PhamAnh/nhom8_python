@@ -83,9 +83,9 @@ Bản vẽ: `so_do.drawio` (mở bằng draw.io).
 
 **Nhiệm vụ**
 
-- Lấy bộ câu hỏi từ API của Quiz Manager (`GET /api/questions`). Lấy lại ở mỗi lượt mới nên câu vừa sửa có hiệu lực từ lượt kế tiếp. Game không kết nối MySQL và không import `quiz_manager/`; địa chỉ server là khoá `quiz_server_url` trong game config.
-- Bỏ qua câu ở cấp mà game không có, vì Quiz Manager cho thêm cấp mới.
-- Khi được yêu cầu một cấp độ (A1, A2, B1, B2 hoặc C1), trả về **một câu hỏi** gồm câu hỏi, 4 lựa chọn, đáp án đúng và chủ đề.
+- Lấy bộ câu hỏi và danh sách cấp từ API của Quiz Manager (`GET /api/questions`, `GET /api/levels`). Lấy lại ở mỗi lượt mới nên câu vừa sửa có hiệu lực từ lượt kế tiếp. Game không kết nối MySQL và không import `quiz_manager/`; địa chỉ server là khoá `quiz_server_url` trong game config.
+- Cho biết các cấp đang có, kể cả cấp chưa có câu hỏi. Xếp theo bảng chữ cái, và coi đó là từ dễ tới khó.
+- Khi được yêu cầu một cấp độ, trả về **một câu hỏi** gồm câu hỏi, 4 lựa chọn, đáp án đúng và chủ đề.
 - Chọn câu hỏi theo luật:
   - chọn ngẫu nhiên;
   - không lặp lại câu đã hỏi trong cùng một lượt chơi;
@@ -101,6 +101,7 @@ Cả hai đều do Game Manager gọi.
 
 **Trả ra**
 
+- Danh sách cấp.
 - Một câu hỏi kèm đáp án.
 - Hoặc báo "không có câu hỏi hợp lệ" khi không lấy được từ Quiz Manager hoặc chưa có câu nào.
 
@@ -132,8 +133,9 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 **Game event báo lại cho Game Core** (trên `Channel.MANAGER`). Tim, cấp độ, điểm cao: mỗi con số một event riêng.
 
 - Số tim (`LivesChanged`, kèm số tim còn lại và số tim tối đa): gửi lúc bắt đầu lượt và mỗi lần mất tim.
+- Danh sách cấp (`LevelListChanged`): gửi ngay khi Manager được tạo, và ở mỗi lượt mới sau khi Quiz đọc lại Quiz Manager. Core dùng cho hàng chọn cấp ở màn hình bắt đầu.
 - Cấp độ (`LevelChanged`, kèm cấp của lượt): gửi lúc bắt đầu lượt.
-- Điểm cao (`HighScoreChanged`, kèm cấp): gửi cho đủ các cấp ngay khi Manager được tạo (để màn hình bắt đầu có điểm cao), rồi gửi cho cấp đang chơi lúc bắt đầu lượt, và lúc thua nếu lượt đó phá kỷ lục. Giữa lượt thì không đổi.
+- Điểm cao (`HighScoreChanged`, kèm cấp): gửi cho đủ các cấp ngay trước mỗi `LevelListChanged` (để màn hình bắt đầu có điểm cao), cho cấp đang chơi lúc bắt đầu lượt, và lúc thua nếu lượt đó phá kỷ lục. Giữa lượt thì không đổi.
 - Tốc độ (`SpeedChanged`, kèm tốc độ mới, px/giây): gửi lúc bắt đầu lượt và mỗi lần đổi tốc độ.
 - Số px mỗi điểm (`PixelsPerPointChanged`): gửi lúc bắt đầu lượt, để Game Core đếm điểm.
 - Hiện câu hỏi (`ShowQuiz`, kèm câu hỏi, 4 đáp án, đáp án đúng, thời gian trả lời và số lần va chạm của lượt để hiện `Death #N`): gửi sau `PlayerHit` khi còn tim.
@@ -285,7 +287,7 @@ Mọi chỗ đọc file hoặc gọi API đều bắt ngoại lệ và có phư�
 - **Hình, âm thanh, font** (Game Core): dùng đồ thay thế.
 - **Game config** (Game Manager): dùng giá trị mặc định.
 - **Điểm cao** (Game Manager): coi như bằng 0.
-- **Câu hỏi** (Quiz): Quiz Manager tắt khi đang mở game thì dùng tiếp các câu đã lấy.
+- **Câu hỏi** (Quiz): Quiz Manager tắt khi đang mở game thì dùng tiếp các câu và các cấp đã lấy.
 
 Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào, ví dụ chưa bật Quiz Manager lúc mở game. Khi đó Game Manager gửi `NoQuestions` và Game Core báo lỗi ở màn hình bắt đầu.
 
