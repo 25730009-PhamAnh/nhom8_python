@@ -11,7 +11,8 @@ __pycache__/
 # Điểm cao sinh ra khi chơi, mỗi máy một file riêng
 data/highscore.json
 
-# Cấu hình database cục bộ (có thể chứa mật khẩu)
+# Thông tin kết nối MySQL của từng máy (có mật khẩu). database.json là tên cũ, máy đã cài có thể còn file này
+data/connection.json
 data/database.json
 
 # Spec và plan do Superpowers sinh ra, chỉ dùng cục bộ

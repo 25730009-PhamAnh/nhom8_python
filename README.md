@@ -60,16 +60,18 @@ Từ thư mục gốc repo, tạo file cấu hình riêng cho máy:
 **macOS / Linux**
 
 ```bash
-cp data/database.example.json data/database.json
+cp data/connection.example.json data/connection.json
 ```
 
 **Windows PowerShell**
 
 ```powershell
-Copy-Item data/database.example.json data/database.json
+Copy-Item data/connection.example.json data/connection.json
 ```
 
-Sửa `data/database.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
+Sửa `data/connection.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
+
+Máy đã cài từ trước: đổi tên `data/database.json` thành `data/connection.json`. Nội dung giữ nguyên.
 
 Sau đó chạy file `quiz_manager/schema.sql` để tạo database và các bảng:
 
@@ -83,7 +85,7 @@ mysql -u root -p < quiz_manager/schema.sql
 
 Mở file `quiz_manager/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
 
-File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 5 câu hỏi mẫu, nên hãy giữ `database` là `english_dash` trong `data/database.json`. Chạy lại không thêm trùng câu mẫu và không xóa câu hỏi hiện có.
+File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 5 câu hỏi mẫu, nên hãy giữ `database` là `english_dash` trong `data/connection.json`. Chạy lại không thêm trùng câu mẫu và không xóa câu hỏi hiện có.
 
 Nếu máy đã có bảng `questions` tạo từ bản cũ (PR #78), tên cột đã đổi nên phải xóa bảng cũ rồi chạy lại `schema.sql`. Lệnh này xóa luôn các câu hỏi trong bảng cũ:
 
@@ -93,7 +95,7 @@ DROP TABLE english_dash.questions;
 
 ## Mở Quiz Manager
 
-Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `data/database.json` và chạy `quiz_manager/schema.sql`, mở trang danh sách câu hỏi bằng lệnh:
+Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `data/connection.json` và chạy `quiz_manager/schema.sql`, mở trang danh sách câu hỏi bằng lệnh:
 
 ```bash
 python -m quiz_manager
