@@ -10,15 +10,13 @@ import sys
 import tempfile
 import time
 import unittest
-from collections import Counter
 from pathlib import Path
 from unittest import mock
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, Executable, create_engine, delete, text, update
 from sqlalchemy.orm import Session
 
-from game.quiz import LEVELS, Question, QuizBank
-from game.quiz.bank import QUESTIONS_FILE
+from game.quiz import Question, QuizBank
 from game.quiz.database import Base, QuestionRow, open_database, read_questions
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -153,112 +151,93 @@ class ReadQuestionsTest(unittest.TestCase):
 
 
 class QuizBankTest(unittest.TestCase):
-    """Đọc file JSON và lấy câu theo cấp độ."""
+    """Lấy câu theo cấp độ và đọc lại câu hỏi ở mỗi lượt mới."""
 
-    GOOD = {"level": "A1", "topic": "GRAMMAR", "question": "q", "choices": ["a", "b", "c", "d"], "answer": 1}
+    def bank(self, *rows: dict, rng: random.Random | None = None) -> QuizBank:
+        """Dựng QuizBank từ một bảng có sẵn `rows`."""
+        return QuizBank(make_engine(*rows), rng)
 
-    def bank(self, content: str, encoding: str = "utf-8", rng: random.Random | None = None) -> QuizBank:
-        """Ghi `content` ra file tạm rồi dựng QuizBank từ file đó."""
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "questions.json"
-            path.write_text(content, encoding=encoding)
-            with contextlib.redirect_stderr(io.StringIO()):
-                return QuizBank(path, rng)
+    def change_table(self, engine: Engine, statement: Executable) -> None:
+        """Đổi dữ liệu trong bảng, như khi sửa bằng Quiz Manager."""
+        with engine.begin() as connection:
+            connection.execute(statement)
 
-    def test_loads_questions_and_converts_answer_to_zero_based(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "answer": 4}]))
-        self.assertEqual(bank._questions, [Question("A1", "GRAMMAR", "q", ("a", "b", "c", "d"), 3)])
-
-    def test_badly_formatted_questions_are_skipped(self) -> None:
-        bad = [
-            "not an object",
-            {"level": "A1"},
-            {**self.GOOD, "level": "Z9"},
-            {**self.GOOD, "topic": None},
-            {**self.GOOD, "question": 5},
-            {**self.GOOD, "choices": [1, 2, 3, 4]},
-            {**self.GOOD, "choices": ["a", "b", "c"]},
-            {**self.GOOD, "answer": 0},
-            {**self.GOOD, "answer": 5},
-            {**self.GOOD, "answer": "1"},
-            {**self.GOOD, "answer": 1.0},
-        ]
-        for row in bad:
-            with self.subTest(row=row):
-                self.assertEqual(len(self.bank(json.dumps([row, self.GOOD]))), 1)
-
-    def test_broken_or_empty_file_gives_an_empty_bank(self) -> None:
-        for content in ("", "[{", "[]", "{}", "5"):
-            with self.subTest(content=content):
-                self.assertTrue(self.bank(content).is_empty)
-
-    def test_missing_file_gives_an_empty_bank_and_a_warning(self) -> None:
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            bank = QuizBank("does_not_exist.json")
-        self.assertTrue(bank.is_empty)
-        self.assertIn("cannot read quiz file", err.getvalue())
-
-    def test_file_with_bom_is_readable(self) -> None:
-        self.assertFalse(self.bank(json.dumps([self.GOOD]), "utf-8-sig").is_empty)
+    def new_round_without_warning_text(self, bank: QuizBank) -> None:
+        """Bắt đầu lượt mới mà không để cảnh báo lẫn vào kết quả test."""
+        with contextlib.redirect_stderr(io.StringIO()):
+            bank.new_round()
 
     def test_get_question_returns_a_question_of_the_requested_level(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "B1", "C1")]))
+        bank = self.bank(*[{"level": level} for level in ("A1", "B1", "C1")])
         self.assertEqual(bank.get_question("B1").level, "B1")
 
     def test_get_question_is_random_and_repeatable_with_a_seed(self) -> None:
-        content = json.dumps([{**self.GOOD, "question": f"q{i}"} for i in range(20)])
-        first, second = (self.bank(content, rng=random.Random(1)) for _ in range(2))
+        rows = [{"question_text": f"q{i}"} for i in range(20)]
+        first, second = (self.bank(*rows, rng=random.Random(1)) for _ in range(2))
         picks = [first.get_question("A1").text for _ in range(20)]
         self.assertEqual(picks, [second.get_question("A1").text for _ in range(20)])
         self.assertNotEqual(picks, [f"q{i}" for i in range(20)])
 
     def test_get_question_never_uses_a_higher_level_when_the_level_has_questions(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "A2")]))
+        bank = self.bank(*[{"level": level} for level in ("A1", "A2")])
         self.assertEqual([bank.get_question("A1").level for _ in range(3)], ["A1", "A1", "A1"])
 
     def test_uses_the_nearest_higher_level_when_the_level_and_below_are_empty(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("C1", "B1")]))
+        bank = self.bank(*[{"level": level} for level in ("C1", "B1")])
         # Hết câu B1 thì lặp lại B1, không lên tới C1
         self.assertEqual([bank.get_question(level).level for level in ("A1", "A2", "A1")], ["B1", "B1", "B1"])
 
     def test_get_question_returns_none_only_when_the_bank_is_empty(self) -> None:
-        self.assertIsNone(self.bank("[]").get_question("A1"))
+        self.assertIsNone(self.bank().get_question("A1"))
 
     def test_get_question_rejects_an_unknown_level(self) -> None:
         with self.assertRaises(ValueError):
-            self.bank(json.dumps([self.GOOD])).get_question("Z9")
+            self.bank({}).get_question("Z9")
 
     def test_questions_do_not_repeat_until_new_round(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "question": f"q{i}"} for i in range(5)]))
+        bank = self.bank(*[{"question_text": f"q{i}"} for i in range(5)])
         everything = {f"q{i}" for i in range(5)}
         self.assertEqual({bank.get_question("A1").text for _ in range(5)}, everything)
         bank.new_round()
         self.assertEqual({bank.get_question("A1").text for _ in range(5)}, everything)
 
     def test_falls_back_to_the_nearest_lower_level_then_repeats(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "C1", "A2", "B2")]))
+        bank = self.bank(*[{"level": level} for level in ("A1", "C1", "A2", "B2")])
         levels = [bank.get_question("B2").level for _ in range(6)]
         self.assertEqual(levels, ["B2", "A2", "A1", "B2", "A2", "A1"])
 
     def test_repeating_keeps_higher_levels_marked_as_asked(self) -> None:
-        bank = self.bank(json.dumps([{**self.GOOD, "level": level} for level in ("A1", "A2", "B1")]))
+        bank = self.bank(*[{"level": level} for level in ("A1", "A2", "B1")])
         levels = [bank.get_question(level).level for level in ("B1", "A1", "A1", "B1")]
         self.assertEqual(levels, ["B1", "A1", "A1", "A2"])
 
+    def test_new_round_reads_the_questions_again(self) -> None:
+        engine = make_engine({"question_text": "old"})
+        bank = QuizBank(engine)
+        self.change_table(engine, update(QuestionRow).values(question_text="new"))
+        self.assertEqual(bank.get_question("A1").text, "old")
+        bank.new_round()
+        self.assertEqual(bank.get_question("A1").text, "new")
 
-class RealDataTest(unittest.TestCase):
-    """File dữ liệu thật data/quiz/questions.json."""
+    def test_new_round_keeps_the_questions_when_the_database_is_gone(self) -> None:
+        engine = make_engine({})
+        bank = QuizBank(engine)
+        Base.metadata.drop_all(engine)
+        self.new_round_without_warning_text(bank)
+        self.assertEqual(bank.get_question("A1").text, "q")
 
-    def test_real_file_has_100_valid_and_balanced_questions(self) -> None:
-        bank = QuizBank()
-        questions = bank._questions
-        self.assertEqual(len(json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))), 100)
-        self.assertEqual(len(bank), 100)  # không câu nào bị bỏ qua
-        self.assertEqual(len({q.text for q in questions}), 100)  # không câu nào trùng
-        topics = Counter((q.level, q.topic) for q in questions)
-        self.assertEqual(topics, {(level, topic): 10 for level in LEVELS for topic in ("GRAMMAR", "VOCABULARY")})
-        self.assertEqual(Counter(q.answer for q in questions), {0: 25, 1: 25, 2: 25, 3: 25})
+    def test_new_round_empties_the_bank_when_every_question_was_deleted(self) -> None:
+        engine = make_engine({})
+        bank = QuizBank(engine)
+        self.change_table(engine, delete(QuestionRow))
+        bank.new_round()
+        self.assertTrue(bank.is_empty)
+
+    def test_no_database_gives_an_empty_bank(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            bank = QuizBank(create_engine("sqlite://"))  # không có bảng nào
+        self.assertTrue(bank.is_empty)
+        self.assertIsNone(bank.get_question("A1"))
 
 
 if __name__ == "__main__":
