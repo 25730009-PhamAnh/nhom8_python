@@ -82,7 +82,7 @@ Máy đã cài từ trước:
 
 - Chuyển `data/database.json` thành `quiz_manager/database/connection.json`, nội dung giữ nguyên.
 - Chạy lại `pip install -r requirements.txt` và file `quiz_manager/database/schema.sql` ở bước dưới.
-- Muốn giữ điểm cao thì chuyển `data/highscore.json` vào `game/data/`.
+- Điểm cao cũ không dùng tiếp được, vì giờ mỗi cấp có điểm cao riêng. Mọi cấp bắt đầu lại từ 0.
 - Sau đó xoá thư mục `data/` cũ nếu còn.
 
 Sau đó chạy file `quiz_manager/database/schema.sql` để tạo database và các bảng:
@@ -182,7 +182,7 @@ with EventBus() as bus:
     for handler in (on_level, on_speed, on_quiz):
         bus.listen(Channel.MANAGER, handler)
     GameManager(bus)
-    bus.send(Channel.CORE, RunStarted())
+    bus.send(Channel.CORE, RunStarted("A1"))
     bus.send(Channel.CORE, ScoreChanged(1000))
     bus.send(Channel.CORE, PlayerHit())
     input("Nhấn Enter để thoát\n")  # chờ các luồng của bus gửi xong
@@ -193,19 +193,18 @@ Kết quả (dòng "Nhấn Enter để thoát" có thể hiện xen vào giữa)
 ```
 LevelChanged(level='A1')
 SpeedChanged(speed=360.0)
-LevelChanged(level='A2')
 SpeedChanged(speed=480.0)
-ShowQuiz(death=1, level='A2')
+ShowQuiz(death=1, level='A1')
 ```
 
 ### Event
 
 | Nhận từ Core (`Channel.CORE`) | Gửi lại (`Channel.MANAGER`) |
 |---|---|
-| *(lúc vừa tạo `GameManager`)* | `HighScoreChanged`, thêm `NoQuestions` nếu Quiz không có câu nào |
-| `RunStarted` | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`, `PixelsPerPointChanged` |
-| `ScoreChanged` | `LevelChanged` nếu đổi cấp, `SpeedChanged` nếu đổi tốc độ |
-| `PlayerHit` | `ShowQuiz` kèm câu hỏi ở cấp hiện tại (Quiz không có câu nào thì `NoQuestions`). Không trừ tim |
+| *(lúc vừa tạo `GameManager`)* | `HighScoreChanged` cho từng cấp, thêm `NoQuestions` nếu Quiz không có câu nào |
+| `RunStarted` kèm cấp đã chọn | `LivesChanged`, `LevelChanged`, `SpeedChanged`, `HighScoreChanged`, `PixelsPerPointChanged` |
+| `ScoreChanged` | `SpeedChanged` nếu đổi tốc độ |
+| `PlayerHit` | `ShowQuiz` kèm câu hỏi ở cấp của lượt (Quiz không có câu nào thì `NoQuestions`). Không trừ tim |
 | `WrongAnswer` | Trừ một tim: `LivesChanged`, rồi `RunResumed` nếu còn tim, lượt chạy tiếp. Hết tim thì `GameOver`, trước đó có `HighScoreChanged` nếu phá kỷ lục |
 | `RightAnswer` | Không gửi gì, lượt chạy tiếp |
 | `PatternRequested` | `PatternsAdded` |
@@ -223,11 +222,10 @@ Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai th
 | `max_speed` | 1080 | Tốc độ tối đa (px/giây) |
 | `speed_step_points` | 100 | Cứ chừng này điểm thì tăng tốc một nấc, nên là bội của 100 |
 | `speed_step_increase` | 12 | Mỗi nấc tăng bao nhiêu px/giây |
-| `points_per_level` | 1000 | Cứ chừng này điểm thì lên một cấp, nên là bội của 100 |
 | `pixels_per_point` | 10 | Chạy bao nhiêu px thì được 1 điểm |
 | `answer_time` | 20 | Thời gian trả lời mỗi câu (giây) |
 | `quiz_server_url` | `http://127.0.0.1:5001` | Địa chỉ của Quiz Manager, nơi game lấy câu hỏi |
-| `high_score_file` | `game/data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
+| `high_score_file` | `game/data/highscore.json` | File lưu điểm cao của từng cấp, tính từ thư mục gốc |
 
 - **Đặt lại điểm cao:** tắt game rồi xoá `game/data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
 - **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7. Sửa xong thì chạy `python -m unittest tests.test_patterns` để biết pattern nào không né được.

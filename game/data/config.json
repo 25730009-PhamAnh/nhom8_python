@@ -5,7 +5,6 @@
   "speed_step_points": 100,
   "speed_step_increase": 12,
   "pixels_per_point": 10,
-  "points_per_level": 1000,
   "answer_time": 20,
   "quiz_server_url": "http://127.0.0.1:5001",
   "high_score_file": "game/data/highscore.json"

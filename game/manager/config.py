@@ -20,7 +20,6 @@ class GameConfig:
     speed_step_points: int = 100  # cứ chừng này điểm thì tăng tốc một nấc
     speed_step_increase: float = 12.0  # mỗi nấc tăng bao nhiêu px/giây
     pixels_per_point: float = 10.0  # chạy bao nhiêu pixel thì được 1 điểm
-    points_per_level: int = 1000  # cứ chừng này điểm thì lên một cấp (A1, A2, B1, B2, C1)
     answer_time: float = 20.0  # thời gian trả lời mỗi câu hỏi (giây)
     quiz_server_url: str = "http://127.0.0.1:5001"  # địa chỉ của Quiz Manager, nơi game lấy câu hỏi
     high_score_file: str = "game/data/highscore.json"  # đường dẫn tính từ thư mục gốc repo

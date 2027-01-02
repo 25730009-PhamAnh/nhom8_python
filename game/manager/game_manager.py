@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from game.events import Channel, EventBus
 from game.events.definitions import (
+    LEVELS,
     GameOver,
     HighScoreChanged,
     LevelChanged,
@@ -43,9 +44,8 @@ class GameManager:
         self._bus = bus
         self._config = load_config()
         self._score_store = ScoreStore(self._config.high_score_path)
-        self._high_score = self._score_store.load()
+        self._high_scores = self._score_store.load()
         self._run = RunState(self._config)
-        self._run.start(self._high_score)
         # Gửi GameOver rồi thì event tới muộn chỉ được nhắc lại kết quả, không ghi file lần nữa
         self._game_over_sent = False
         self._pattern_bank = PatternBank()
@@ -57,7 +57,8 @@ class GameManager:
         bus.listen(Channel.CORE, self._on_player_hit)
         bus.listen(Channel.CORE, self._on_wrong_answer)
         bus.listen(Channel.CORE, self._on_right_answer)
-        self._send(HighScoreChanged(self._high_score))
+        for level in LEVELS:
+            self._send(HighScoreChanged(level, self._high_scores[level]))
         if self._quiz.is_empty:
             self._send(NoQuestions())
 
@@ -72,12 +73,12 @@ class GameManager:
         """Đặt lại số của lượt mới rồi gửi cho Core. Điểm do Core tự đếm nên không gửi."""
         try:
             run = self._run
-            run.start(self._high_score)
+            run.start(event.level, self._high_scores[event.level])
             self._game_over_sent = False
             self._send(LivesChanged(run.lives, run.max_lives))
             self._send(LevelChanged(run.level))
             self._send(SpeedChanged(run.speed))
-            self._send(HighScoreChanged(run.saved_best))
+            self._send(HighScoreChanged(run.level, run.saved_best))
             self._send(PixelsPerPointChanged(self._config.pixels_per_point))
             self._quiz.new_round()  # sau cùng: Quiz có lỗi thì Core vẫn đã nhận đủ số của lượt mới
         except Exception as error:
@@ -85,13 +86,11 @@ class GameManager:
             _warn(f"Game Manager could not start the run: {type(error).__name__}: {error}")
 
     def _on_score_changed(self, event: ScoreChanged) -> None:
-        """Ghi điểm, rồi báo cấp độ và tốc độ nếu vừa đổi. Điểm sai thì in cảnh báo và giữ điểm cũ."""
+        """Ghi điểm, rồi báo tốc độ nếu vừa đổi. Điểm sai thì in cảnh báo và giữ điểm cũ."""
         try:
             run = self._run
-            old_level, old_speed = run.level, run.speed
+            old_speed = run.speed
             run.set_score(event.score)
-            if run.level != old_level:
-                self._send(LevelChanged(run.level))
             if run.speed != old_speed:
                 self._send(SpeedChanged(run.speed))
         except ValueError as error:
@@ -141,7 +140,7 @@ class GameManager:
         self._send(RunResumed())
 
     def _send_question(self) -> None:
-        """Gửi một câu hỏi ở cấp hiện tại; Quiz không có câu nào thì gửi NoQuestions."""
+        """Gửi một câu hỏi ở cấp của lượt; Quiz không có câu nào thì gửi NoQuestions."""
         question = self._quiz.get_question(self._run.level)
         if question is None:
             self._send(NoQuestions())
@@ -167,12 +166,12 @@ class GameManager:
             self._send(GameOver(final_score, new_best))
             return
         if new_best:
-            self._send(HighScoreChanged(final_score))
+            self._send(HighScoreChanged(run.level, final_score))
         # Gửi trước khi ghi file, để Core chuyển sang màn hình thua ngay
         self._send(GameOver(final_score, new_best))
         # Chỉ đánh dấu khi đã gửi xong: lỗi trước đó thì `_reply_to_core` còn biết để gửi GameOver thay
         self._game_over_sent = True
         if new_best:
             # Nhớ kỷ lục mới cả khi ghi file lỗi, để các lượt sau vẫn so đúng
-            self._high_score = final_score
-            self._score_store.save(final_score)
+            self._high_scores[run.level] = final_score
+            self._score_store.save(self._high_scores)

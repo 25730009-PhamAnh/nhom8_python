@@ -7,7 +7,7 @@ Ký hiệu: *(đề xuất)* = Claude đề xuất, nhóm chưa phản đối, �
 
 ## 1. Tóm tắt
 
-Nhân vật tự chạy, người chơi nhảy hoặc cúi để né chướng ngại vật. Đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh trắc nghiệm. Trả lời đúng thì chạy tiếp; sai thì mất 1 tim rồi cũng chạy tiếp. Có 3 tim, hết tim thì thua. Chạy càng xa, câu hỏi càng khó.
+Nhân vật tự chạy, người chơi nhảy hoặc cúi để né chướng ngại vật. Đụng chướng ngại vật thì phải trả lời câu hỏi tiếng Anh trắc nghiệm. Trả lời đúng thì chạy tiếp; sai thì mất 1 tim rồi cũng chạy tiếp. Có 3 tim, hết tim thì thua. Người chơi chọn cấp tiếng Anh trước khi chạy, câu hỏi lấy theo cấp đó. Chạy càng xa, tốc độ càng nhanh.
 
 ## 2. Màn hình
 
@@ -81,7 +81,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 **Khi va chạm**
 1. Mọi thứ đứng yên, điểm ngừng tăng.
 2. Số lần va chạm của lượt chơi tăng 1 (hiện là `Death #N`).
-3. Hiện một câu hỏi ở **cấp độ hiện tại**.
+3. Hiện một câu hỏi ở **cấp đã chọn**.
 
 **Khi trả lời**
 - Mỗi câu có **20 giây** *(đề xuất)*. Thanh thời gian ngắn dần, 5 giây cuối thì nhấp nháy *(đề xuất)*.
@@ -104,14 +104,14 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 
 - Bắt đầu mỗi lượt với 3 tim. Không có cách nào hồi tim.
 - Chỉ mất tim khi trả lời sai hoặc hết giờ (va chạm không trực tiếp làm mất tim).
-- Hết tim thì thua; nếu điểm cao hơn kỷ lục thì lưu lại.
+- Hết tim thì thua; nếu điểm cao hơn kỷ lục của cấp đang chơi thì lưu lại.
 
 ## 7. Điểm và độ khó
 
 - Điểm = quãng đường đã chạy. Đứng yên khi đang trả lời câu hỏi.
-- 5 cấp: `A1 → A2 → B1 → B2 → C1`. Cứ **1000 điểm** lên một cấp; từ 4000 điểm trở đi là C1.
-- Lên cấp thì phát âm thanh báo hiệu *(đề xuất)*.
-- Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa. Lên tới C1 vẫn chưa đạt tối đa, phải chạy thêm một quãng ở C1 nữa.
+- 5 cấp: `A1`, `A2`, `B1`, `B2`, `C1`. Người chơi chọn trước khi bắt đầu, cấp giữ nguyên cả lượt và chỉ quyết định câu hỏi.
+- Phần chạy và né như nhau ở mọi cấp: cùng chướng ngại vật, cùng cách tăng tốc.
+- Tốc độ chạy tăng dần theo điểm, có giới hạn tối đa. Với config mặc định thì tới 6000 điểm là nhanh nhất.
 
 ## 8. Câu hỏi
 
@@ -128,16 +128,16 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 | Đáp án đúng | Số thứ tự 1–4 | `3` |
 
 **Cách chọn câu** *(đề xuất)*
-- Lấy câu ngẫu nhiên ở cấp độ hiện tại.
+- Lấy câu ngẫu nhiên ở cấp đã chọn.
 - Không lặp lại câu đã hỏi trong cùng một lượt chơi.
-- Cấp hiện tại hết câu → lấy ở cấp thấp hơn gần nhất. Hết sạch → cho lặp lại.
-- Không có câu nào ở cấp hiện tại trở xuống → lấy ở cấp cao hơn gần nhất. Ngoài trường hợp này, không bao giờ lấy câu ở cấp cao hơn.
+- Cấp đó hết câu → lấy ở cấp thấp hơn gần nhất. Hết sạch → cho lặp lại.
+- Không có câu nào ở cấp đó trở xuống → lấy ở cấp cao hơn gần nhất. Ngoài trường hợp này, không bao giờ lấy câu ở cấp cao hơn.
 
 **Ngân hàng câu hỏi ban đầu** *(đề xuất)*: Claude soạn khoảng 100 câu (20 câu × 5 cấp), gồm 2 loại GRAMMAR và VOCABULARY. Nhóm kiểm tra lại đáp án và bổ sung.
 
 ## 9. Điểm cao
 
-- Lưu điểm cao nhất trên máy, tắt game mở lại vẫn còn.
+- Mỗi cấp có một điểm cao nhất riêng. Lưu trên máy, tắt game mở lại vẫn còn.
 - Hiện ở màn hình bắt đầu, góc màn hình chơi và màn hình thua.
 
 ## 10. Hình ảnh và âm thanh
@@ -159,7 +159,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 | Tim đầy, tim rỗng | |
 | Mặt đất, mây | Không bắt buộc |
 
-**Âm thanh cần có:** nhảy, va chạm, trả lời đúng, trả lời sai, lên cấp, thua.
+**Âm thanh cần có:** nhảy, va chạm, trả lời đúng, trả lời sai, thua.
 
 **Khi chưa có file:** game vẫn chơi được bình thường. Hình được thay bằng khối xám, âm thanh thì im lặng, font thì dùng font mặc định.
 
@@ -171,4 +171,4 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 | Quiz Manager tắt khi đang mở game | Không thấy gì, chơi tiếp với các câu đã lấy |
 | Một vài câu hỏi ở cấp game không có | Không thấy gì, các câu đó bị bỏ qua |
 | Thiếu hình / âm thanh / font | Khối xám / im lặng / font mặc định |
-| File điểm cao bị thiếu hoặc hỏng | Điểm cao nhất về 0 |
+| File điểm cao bị thiếu hoặc hỏng | Điểm cao nhất của mọi cấp về 0; chỉ sai ở một cấp thì riêng cấp đó về 0 |

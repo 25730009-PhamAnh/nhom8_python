@@ -15,7 +15,6 @@ class Sound(Enum):
     HIT = "hit"  # đụng chướng ngại vật
     RIGHT = "right"  # trả lời đúng
     WRONG = "wrong"  # trả lời sai hoặc hết giờ
-    LEVEL_UP = "level_up"  # lên cấp
     GAME_OVER = "game_over"  # thua
 
 

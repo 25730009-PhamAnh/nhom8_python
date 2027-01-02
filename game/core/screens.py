@@ -22,25 +22,28 @@ class Screens:
         self._overlay = pygame.Surface((settings.WIDTH, settings.HEIGHT), pygame.SRCALPHA)
         self._overlay.fill((255, 255, 255, settings.OVERLAY_ALPHA))
 
-    def draw_start(self, surface: pygame.Surface, quiz_error: bool = False) -> None:
-        """`quiz_error`: Quiz không có câu hỏi nào nên báo lỗi thay cho lời nhắc bấm Space."""
+    def draw_start(self, surface: pygame.Surface, level: str, quiz_error: bool = False) -> None:
+        """`level` là cấp đang chọn. `quiz_error`: Quiz không có câu hỏi nào nên báo lỗi thay cho lời nhắc bấm Space."""
         lines = [(self.title_font, "English Dash")]
         if quiz_error:
             lines += [(self.text_font, "NO VALID QUESTIONS"), (self.text_font, "CHECK QUIZ MANAGER AND RESTART")]
         else:
             lines.append((self.text_font, "PRESS SPACE TO START"))
-        high_score = self.stats.high_score
+        high_score = self.stats.high_scores.get(level)
         if high_score is not None:
             lines.append((self.text_font, f"BEST {high_score}"))
         self._draw_lines(surface, lines)
 
-    def draw_game_over(self, surface: pygame.Surface, result: GameOver, show_prompt: bool) -> None:
-        """Phủ lớp trắng mờ lên cảnh lúc thua rồi vẽ kết quả. `show_prompt`: Space đã chơi lại được."""
+    def draw_game_over(self, surface: pygame.Surface, result: GameOver, level: str, show_prompt: bool) -> None:
+        """Phủ lớp trắng mờ lên cảnh lúc thua rồi vẽ kết quả của lượt ở cấp `level`.
+
+        `show_prompt`: Space đã chơi lại được.
+        """
         surface.blit(self._overlay, (0, 0))
         lines = [(self.title_font, "GAME OVER"), (self.text_font, f"SCORE {result.final_score}")]
-        high_score = self.stats.high_score
+        high_score = self.stats.high_scores.get(level)
         if high_score is not None:
-            lines.append((self.text_font, f"BEST {high_score}"))
+            lines.append((self.text_font, f"BEST {level} {high_score}"))
         if result.new_best:
             lines.append((self.text_font, "NEW BEST!"))
         if show_prompt:

@@ -94,13 +94,22 @@ class PlayerHit:
 
 # HUD, màn hình bắt đầu và màn hình thua
 
+# Các cấp độ, từ dễ tới khó
+LEVELS = ("A1", "A2", "B1", "B2", "C1")
+
 
 @dataclass(frozen=True)
 class RunStarted:
-    """Core gửi lên Channel.CORE khi người chơi bắt đầu lượt mới.
+    """Core gửi lên Channel.CORE khi người chơi bắt đầu lượt mới, kèm cấp đã chọn. Cấp sai thì ném ValueError.
 
     Manager trả lời bằng LivesChanged, LevelChanged, SpeedChanged, HighScoreChanged và PixelsPerPointChanged.
     """
+
+    level: str
+
+    def __post_init__(self) -> None:
+        if self.level not in LEVELS:
+            raise ValueError(f"level must be one of {', '.join(LEVELS)}, got {self.level!r}")
 
 
 @dataclass(frozen=True)
@@ -124,13 +133,9 @@ class ScoreChanged:
     score: int
 
 
-# Các cấp độ, từ dễ tới khó
-LEVELS = ("A1", "A2", "B1", "B2", "C1")
-
-
 @dataclass(frozen=True)
 class LevelChanged:
-    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt và mỗi lần đổi cấp. `level` là một trong LEVELS."""
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt: cấp của cả lượt, một trong LEVELS."""
 
     level: str
 
@@ -151,8 +156,13 @@ class PixelsPerPointChanged:
 
 @dataclass(frozen=True)
 class HighScoreChanged:
-    """Manager gửi lên Channel.MANAGER khi vừa được tạo, lúc bắt đầu lượt, và ngay trước GameOver nếu phá kỷ lục."""
+    """Manager gửi lên Channel.MANAGER: điểm cao của một cấp.
 
+    Gửi cho đủ các cấp khi vừa được tạo, rồi gửi cho cấp đang chơi lúc bắt đầu lượt, và ngay trước GameOver nếu
+    phá kỷ lục.
+    """
+
+    level: str
     high_score: int
 
 

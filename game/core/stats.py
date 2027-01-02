@@ -66,7 +66,7 @@ class ManagerStats:
         self.lives: tuple[int, int] | None = None  # (lives, max_lives)
         self.level: str | None = None
         self.speed: float | None = None  # px/giây
-        self.high_score: int | None = None
+        self.high_scores: dict[str, int] = {}  # điểm cao theo cấp
         self.pixels_per_point: float | None = None
         self.quiz_error = False  # True thì không có câu hỏi nào, không chơi được
         # Đang chờ vòng lặp game xử lý. Luồng của bus thêm vào, vòng lặp game lấy ra: deque an toàn cho việc này
@@ -146,10 +146,12 @@ class ManagerStats:
             self.pixels_per_point = event.pixels_per_point
 
     def _on_high_score_changed(self, event: HighScoreChanged) -> None:
-        if not _is_score(event.high_score):
+        if event.level not in LEVELS:
+            _warn_skipped(event, f"level must be one of {', '.join(LEVELS)}")
+        elif not _is_score(event.high_score):
             _warn_skipped(event, "high_score must be a non-negative int")
         else:
-            self.high_score = event.high_score
+            self.high_scores[event.level] = event.high_score
 
     def _on_game_over(self, event: GameOver) -> None:
         if not self._lives_received:
