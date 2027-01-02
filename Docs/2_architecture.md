@@ -118,7 +118,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
 | **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core không đọc config mà nhận số nó cần qua event. |
 | **Câu hỏi** | Lấy từ Quiz một câu ở cấp hiện tại mỗi khi cần hỏi rồi gửi cho Game Core kèm thời gian trả lời. Lượt mới thì báo Quiz xoá danh sách câu đã hỏi. |
-| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ cũng là việc của Game Manager: pattern nào ghi `min_level` thì từ cấp đó mới được gửi (chướng ngại vật bay chỉ có từ A2). Game Manager giữ file `game/data/obstacles/patterns.json`. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn ngẫu nhiên trong tất cả pattern, không phụ thuộc cấp độ, chỉ tránh lặp lại cái vừa gửi. Game Manager giữ file `game/data/obstacles/patterns.json`. |
 
 **Event nhận từ Game Core** (trên `Channel.CORE`)
 
@@ -251,7 +251,7 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 ```json
 [
   {"name": "hai xuong rong", "obstacles": [["cactus", 0], ["cactus", 380]]},
-  {"name": "da roi ong", "min_level": "A2", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
+  {"name": "da roi ong", "obstacles": [["rock", 0], ["bee", 450, "head"]]}
 ]
 ```
 
@@ -259,7 +259,6 @@ Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, 
 - Chướng ngại vật dưới đất viết `[id, vị trí]`. Chướng ngại vật bay viết `[id, vị trí, độ cao]`, với độ cao là `"low"` (bay thấp, phải nhảy) hoặc `"head"` (ngang đầu, phải cúi).
 - Vị trí tính bằng px ở tốc độ gốc, đo từ mép trái của chướng ngại vật đầu tiên. Khi nhân vật chạy nhanh hơn, game tự giãn khoảng cách theo tỉ lệ tốc độ, nên thời gian để né vẫn y như lúc thiết kế. Pattern có né kịp không thì người thiết kế tự chơi thử.
 - Độ cao `head` tính từ hình nhân vật thật (giữa đỉnh đầu lúc cúi và lúc đứng), nên đổi hình nhân vật thì không phải sửa pattern.
-- `min_level` là cấp thấp nhất được dùng pattern này (`A1`, `A2`, `B1`, `B2` hoặc `C1`); không ghi thì dùng được từ A1. Pattern có chướng ngại vật bay nhớ ghi `"min_level": "A2"`, code không tự thêm. Cấp nào không có pattern nào dùng được thì Game Manager dùng dữ liệu viết sẵn cho cấp đó.
 - Khoá lạ trong một dòng được bỏ qua, để sau này thêm trường mới không phải đổi cách viết.
 
 **File sai:** một dòng danh mục sai thì bỏ dòng đó; một pattern có chỗ sai thì bỏ cả pattern đó. Mỗi lần bỏ đều in một dòng cảnh báo ra stderr ghi rõ chỗ sai. File thiếu, hỏng, hoặc không còn gì hợp lệ thì dùng dữ liệu viết sẵn trong code. Năm loại chướng ngại vật có sẵn (`spikes`, `rock`, `bush`, `cactus`, `bee`) luôn dùng được, kể cả khi danh mục không ghi. Người chơi không thấy gì.

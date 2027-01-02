@@ -62,7 +62,7 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 - Chỉ nhảy được khi đang đứng trên đất.
 - Có 2 loại chướng ngại vật:
   - **Dưới đất** — phải nhảy qua.
-  - **Bay** *(đề xuất)* — phải cúi hoặc nhảy qua tùy độ cao. Chỉ bắt đầu xuất hiện từ cấp A2 *(đề xuất)*.
+  - **Bay** *(đề xuất)* — phải cúi hoặc nhảy qua tùy độ cao. Xuất hiện từ đầu lượt, ở mọi cấp.
 - Chướng ngại vật xuất hiện ngẫu nhiên, khoảng cách giữa chúng luôn đủ để người chơi né kịp.
 
 ## 5. Va chạm và câu hỏi

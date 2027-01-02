@@ -65,8 +65,8 @@ class GameManager:
         self._bus.send(Channel.MANAGER, event)
 
     def _on_pattern_requested(self, event: PatternRequested) -> None:
-        """Mỗi lần xin chỉ gửi một pattern, để cấp độ mới có hiệu lực từ pattern kế tiếp."""
-        self._send(PatternsAdded((self._pattern_bank.pick(self._run.level),)))
+        """Mỗi lần xin thì gửi một pattern."""
+        self._send(PatternsAdded((self._pattern_bank.pick(),)))
 
     def _on_run_started(self, event: RunStarted) -> None:
         """Đặt lại số của lượt mới rồi gửi cho Core. Điểm do Core tự đếm nên không gửi."""
