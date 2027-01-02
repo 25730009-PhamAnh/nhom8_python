@@ -10,7 +10,7 @@ ref khủng game khủng long trên Chrome với lối chơi mới
 1. Thư viện game: **pygame-ce** (`pip install pygame-ce`, trong code vẫn `import pygame`)
    1. Không dùng `pygame` bản gốc vì chưa có bản cài cho Python 3.14
    1. Có cân nhắc PyQt6 nhưng không chọn: nhảy, trọng lực, va chạm, game loop đều phải tự viết bằng QTimer/QGraphicsScene. Thầy cô không bắt buộc thư viện nào
-1. Câu hỏi tiếng Anh: lưu trong MySQL, đọc bằng SQLAlchemy
+1. Câu hỏi tiếng Anh: lưu trong MySQL, game lấy qua API của Quiz Manager
 1. Hình ảnh & âm thanh: file local, nhóm cung cấp sau
    1. `assets/images/` (PNG nền trong suốt), `assets/sounds/` (WAV hoặc OGG), tên file cố định
    1. Thiếu file thì game vẽ khối màu thay hình và chạy không tiếng, không bị crash

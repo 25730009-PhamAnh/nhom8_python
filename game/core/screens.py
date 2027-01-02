@@ -26,7 +26,7 @@ class Screens:
         """`quiz_error`: Quiz không có câu hỏi nào nên báo lỗi thay cho lời nhắc bấm Space."""
         lines = [(self.title_font, "English Dash")]
         if quiz_error:
-            lines += [(self.text_font, "NO VALID QUESTIONS"), (self.text_font, "CHECK MYSQL AND RESTART")]
+            lines += [(self.text_font, "NO VALID QUESTIONS"), (self.text_font, "CHECK QUIZ MANAGER AND RESTART")]
         else:
             lines.append((self.text_font, "PRESS SPACE TO START"))
         high_score = self.stats.high_score

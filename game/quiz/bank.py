@@ -1,8 +1,6 @@
-"""Ngân hàng câu hỏi tiếng Anh: giữ các câu đọc từ MySQL và chọn câu theo cấp độ."""
+"""Ngân hàng câu hỏi tiếng Anh: giữ các câu lấy từ Quiz Manager và chọn câu theo cấp độ."""
 
 import random
-
-from sqlalchemy import Engine
 
 from game.quiz.question import LEVELS, Question
 from game.quiz.question_reader import read_questions
@@ -11,10 +9,10 @@ from game.quiz.question_reader import read_questions
 class QuizBank:
     """Giữ các câu hỏi và nhớ câu nào đã hỏi trong lượt."""
 
-    def __init__(self, engine: Engine | None = None, random_generator: random.Random | None = None) -> None:
-        """Không đọc được MySQL thì ngân hàng rỗng. Test truyền `engine` riêng và `random_generator` có seed."""
-        self._engine = engine
-        self._questions = read_questions(engine) or []
+    def __init__(self, server_url: str, random_generator: random.Random | None = None) -> None:
+        """Không lấy được câu hỏi từ Quiz Manager thì ngân hàng rỗng. Test truyền `random_generator` có seed."""
+        self._server_url = server_url
+        self._questions = read_questions(server_url) or []
         self._asked_questions: set[Question] = set()
         self._random_generator = random_generator or random.Random()
 
@@ -53,11 +51,11 @@ class QuizBank:
         return chosen_question
 
     def new_round(self) -> None:
-        """Bắt đầu lượt mới: đọc lại câu hỏi để thấy thay đổi từ Quiz Manager, và các câu đã hỏi được hỏi lại.
+        """Bắt đầu lượt mới: lấy lại câu hỏi để thấy thay đổi từ Quiz Manager, và các câu đã hỏi được hỏi lại.
 
-        Không đọc được MySQL thì dùng tiếp các câu đang có.
+        Không lấy được thì dùng tiếp các câu đang có.
         """
-        questions = read_questions(self._engine)
-        if questions is not None:  # danh sách rỗng nghĩa là bảng đã bị xoá hết câu, vẫn phải nhận
+        questions = read_questions(self._server_url)
+        if questions is not None:  # danh sách rỗng nghĩa là các câu đã bị xoá hết, vẫn phải nhận
             self._questions = questions
         self._asked_questions.clear()

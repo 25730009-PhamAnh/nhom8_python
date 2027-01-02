@@ -1,4 +1,4 @@
-"""Thông tin kết nối MySQL, đọc từ database/connection.json."""
+"""Thông tin kết nối MySQL, đọc từ quiz_manager/database/connection.json."""
 
 import json
 from pathlib import Path

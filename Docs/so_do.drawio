@@ -84,7 +84,7 @@
         <mxCell id="so-do-74-8" edge="1" parent="1" source="3tXlpOjZnW2sRSXeVaZj-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.7;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;verticalAlign=top;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3tXlpOjZnW2sRSXeVaZj-25" value="câu hỏi +&lt;br&gt;đáp án">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="so-do-74-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="bộ câu hỏi&lt;br&gt;(MySQL)" vertex="1">
+        <mxCell id="so-do-74-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="bộ câu hỏi&lt;br&gt;(Quiz Manager API)" vertex="1">
           <mxGeometry height="80" width="120" x="267" y="500" as="geometry" />
         </mxCell>
         <mxCell id="so-do-74-10" edge="1" parent="1" source="3tXlpOjZnW2sRSXeVaZj-33" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="so-do-74-9" value="">

@@ -19,7 +19,7 @@ Game gồm **3 module**:
 |---|---|
 | Ngôn ngữ | Python 3 |
 | Thư viện game | pygame-ce (vòng lặp game, vẽ, va chạm, âm thanh, bàn phím/chuột) |
-| Câu hỏi | Bảng `questions` trong MySQL, đọc bằng SQLAlchemy |
+| Câu hỏi | Lưu trong MySQL. Quiz Manager (Flask, SQLAlchemy) quản lý và cho game lấy qua API |
 | Dữ liệu khác | File JSON (cấu hình game, chướng ngại vật, điểm cao) |
 | Kiểm thử | `unittest` có sẵn của Python, hiện có cho module event và Quiz; GitHub Actions tự chạy cho mỗi PR và mỗi lần có code mới vào `main` |
 
@@ -47,7 +47,7 @@ Bản vẽ: `so_do.drawio` (mở bằng draw.io).
 └───────────────────┬────────────────────┘  câu hỏi + đáp án         └────────┬────────┘
                     │                                                         │
   điểm cao · cấp độ · mạng · tốc độ                                      bộ câu hỏi
-       game config · pattern                                              (MySQL)
+       game config · pattern                                          (Quiz Manager API)
 ```
 
 - **Game Core và Game Manager không gọi nhau** mà gửi event qua bus (`game/events/`). Game Core gửi lên `Channel.CORE`, Game Manager gửi lên `Channel.MANAGER`. Mỗi channel có hàng đợi và luồng riêng.
@@ -83,26 +83,26 @@ Bản vẽ: `so_do.drawio` (mở bằng draw.io).
 
 **Nhiệm vụ**
 
-- Đọc bộ câu hỏi từ bảng `questions` trong MySQL, cùng bảng mà Quiz Manager quản lý. Đọc lại ở mỗi lượt mới nên câu vừa sửa có hiệu lực từ lượt kế tiếp. Cách kết nối và khai báo bảng nằm trong module `database/`, dùng chung với Quiz Manager; game và Quiz Manager không import nhau.
+- Lấy bộ câu hỏi từ API của Quiz Manager (`GET /api/questions`). Lấy lại ở mỗi lượt mới nên câu vừa sửa có hiệu lực từ lượt kế tiếp. Game không kết nối MySQL và không import `quiz_manager/`; địa chỉ server là khoá `quiz_server_url` trong game config.
 - Bỏ qua câu ở cấp mà game không có, vì Quiz Manager cho thêm cấp mới.
 - Khi được yêu cầu một cấp độ (A1, A2, B1, B2 hoặc C1), trả về **một câu hỏi** gồm câu hỏi, 4 lựa chọn, đáp án đúng và chủ đề.
 - Chọn câu hỏi theo luật:
   - chọn ngẫu nhiên;
   - không lặp lại câu đã hỏi trong cùng một lượt chơi;
   - cấp độ hết câu thì lấy câu ở cấp thấp hơn;
-  - database không có câu nào ở cấp đó trở xuống thì lấy câu ở cấp cao hơn gần nhất.
+  - không có câu nào ở cấp đó trở xuống thì lấy câu ở cấp cao hơn gần nhất.
 
 **Nhận vào**
 
 - Cấp độ cần hỏi.
-- Lệnh "bắt đầu lượt mới" để đọc lại câu hỏi và xoá danh sách câu đã hỏi.
+- Lệnh "bắt đầu lượt mới" để lấy lại câu hỏi và xoá danh sách câu đã hỏi.
 
 Cả hai đều do Game Manager gọi.
 
 **Trả ra**
 
 - Một câu hỏi kèm đáp án.
-- Hoặc báo "không có câu hỏi hợp lệ" khi không đọc được MySQL hoặc bảng trống.
+- Hoặc báo "không có câu hỏi hợp lệ" khi không lấy được từ Quiz Manager hoặc chưa có câu nào.
 
 Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim. Những việc đó thuộc về Game Core và Game Manager.
 
@@ -203,10 +203,10 @@ Chi tiết từng bước (thời gian, cách hiển thị đúng/sai, độ kh�
 1. **Game Core và Game Manager chỉ nói chuyện qua event.** Hai bên không import nhau, chỉ import `game/events/`. Channel và event định nghĩa ở một chỗ: `game/events/definitions.py`. Chỉ Game Manager gọi Quiz (gọi thẳng, không qua event); Quiz không gọi ngược lại module nào. Quiz và Game Core vì vậy làm và chạy thử được một mình.
 2. **Mỗi dữ liệu có đúng một chủ.** Câu hỏi thuộc Quiz. Điểm của lượt đang chơi thuộc Game Core. Điểm cao, cấp độ, mạng, tốc độ và config thuộc Game Manager. Bên không phải chủ chỉ giữ con số mới nhất nhận qua event để dùng, không tự đổi.
 3. **Game Core báo chuyện, Game Manager quyết định kết quả.** Game Core báo điểm, Game Manager quyết định có lên cấp hay phá kỷ lục không. Tương tự, Game Core báo "trả lời sai" chứ không tự trừ tim. Game Manager trừ tim và báo lại "mất tim" hay "hết tim".
-4. **Phần hiển thị tách khỏi phần logic.** Chỉ Game Core dùng pygame. Quiz và Game Manager không dùng pygame, nên chạy thử được bằng một đoạn script nhỏ mà không cần mở cửa sổ game (vẫn cần MySQL để có câu hỏi).
+4. **Phần hiển thị tách khỏi phần logic.** Chỉ Game Core dùng pygame. Quiz và Game Manager không dùng pygame, nên chạy thử được bằng một đoạn script nhỏ mà không cần mở cửa sổ game (vẫn phải bật Quiz Manager để có câu hỏi).
 5. **Trao đổi bằng dữ liệu đơn giản.** Giữa các module chỉ truyền số, chữ, đúng/sai và dữ liệu gói thành object chỉ đọc: câu hỏi (câu hỏi, 4 lựa chọn, đáp án) và pattern (`Pattern`, `PatternItem` trong `definitions.py`).
-6. **Dữ liệu tách khỏi code.** Câu hỏi nằm trong MySQL, các con số nằm trong game config. Thêm câu hỏi hay chỉnh độ khó không cần sửa code.
-7. **Không bao giờ văng vì thiếu file.** Thiếu hình, âm thanh hoặc font thì dùng đồ thay thế. Không đọc được câu hỏi thì báo cho người chơi biết thay vì crash.
+6. **Dữ liệu tách khỏi code.** Câu hỏi nằm trong MySQL của Quiz Manager, các con số nằm trong game config. Thêm câu hỏi hay chỉnh độ khó không cần sửa code.
+7. **Không bao giờ văng vì thiếu file.** Thiếu hình, âm thanh hoặc font thì dùng đồ thay thế. Không lấy được câu hỏi thì báo cho người chơi biết thay vì crash.
 8. **Handler chạy trên luồng của channel.** Handler của Game Core chỉ ghi lại số hoặc bật cờ, không gọi pygame; vòng lặp game đọc lại khi cập nhật và vẽ. Module nghe từ hai channel trở lên phải tự khoá dữ liệu dùng chung. Bus theo kiểu fire and forget: handler tự bắt lỗi của mình; lỗi lọt ra thì bus chỉ in một dòng cảnh báo rồi chạy tiếp.
 9. **Cả chương trình chỉ có một bus.** `EventBus` là singleton: gọi `EventBus()` ở đâu cũng nhận cùng một bus. `main.py` tạo bus rồi truyền vào các module qua constructor. Chỉ `main.py` được dừng bus.
 
@@ -221,8 +221,8 @@ nhom8_python/
 │   ├── manager/     Module 3 · Game Manager
 │   ├── events/      gửi và nhận event giữa các module
 │   └── data/        game config, chướng ngại vật, điểm cao
-├── database/        kết nối MySQL và các bảng, game và Quiz Manager dùng chung
-├── quiz_manager/    trang web quản lý câu hỏi
+├── quiz_manager/    trang web quản lý câu hỏi và API cho game lấy câu hỏi
+│   └── database/    kết nối MySQL và các bảng
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 └── assets/          hình, âm thanh, font
@@ -268,14 +268,14 @@ Riêng id không có trong danh mục, hoặc thiếu hay thừa độ cao, thì
 
 ## 8. Xử lý lỗi
 
-Mọi chỗ đọc file hoặc MySQL đều bắt ngoại lệ và có phương án dự phòng:
+Mọi chỗ đọc file hoặc gọi API đều bắt ngoại lệ và có phương án dự phòng:
 
 - **Hình, âm thanh, font** (Game Core): dùng đồ thay thế.
 - **Game config** (Game Manager): dùng giá trị mặc định.
 - **Điểm cao** (Game Manager): coi như bằng 0.
-- **Câu hỏi** (Quiz): MySQL tắt khi đang mở game thì dùng tiếp các câu đã đọc.
+- **Câu hỏi** (Quiz): Quiz Manager tắt khi đang mở game thì dùng tiếp các câu đã lấy.
 
-Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào, ví dụ MySQL chưa bật lúc mở game. Khi đó Game Manager gửi `NoQuestions` và Game Core báo lỗi ở màn hình bắt đầu.
+Chỉ có một lỗi làm người chơi không chơi được: Quiz không có câu hỏi hợp lệ nào, ví dụ chưa bật Quiz Manager lúc mở game. Khi đó Game Manager gửi `NoQuestions` và Game Core báo lỗi ở màn hình bắt đầu.
 
 ## 9. Các hướng đã cân nhắc
 

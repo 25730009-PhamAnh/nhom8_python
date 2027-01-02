@@ -15,6 +15,8 @@ def create_app() -> Flask:
     app.config["DB_CONFIG_ERROR"] = config_error
     app.config["SQLALCHEMY_DATABASE_URI"] = db_uri or "sqlite:///:memory:"
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+    # Kiểm tra kết nối cũ trước khi dùng, để MySQL có khởi động lại thì lần gọi kế tiếp vẫn chạy
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
     db.init_app(app)
 

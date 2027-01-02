@@ -1,5 +1,5 @@
 -- Chạy file này trong MySQL Workbench hoặc lệnh:
---   mysql -u root -p < database/schema.sql
+--   mysql -u root -p < quiz_manager/database/schema.sql
 
 CREATE DATABASE IF NOT EXISTS english_dash
   CHARACTER SET utf8mb4
