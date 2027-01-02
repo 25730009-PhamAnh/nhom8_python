@@ -6,7 +6,8 @@
 ## Yêu cầu
 
 - Python 3 (3.14+)
-- Thư viện: `pygame-ce` (ghi trong `requirements.txt`, trong code vẫn `import pygame`)
+- MySQL chạy trên máy mình: game lấy câu hỏi từ đây
+- Thư viện ghi trong `requirements.txt` (`pygame-ce` trong code vẫn `import pygame`)
 
 ## Cài đặt
 
@@ -36,7 +37,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ## Khởi tạo database câu hỏi
 
-Game hiện vẫn lấy câu hỏi để chơi từ `data/quiz/questions.json`. MySQL được dùng để tạo kho câu hỏi cho Quiz Manager; chạy setup không đổi cách game hoạt động.
+Game và Quiz Manager dùng chung bảng `questions` trong MySQL, nên phải làm xong mục này mới chơi được. Sửa câu hỏi trong Quiz Manager thì lượt chơi kế tiếp dùng nội dung mới, không phải mở lại game.
 
 Cài MySQL Server và khởi động dịch vụ:
 
@@ -71,7 +72,7 @@ Copy-Item data/connection.example.json data/connection.json
 
 Sửa `data/connection.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
 
-Máy đã cài từ trước: đổi tên `data/database.json` thành `data/connection.json`. Nội dung giữ nguyên.
+Máy đã cài từ trước: đổi tên `data/database.json` thành `data/connection.json` (nội dung giữ nguyên), rồi chạy lại `pip install -r requirements.txt` và file `quiz_manager/schema.sql` ở bước dưới.
 
 Sau đó chạy file `quiz_manager/schema.sql` để tạo database và các bảng:
 
@@ -92,6 +93,10 @@ Nếu máy đã có bảng `questions` tạo từ bản cũ (PR #78), tên cột
 ```sql
 DROP TABLE english_dash.questions;
 ```
+
+Nếu màn hình bắt đầu của game hiện `CHECK MYSQL AND RESTART` thì game chưa đọc được câu hỏi nào. Xem nguyên nhân ở dòng `Warning` trong terminal, sửa rồi mở lại game.
+
+Game chỉ hỏi câu ở cấp A1, A2, B1, B2 và C1. Câu ở cấp khác thêm bằng Quiz Manager sẽ bị bỏ qua.
 
 ## Mở Quiz Manager
 
@@ -136,7 +141,7 @@ python main.py
 
 ## Game Manager
 
-`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event. Nó là Python thuần, không cần pygame, và chỉ nói chuyện với Game Core bằng event qua bus.
+`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event. Nó không cần pygame và chỉ nói chuyện với Game Core bằng event qua bus. Câu hỏi lấy từ MySQL nên cần làm xong mục [Khởi tạo database câu hỏi](#khởi-tạo-database-câu-hỏi).
 
 ### Cách dùng
 
@@ -217,7 +222,7 @@ Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì ga
 
 ## Unit test
 
-Module event (`game/events/`) và quiz (`game/quiz/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
+Module event (`game/events/`) và quiz (`game/quiz/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`. Không cần MySQL, vì test dùng SQLite trong bộ nhớ:
 
 ```bash
 python -m unittest -v
@@ -239,7 +244,7 @@ nhom8_python/
 │   └── templates/   giao diện Quiz Manager
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
-├── data/            bộ câu hỏi, game config, điểm cao
+├── data/            game config, chướng ngại vật, điểm cao, file kết nối MySQL
 └── assets/          hình, âm thanh, font
     ├── images/
     ├── sounds/
