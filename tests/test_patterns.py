@@ -4,6 +4,7 @@ import unittest
 
 from game.core.obstacle_data import check_pattern, load_obstacle_data
 from game.events.definitions import Pattern, PatternItem
+from game.manager.config import load_config
 from game.manager.pattern_bank import load_patterns
 from tests.dodge_checker import DodgeChecker
 
@@ -24,9 +25,13 @@ class PatternFileTest(unittest.TestCase):
         self.assertFalse(self.checker.can_dodge(cactus_row(*range(0, 480, 48)), 360))
 
     def test_every_pattern_can_be_dodged_at_every_speed(self) -> None:
+        config = load_config()
+        speed_gap = (config.max_speed - config.initial_speed) / 4
+        speeds = [config.initial_speed + step * speed_gap for step in range(5)]  # từ đầu lượt tới tối đa
         catalog = load_obstacle_data()
         for pattern in load_patterns():
-            check_pattern(pattern, catalog)  # id hoặc độ cao sai thì ném ValueError
-            for speed in (360, 540, 720, 900, 1080):  # từ lúc bắt đầu tới tốc độ tối đa
+            # Như Core: sắp chướng ngại vật theo vị trí; id hoặc độ cao sai thì ném ValueError
+            pattern = check_pattern(pattern, catalog)
+            for speed in speeds:
                 with self.subTest(pattern=pattern.name, speed=speed):
                     self.assertTrue(self.checker.can_dodge(pattern, speed))

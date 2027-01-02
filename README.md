@@ -230,6 +230,7 @@ Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai th
 | `quiz_server_url` | `http://127.0.0.1:5001` | Địa chỉ của Quiz Manager, nơi game lấy câu hỏi |
 | `high_score_file` | `game/data/highscore.json` | File lưu điểm cao của từng cấp, tính từ thư mục gốc |
 
+- **Đổi `initial_speed` hoặc `max_speed`:** chạy `python -m unittest tests.test_patterns`. Chạy chậm hơn mặc định thì một số pattern không còn né được.
 - **Đặt lại điểm cao:** tắt game rồi xoá `game/data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
 - **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7. Sửa xong thì chạy `python -m unittest tests.test_patterns` để biết pattern nào không né được.
 
