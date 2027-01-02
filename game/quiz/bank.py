@@ -4,8 +4,8 @@ import random
 
 from sqlalchemy import Engine
 
-from game.quiz.database import read_questions
 from game.quiz.question import LEVELS, Question
+from game.quiz.question_reader import read_questions
 
 
 class QuizBank:

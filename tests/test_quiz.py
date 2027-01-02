@@ -13,12 +13,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from sqlalchemy import Engine, Executable, create_engine, delete, make_url, text, update
+from sqlalchemy import Engine, Executable, create_engine, delete, text, update
 from sqlalchemy.orm import Session
 
-from game.quiz import Question, QuizBank, database
-from game.quiz.database import Base, QuestionRow, open_database, read_questions
-from quiz_manager.config import load_database_uri
+from database.connection import load_connection_url
+from database.models import Base
+from database.models import Question as QuestionRow
+from game.quiz import Question, QuizBank
+from game.quiz.question_reader import read_questions
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -82,13 +84,13 @@ class ReadQuestionsTest(unittest.TestCase):
         return questions, warning.getvalue()
 
     def use_connection_file(self, content: str | None, encoding: str = "utf-8") -> None:
-        """Cho module đọc một file kết nối tạm thay cho data/connection.json. None: file không tồn tại."""
+        """Cho module đọc một file kết nối tạm thay cho database/connection.json. None: file không tồn tại."""
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         path = Path(folder.name) / "connection.json"
         if content is not None:
             path.write_text(content, encoding=encoding)
-        patcher = mock.patch("game.quiz.database.CONNECTION_FILE", path)
+        patcher = mock.patch("database.connection.CONNECTION_FILE", path)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -118,7 +120,7 @@ class ReadQuestionsTest(unittest.TestCase):
                         connection.execute(text(create_table))
                 questions, warning = self.read(engine)
                 self.assertIsNone(questions)
-                self.assertIn("quiz_manager/schema.sql", warning)
+                self.assertIn("database/schema.sql", warning)
 
     def test_bad_connection_file_gives_none_and_a_warning(self) -> None:
         bad_port = json.dumps({**self.SETTINGS, "port": "abc"})
@@ -127,20 +129,13 @@ class ReadQuestionsTest(unittest.TestCase):
                 self.use_connection_file(content)
                 questions, warning = self.read()
                 self.assertIsNone(questions)
-                self.assertIn("data/connection.json", warning)
+                self.assertIn("database/connection.json", warning)
 
     def test_connection_file_with_bom_and_special_password(self) -> None:
-        self.use_connection_file(json.dumps({**self.SETTINGS, "password": "p@ss:/%#1"}), "utf-8-sig")
-        url = open_database().url
-        self.assertEqual((url.password, url.port), ("p@ss:/%#1", 3306))
-
-    def test_quiz_manager_understands_the_same_connection_file(self) -> None:
         password = "my p@ss+:/%#1"
         self.use_connection_file(json.dumps({**self.SETTINGS, "password": password}), "utf-8-sig")
-        with mock.patch("quiz_manager.config.DB_CONFIG_PATH", database.CONNECTION_FILE):
-            uri, error = load_database_uri()
-        self.assertIsNone(error)
-        self.assertEqual(make_url(uri).password, password)
+        url = load_connection_url()
+        self.assertEqual((url.password, url.port), (password, 3306))
 
     def test_mysql_not_running_explains_what_to_check_without_the_password(self) -> None:
         with socket.create_server(("127.0.0.1", 0)) as server:
