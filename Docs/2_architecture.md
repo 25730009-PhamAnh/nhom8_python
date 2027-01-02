@@ -201,7 +201,7 @@ Chi tiết từng bước (thời gian, cách hiển thị đúng/sai, độ kh�
 ## 6. Nguyên tắc thiết kế
 
 1. **Game Core và Game Manager chỉ nói chuyện qua event.** Hai bên không import nhau, chỉ import `game/events/`. Channel và event định nghĩa ở một chỗ: `game/events/definitions.py`. Chỉ Game Manager gọi Quiz (gọi thẳng, không qua event); Quiz không gọi ngược lại module nào. Quiz và Game Core vì vậy làm và chạy thử được một mình.
-2. **Mỗi dữ liệu có đúng một chủ.** Câu hỏi thuộc Quiz. Điểm của lượt đang chơi thuộc Game Core. Điểm cao, cấp độ, mạng, tốc độ và config thuộc Game Manager. Bên không phải chủ chỉ giữ con số mới nhất nhận qua event để dùng, không tự đổi.
+2. **Mỗi dữ liệu có đúng một chủ.** Câu hỏi thuộc Quiz. Điểm của lượt đang chơi và cấp đang chọn ở màn hình bắt đầu thuộc Game Core. Điểm cao, cấp của lượt, mạng, tốc độ và config thuộc Game Manager. Bên không phải chủ chỉ giữ con số mới nhất nhận qua event để dùng, không tự đổi.
 3. **Game Core báo chuyện, Game Manager quyết định kết quả.** Game Core báo điểm, Game Manager quyết định có tăng tốc hay phá kỷ lục không. Tương tự, Game Core báo "trả lời sai" chứ không tự trừ tim. Game Manager trừ tim và báo lại "mất tim" hay "hết tim".
 4. **Phần hiển thị tách khỏi phần logic.** Chỉ Game Core dùng pygame. Quiz và Game Manager không dùng pygame, nên chạy thử được bằng một đoạn script nhỏ mà không cần mở cửa sổ game (vẫn phải bật Quiz Manager để có câu hỏi).
 5. **Trao đổi bằng dữ liệu đơn giản.** Giữa các module chỉ truyền số, chữ, đúng/sai và dữ liệu gói thành object chỉ đọc: câu hỏi (câu hỏi, 4 lựa chọn, đáp án) và pattern (`Pattern`, `PatternItem` trong `definitions.py`).

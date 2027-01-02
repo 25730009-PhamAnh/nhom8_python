@@ -41,6 +41,9 @@ _CHOICE_KEYS = {
     pygame.K_KP4: 3,
 }
 
+# Phím đổi cấp ở màn hình bắt đầu -> số bậc thay đổi
+_LEVEL_KEYS = {pygame.K_LEFT: -1, pygame.K_RIGHT: 1}
+
 
 class Game:
     """Cửa sổ game và vòng lặp chính."""
@@ -111,11 +114,20 @@ class Game:
                 self.sounds.play(Sound.JUMP)
         elif self.state is GameState.QUIZ:
             self._choose_answer(_CHOICE_KEYS.get(key))
-        elif key == pygame.K_SPACE:
-            if self.state is GameState.START and not self.stats.quiz_error:
+        elif self.state is GameState.START:
+            if self.stats.quiz_error:
+                return  # không có câu hỏi nào thì không chơi được
+            if key == pygame.K_SPACE:
                 self.start_run()
-            elif self.state is GameState.GAME_OVER and self._can_play_again():
-                self.start_run()
+            elif key in _LEVEL_KEYS:
+                self._change_level(_LEVEL_KEYS[key])
+        elif key == pygame.K_SPACE and self._can_play_again():  # màn hình thua
+            self.start_run()
+
+    def _change_level(self, step: int) -> None:
+        """Chọn cấp dễ hơn (-1) hoặc khó hơn (1); tới cấp đầu hoặc cấp cuối thì đứng yên."""
+        level_index = LEVELS.index(self.selected_level) + step
+        self.selected_level = LEVELS[min(max(level_index, 0), len(LEVELS) - 1)]
 
     def _can_play_again(self) -> bool:
         """Màn hình thua phải hiện một chút đã, để cú bấm nhảy hơi trễ không bị tính là chơi lại."""

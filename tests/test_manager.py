@@ -37,9 +37,10 @@ class HighScoreTest(unittest.TestCase):
         """Tạo Game Manager lưu điểm cao vào thư mục tạm và không cần Quiz Manager."""
         quiz = mock.Mock(is_empty=False)
         quiz.get_question.return_value = Question("B1", "GRAMMAR", "q", ("a", "b", "c", "d"), 0)
+        config = GameConfig(high_score_file=str(self.path))
         bus = FakeBus()
         with (
-            mock.patch("game.manager.game_manager.load_config", return_value=GameConfig(high_score_file=str(self.path))),
+            mock.patch("game.manager.game_manager.load_config", return_value=config),
             mock.patch("game.manager.game_manager.QuizBank", return_value=quiz),
         ):
             GameManager(bus)

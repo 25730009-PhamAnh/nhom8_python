@@ -37,7 +37,10 @@ class RunState:
         self.start(LEVELS[0], 0)
 
     def start(self, level: str, saved_best: int) -> None:
-        """Bắt đầu lượt mới ở cấp `level`, giữ tới hết lượt. Gọi lúc nào cũng được, vì người chơi có thể bỏ dở lượt bằng Esc."""
+        """Bắt đầu lượt mới ở cấp `level`, giữ tới hết lượt.
+
+        Gọi lúc nào cũng được, vì người chơi có thể bỏ dở lượt bằng Esc.
+        """
         self.phase = RunPhase.RUNNING
         self.level = level
         self.lives = self.max_lives

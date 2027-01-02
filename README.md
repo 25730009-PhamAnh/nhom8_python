@@ -141,12 +141,15 @@ Nếu màn hình bắt đầu hiện `CHECK QUIZ MANAGER AND RESTART` thì game 
 
 | Phím | Tác dụng |
 |---|---|
-| `Space` | Bắt đầu (ở màn hình bắt đầu), nhảy (giữ lâu nhảy cao hơn), chơi lại (ở màn hình thua) |
+| `←` `→` | Chọn cấp độ A1 đến C1 (ở màn hình bắt đầu) |
+| `Space` | Bắt đầu (ở màn hình bắt đầu), nhảy (giữ lâu nhảy cao hơn), chơi lại cùng cấp (ở màn hình thua) |
 | `↑` | Nhảy (giữ lâu nhảy cao hơn) |
 | `↓` | Giữ khi đang chạy: cúi. Bấm khi đang trên không: rơi nhanh |
 | `1` – `4` hoặc click | Chọn đáp án khi đang hiện bảng câu hỏi |
 | `Esc` | Đang chơi, đang trả lời câu hỏi hoặc ở màn hình thua: về màn hình bắt đầu. Ở màn hình bắt đầu: thoát |
 | Nút đóng cửa sổ | Thoát |
+
+Câu hỏi lấy theo cấp đã chọn, và cấp giữ nguyên cả lượt. Muốn đổi cấp thì bấm `Esc` về màn hình bắt đầu. Mỗi cấp có điểm cao riêng.
 
 Đụng chướng ngại vật thì phải trả lời một câu hỏi tiếng Anh trong 20 giây. Đúng thì chạy tiếp ngay. Sai hoặc hết giờ thì mất một tim rồi chạy tiếp. Hết tim thì sang màn hình thua.
 
@@ -232,7 +235,7 @@ Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai th
 
 ## Unit test
 
-Module event (`game/events/`), quiz (`game/quiz/`) và các pattern chướng ngại vật có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`. Test không mở cửa sổ game. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
+Có unit test cho module event (`game/events/`), quiz (`game/quiz/`), các pattern chướng ngại vật, và luật chọn cấp và điểm cao. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`. Test không mở cửa sổ game. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
 
 ```bash
 python -m unittest -v

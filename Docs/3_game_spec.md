@@ -17,7 +17,13 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
      └──────────ESC──────────┴─────────ESC────────┘       └──SPACE──► PlayScreen (lượt mới)
 ```
 
-**Màn hình bắt đầu:** tên game **English Dash**, dòng `PRESS SPACE TO START`, điểm cao nhất.
+**Màn hình bắt đầu:** cấp đang chọn có khung, `BEST` là điểm cao nhất của cấp đó. Mở game thì đang chọn A1; game nhớ cấp vừa chọn cho tới khi tắt.
+```
+            English Dash
+      <  A1   A2  [B1]  B2   C1  >
+              BEST 3250
+        PRESS SPACE TO START
+```
 
 **Màn hình chơi:**
 ```
@@ -43,12 +49,13 @@ StartScreen ──SPACE──► PlayScreen ──hết tim──► GameOverScr
 ─────────────────────────────────────────────
 ```
 
-**Màn hình thua:** `GAME OVER`, điểm lượt này, điểm cao nhất, `NEW BEST!` nếu phá kỷ lục, dòng `PRESS SPACE TO PLAY AGAIN`. 0,5 giây đầu Space chưa có tác dụng, để một cú bấm nhảy hơi trễ không bị tính là chơi lại; hết 0,5 giây mới hiện dòng này.
+**Màn hình thua:** `GAME OVER`, điểm lượt này, điểm cao nhất của cấp vừa chơi (ví dụ `BEST B1 3250`), `NEW BEST!` nếu phá kỷ lục, dòng `PRESS SPACE TO PLAY AGAIN`. Space chơi lại cùng cấp, muốn đổi cấp thì bấm Esc. 0,5 giây đầu Space chưa có tác dụng, để một cú bấm nhảy hơi trễ không bị tính là chơi lại; hết 0,5 giây mới hiện dòng này.
 
 ## 3. Điều khiển
 
 | Phím | Tác dụng |
 |---|---|
+| ← → | Chọn cấp ở màn hình bắt đầu; tới A1 hoặc C1 thì dừng |
 | Space | Bắt đầu, nhảy (giữ lâu nhảy cao hơn), chơi lại |
 | ↑ | Nhảy (giữ lâu nhảy cao hơn) |
 | ↓ | Giữ khi đang chạy: cúi *(đề xuất)*. Bấm khi đang trên không: rơi nhanh |
@@ -167,7 +174,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 
 | Tình huống | Người chơi thấy |
 |---|---|
-| Mở game mà không lấy được câu hỏi từ Quiz Manager, hoặc không có câu hợp lệ nào | Màn hình bắt đầu hiện thông báo lỗi, không vào chơi được |
+| Mở game mà không lấy được câu hỏi từ Quiz Manager, hoặc không có câu hợp lệ nào | Màn hình bắt đầu hiện thông báo lỗi thay cho hàng chọn cấp, không vào chơi được |
 | Quiz Manager tắt khi đang mở game | Không thấy gì, chơi tiếp với các câu đã lấy |
 | Một vài câu hỏi ở cấp game không có | Không thấy gì, các câu đó bị bỏ qua |
 | Thiếu hình / âm thanh / font | Khối xám / im lặng / font mặc định |
