@@ -92,6 +92,8 @@ def read_questions(engine: Engine | None = None) -> list[Question] | None:
     except (OSError, ValueError, KeyError, TypeError, SQLAlchemyError) as error:
         _warn_cannot_read(error)
         return None
+    if not rows:
+        _warn("the questions table is empty, run quiz_manager/schema.sql or add questions in Quiz Manager")
     unknown_levels = [row.level for row in rows if row.level not in LEVELS]
     if unknown_levels:
         level_names = ", ".join(sorted(set(unknown_levels)))

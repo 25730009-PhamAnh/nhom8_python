@@ -13,11 +13,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from sqlalchemy import Engine, Executable, create_engine, delete, text, update
+from sqlalchemy import Engine, Executable, create_engine, delete, make_url, text, update
 from sqlalchemy.orm import Session
 
-from game.quiz import Question, QuizBank
+from game.quiz import Question, QuizBank, database
 from game.quiz.database import Base, QuestionRow, open_database, read_questions
+from quiz_manager.config import load_database_uri
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -101,8 +102,10 @@ class ReadQuestionsTest(unittest.TestCase):
         self.assertEqual([question.level for question in questions], ["A1"])
         self.assertIn("C2", warning)
 
-    def test_empty_table_gives_an_empty_list(self) -> None:
-        self.assertEqual(self.read(make_engine()), ([], ""))
+    def test_empty_table_gives_an_empty_list_and_a_warning(self) -> None:
+        questions, warning = self.read(make_engine())
+        self.assertEqual(questions, [])
+        self.assertIn("table is empty", warning)
 
     def test_missing_or_old_table_gives_none_and_a_warning(self) -> None:
         # Bảng của PR #78 có cột `question`, nay là `question_text`
@@ -130,6 +133,14 @@ class ReadQuestionsTest(unittest.TestCase):
         self.use_connection_file(json.dumps({**self.SETTINGS, "password": "p@ss:/%#1"}), "utf-8-sig")
         url = open_database().url
         self.assertEqual((url.password, url.port), ("p@ss:/%#1", 3306))
+
+    def test_quiz_manager_understands_the_same_connection_file(self) -> None:
+        password = "my p@ss+:/%#1"
+        self.use_connection_file(json.dumps({**self.SETTINGS, "password": password}), "utf-8-sig")
+        with mock.patch("quiz_manager.config.DB_CONFIG_PATH", database.CONNECTION_FILE):
+            uri, error = load_database_uri()
+        self.assertIsNone(error)
+        self.assertEqual(make_url(uri).password, password)
 
     def test_mysql_not_running_explains_what_to_check_without_the_password(self) -> None:
         with socket.create_server(("127.0.0.1", 0)) as server:
@@ -188,7 +199,9 @@ class QuizBankTest(unittest.TestCase):
         self.assertEqual([bank.get_question(level).level for level in ("A1", "A2", "A1")], ["B1", "B1", "B1"])
 
     def test_get_question_returns_none_only_when_the_bank_is_empty(self) -> None:
-        self.assertIsNone(self.bank().get_question("A1"))
+        with contextlib.redirect_stderr(io.StringIO()):
+            bank = self.bank()
+        self.assertIsNone(bank.get_question("A1"))
 
     def test_get_question_rejects_an_unknown_level(self) -> None:
         with self.assertRaises(ValueError):
@@ -230,7 +243,7 @@ class QuizBankTest(unittest.TestCase):
         engine = make_engine({})
         bank = QuizBank(engine)
         self.change_table(engine, delete(QuestionRow))
-        bank.new_round()
+        self.new_round_without_warning_text(bank)
         self.assertTrue(bank.is_empty)
 
     def test_no_database_gives_an_empty_bank(self) -> None:
