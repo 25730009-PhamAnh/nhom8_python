@@ -61,32 +61,37 @@ Từ thư mục gốc repo, tạo file cấu hình riêng cho máy:
 **macOS / Linux**
 
 ```bash
-cp data/connection.example.json data/connection.json
+cp database/connection.example.json database/connection.json
 ```
 
 **Windows PowerShell**
 
 ```powershell
-Copy-Item data/connection.example.json data/connection.json
+Copy-Item database/connection.example.json database/connection.json
 ```
 
-Sửa `data/connection.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
+Sửa `database/connection.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
 
-Máy đã cài từ trước: đổi tên `data/database.json` thành `data/connection.json` (nội dung giữ nguyên), rồi chạy lại `pip install -r requirements.txt` và file `quiz_manager/schema.sql` ở bước dưới.
+Máy đã cài từ trước:
 
-Sau đó chạy file `quiz_manager/schema.sql` để tạo database và các bảng:
+- Chuyển `data/database.json` thành `database/connection.json`, nội dung giữ nguyên.
+- Chạy lại `pip install -r requirements.txt` và file `database/schema.sql` ở bước dưới.
+- Muốn giữ điểm cao thì chuyển `data/highscore.json` vào `game/data/`.
+- Sau đó xoá thư mục `data/` cũ nếu còn.
+
+Sau đó chạy file `database/schema.sql` để tạo database và các bảng:
 
 **macOS / Linux**
 
 ```bash
-mysql -u root -p < quiz_manager/schema.sql
+mysql -u root -p < database/schema.sql
 ```
 
 **Windows**
 
-Mở file `quiz_manager/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
+Mở file `database/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
 
-File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 100 câu hỏi, nên hãy giữ `database` là `english_dash` trong `data/connection.json`. Chạy lại thì các câu đang có được giữ nguyên. Riêng câu gốc đã bị xoá, hoặc đã sửa phần câu hỏi trong Quiz Manager, sẽ được thêm lại.
+File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 100 câu hỏi, nên hãy giữ `database` là `english_dash` trong `database/connection.json`. Chạy lại thì các câu đang có được giữ nguyên. Riêng câu gốc đã bị xoá, hoặc đã sửa phần câu hỏi trong Quiz Manager, sẽ được thêm lại.
 
 Nếu máy đã có bảng `questions` tạo từ bản cũ (PR #78), tên cột đã đổi nên phải xóa bảng cũ rồi chạy lại `schema.sql`. Lệnh này xóa luôn các câu hỏi trong bảng cũ:
 
@@ -100,7 +105,7 @@ Game chỉ hỏi câu ở cấp A1, A2, B1, B2 và C1. Câu ở cấp khác thê
 
 ## Mở Quiz Manager
 
-Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `data/connection.json` và chạy `quiz_manager/schema.sql`, mở trang danh sách câu hỏi bằng lệnh:
+Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `database/connection.json` và chạy `database/schema.sql`, mở trang danh sách câu hỏi bằng lệnh:
 
 ```bash
 python -m quiz_manager
@@ -203,7 +208,7 @@ Event tới sai thời điểm (ví dụ `ScoreChanged` khi đang trả lời c�
 
 ### Chỉnh độ khó
 
-Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì game dùng giá trị mặc định; khoá sai còn in một dòng cảnh báo trong terminal.
+Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì game dùng giá trị mặc định; khoá sai còn in một dòng cảnh báo trong terminal.
 
 | Khoá | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -215,10 +220,10 @@ Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì ga
 | `points_per_level` | 1000 | Cứ chừng này điểm thì lên một cấp, nên là bội của 100 |
 | `pixels_per_point` | 10 | Chạy bao nhiêu px thì được 1 điểm |
 | `answer_time` | 20 | Thời gian trả lời mỗi câu (giây) |
-| `high_score_file` | `data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
+| `high_score_file` | `game/data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
 
-- **Đặt lại điểm cao:** tắt game rồi xoá `data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
-- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
+- **Đặt lại điểm cao:** tắt game rồi xoá `game/data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
+- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
 
 ## Unit test
 
@@ -239,12 +244,13 @@ nhom8_python/
 │   ├── core/        Module 1 · Game Core (#2)
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
-│   └── events/      gửi và nhận event giữa các module (#24)
-├── quiz_manager/    trang xem câu hỏi và khởi tạo database MySQL
+│   ├── events/      gửi và nhận event giữa các module (#24)
+│   └── data/        game config, chướng ngại vật, điểm cao
+├── database/        kết nối MySQL và các bảng, game và Quiz Manager dùng chung
+├── quiz_manager/    trang web quản lý câu hỏi
 │   └── templates/   giao diện Quiz Manager
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
-├── data/            game config, chướng ngại vật, điểm cao, file kết nối MySQL
 └── assets/          hình, âm thanh, font
     ├── images/
     ├── sounds/

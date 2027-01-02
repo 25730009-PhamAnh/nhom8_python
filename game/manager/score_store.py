@@ -1,4 +1,4 @@
-"""Điểm cao, lưu trong data/highscore.json dạng {"high_score": 1250}."""
+"""Điểm cao, lưu trong game/data/highscore.json dạng {"high_score": 1250}."""
 
 import json
 import os

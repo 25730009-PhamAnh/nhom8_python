@@ -83,7 +83,7 @@ Bản vẽ: `so_do.drawio` (mở bằng draw.io).
 
 **Nhiệm vụ**
 
-- Đọc bộ câu hỏi từ bảng `questions` trong MySQL, cùng bảng mà Quiz Manager quản lý. Đọc lại ở mỗi lượt mới nên câu vừa sửa có hiệu lực từ lượt kế tiếp. Thông tin kết nối ghi trong `data/connection.json`.
+- Đọc bộ câu hỏi từ bảng `questions` trong MySQL, cùng bảng mà Quiz Manager quản lý. Đọc lại ở mỗi lượt mới nên câu vừa sửa có hiệu lực từ lượt kế tiếp. Cách kết nối và khai báo bảng nằm trong module `database/`, dùng chung với Quiz Manager; game và Quiz Manager không import nhau.
 - Bỏ qua câu ở cấp mà game không có, vì Quiz Manager cho thêm cấp mới.
 - Khi được yêu cầu một cấp độ (A1, A2, B1, B2 hoặc C1), trả về **một câu hỏi** gồm câu hỏi, 4 lựa chọn, đáp án đúng và chủ đề.
 - Chọn câu hỏi theo luật:
@@ -118,7 +118,7 @@ Quiz **không** đếm giờ, **không** chấm điểm và **không** trừ tim
 | **Tốc độ, cấp độ** | Tính theo điểm Game Core báo; tốc độ có giới hạn tối đa. Điểm báo theo mốc 100 nên số điểm mỗi cấp và mỗi nấc tốc độ nên là bội của 100. |
 | **Game config** | Đọc mọi con số chỉnh được (số tim, tốc độ đầu, tốc độ tối đa, điểm mỗi cấp, thời gian trả lời…) để cả game dùng chung. Game Core không đọc config mà nhận số nó cần qua event. |
 | **Câu hỏi** | Lấy từ Quiz một câu ở cấp hiện tại mỗi khi cần hỏi rồi gửi cho Game Core kèm thời gian trả lời. Lượt mới thì báo Quiz xoá danh sách câu đã hỏi. |
-| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ cũng là việc của Game Manager: pattern nào ghi `min_level` thì từ cấp đó mới được gửi (chướng ngại vật bay chỉ có từ A2). Game Manager giữ file `data/obstacles/patterns.json`. |
+| **Pattern chướng ngại vật** | Chọn gửi pattern nào cho Game Core, gửi lúc nào, bao nhiêu cái, kể cả không gửi gì để người chơi chạy một đoạn trống. Chọn theo cấp độ cũng là việc của Game Manager: pattern nào ghi `min_level` thì từ cấp đó mới được gửi (chướng ngại vật bay chỉ có từ A2). Game Manager giữ file `game/data/obstacles/patterns.json`. |
 
 **Event nhận từ Game Core** (trên `Channel.CORE`)
 
@@ -219,14 +219,16 @@ nhom8_python/
 │   ├── core/        Module 1 · Game Core
 │   ├── quiz/        Module 2 · Quiz
 │   ├── manager/     Module 3 · Game Manager
-│   └── events/      gửi và nhận event giữa các module
+│   ├── events/      gửi và nhận event giữa các module
+│   └── data/        game config, chướng ngại vật, điểm cao
+├── database/        kết nối MySQL và các bảng, game và Quiz Manager dùng chung
+├── quiz_manager/    trang web quản lý câu hỏi
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
-├── data/            game config, chướng ngại vật, điểm cao, file kết nối MySQL
 └── assets/          hình, âm thanh, font
 ```
 
-### Dữ liệu chướng ngại vật (`data/obstacles/`)
+### Dữ liệu chướng ngại vật (`game/data/obstacles/`)
 
 Thêm chướng ngại vật hay pattern mới chỉ cần sửa hai file JSON, không phải sửa code. File JSON không ghi được chú thích, nên cách viết ghi ở đây.
 

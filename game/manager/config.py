@@ -1,4 +1,4 @@
-"""Game config: các con số chỉnh được của game, đọc từ data/config.json."""
+"""Game config: các con số chỉnh được của game, đọc từ game/data/config.json."""
 
 import json
 import math
@@ -7,7 +7,7 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-CONFIG_FILE = ROOT_DIR / "data" / "config.json"
+CONFIG_FILE = ROOT_DIR / "game" / "data" / "config.json"
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ class GameConfig:
     pixels_per_point: float = 10.0  # chạy bao nhiêu pixel thì được 1 điểm
     points_per_level: int = 1000  # cứ chừng này điểm thì lên một cấp (A1, A2, B1, B2, C1)
     answer_time: float = 20.0  # thời gian trả lời mỗi câu hỏi (giây)
-    high_score_file: str = "data/highscore.json"  # đường dẫn tính từ thư mục gốc repo
+    high_score_file: str = "game/data/highscore.json"  # đường dẫn tính từ thư mục gốc repo
 
     @property
     def high_score_path(self) -> Path:
