@@ -113,7 +113,14 @@ Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `q
 python -m quiz_manager
 ```
 
-Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Trang hiển thị cấp độ, loại, nội dung câu hỏi, đáp án đúng và tổng số câu; dùng ô tìm kiếm và bộ lọc cấp/loại để thu hẹp danh sách, hoặc dùng **Thêm câu hỏi**, **Sửa** và **Xoá** để quản lý dữ liệu. Form kiểm tra dữ liệu trước khi lưu và giữ lại nội dung đã nhập nếu có lỗi. Xoá cần xác nhận và chỉ thay đổi dữ liệu khi gửi yêu cầu DELETE. Trang chỉ lắng nghe trên máy cục bộ. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang sẽ hiện hướng dẫn cấu hình và lệnh khởi tạo database.
+Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Mọi thao tác nằm trên một trang, không phải tải lại:
+
+- **Tìm và lọc:** gõ chữ hoặc chọn cấp độ, chủ đề là danh sách đổi ngay. Mỗi trang 10 câu.
+- **Thêm câu hỏi**, **Sửa:** mở form ngay trên trang. Nhập sai thì lỗi hiện dưới ô đó, chữ đã gõ còn nguyên.
+- **Xoá:** hỏi lại trước khi xoá.
+- **Cấp độ & Chủ đề:** mở panel bên phải để thêm hoặc xoá. Cấp độ hay chủ đề còn câu hỏi đang dùng thì không xoá được.
+
+Trang chỉ mở được trên máy đang chạy và không cần mạng. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang hiện cách sửa và nút **Thử lại**.
 
 Game lấy câu hỏi từ `GET /api/questions` và danh sách cấp từ `GET /api/levels` của chương trình này, nên phải để nó chạy trong lúc chơi. Sửa câu hỏi xong thì lượt chơi kế tiếp dùng nội dung mới, không phải mở lại game.
 
@@ -241,7 +248,7 @@ Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai th
 
 ## Unit test
 
-Có unit test cho module event (`game/events/`), quiz (`game/quiz/`), luật chọn cấp và điểm cao. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`. Test không mở cửa sổ game. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
+Có unit test cho module event (`game/events/`), quiz (`game/quiz/`), luật chọn cấp, điểm cao và trang Quiz Manager. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`. Test không mở cửa sổ game. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
 
 ```bash
 python -m unittest -v
@@ -262,7 +269,8 @@ nhom8_python/
 │   └── data/        game config, chướng ngại vật, điểm cao
 ├── quiz_manager/    trang web quản lý câu hỏi và API cho game lấy câu hỏi
 │   ├── database/    kết nối MySQL và các bảng
-│   └── templates/   giao diện Quiz Manager
+│   ├── static/      CSS, JavaScript của trang; Bootstrap và jQuery trong vendor/
+│   └── templates/   HTML của trang
 ├── tests/           unit test
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 └── assets/          hình, âm thanh, font
@@ -271,6 +279,8 @@ nhom8_python/
     └── fonts/
 ```
 
-## Nguồn hình ảnh, âm thanh và font
+## Nguồn hình ảnh, âm thanh, font và thư viện giao diện
 
 Hình và âm thanh lấy từ bộ [New Platformer Pack](https://kenney.nl/assets/new-platformer-pack) của Kenney (giấy phép CC0). Font là [Pixelify Sans](https://github.com/googlefonts/Pixelify-Sans) (giấy phép SIL OFL 1.1). Chi tiết xem [`assets/CREDITS.md`](assets/CREDITS.md).
+
+Trang Quiz Manager dùng Bootstrap, Bootstrap Icons và jQuery (giấy phép MIT), xem [`quiz_manager/static/vendor/LICENSES.md`](quiz_manager/static/vendor/LICENSES.md).
