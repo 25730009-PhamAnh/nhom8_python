@@ -7,7 +7,7 @@ from pathlib import Path
 
 from game.events.definitions import Pattern
 
-OBSTACLES_DIR = Path(__file__).resolve().parents[2] / "data" / "obstacles"
+OBSTACLES_DIR = Path(__file__).resolve().parents[1] / "data" / "obstacles"
 CATALOG_FILE = "obstacles.json"
 
 OBSTACLE_TYPES = ("ground", "air")  # đặt trên mặt đất hay trên trời

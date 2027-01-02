@@ -6,7 +6,8 @@
 ## Yêu cầu
 
 - Python 3 (3.14+)
-- Thư viện: `pygame-ce` (ghi trong `requirements.txt`, trong code vẫn `import pygame`)
+- MySQL chạy trên máy mình: Quiz Manager lưu câu hỏi ở đây
+- Thư viện ghi trong `requirements.txt` (`pygame-ce` trong code vẫn `import pygame`)
 
 ## Cài đặt
 
@@ -36,7 +37,13 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 ## Khởi tạo database câu hỏi
 
-Game hiện vẫn lấy câu hỏi để chơi từ `data/quiz/questions.json`. MySQL được dùng để tạo kho câu hỏi cho Quiz Manager; chạy setup không đổi cách game hoạt động.
+Câu hỏi nằm trong MySQL. Chỉ Quiz Manager kết nối MySQL, còn game lấy câu hỏi từ API của Quiz Manager:
+
+```
+game ──HTTP──► Quiz Manager (127.0.0.1:5001) ──► MySQL
+```
+
+Mục này chỉ phải làm một lần trên mỗi máy, làm xong mới chơi được.
 
 Cài MySQL Server và khởi động dịch vụ:
 
@@ -60,30 +67,37 @@ Từ thư mục gốc repo, tạo file cấu hình riêng cho máy:
 **macOS / Linux**
 
 ```bash
-cp data/database.example.json data/database.json
+cp quiz_manager/database/connection.example.json quiz_manager/database/connection.json
 ```
 
 **Windows PowerShell**
 
 ```powershell
-Copy-Item data/database.example.json data/database.json
+Copy-Item quiz_manager/database/connection.example.json quiz_manager/database/connection.json
 ```
 
-Sửa `data/database.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
+Sửa `quiz_manager/database/connection.json` để điền `host`, `port`, `user`, `password` và `database`. File cấu hình này nằm trong `.gitignore`, không commit mật khẩu lên Git.
 
-Sau đó chạy file `quiz_manager/schema.sql` để tạo database và các bảng:
+Máy đã cài từ trước:
+
+- Chuyển `data/database.json` thành `quiz_manager/database/connection.json`, nội dung giữ nguyên.
+- Chạy lại `pip install -r requirements.txt` và file `quiz_manager/database/schema.sql` ở bước dưới.
+- Muốn giữ điểm cao thì chuyển `data/highscore.json` vào `game/data/`.
+- Sau đó xoá thư mục `data/` cũ nếu còn.
+
+Sau đó chạy file `quiz_manager/database/schema.sql` để tạo database và các bảng:
 
 **macOS / Linux**
 
 ```bash
-mysql -u root -p < quiz_manager/schema.sql
+mysql -u root -p < quiz_manager/database/schema.sql
 ```
 
 **Windows**
 
-Mở file `quiz_manager/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
+Mở file `quiz_manager/database/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
 
-File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 5 câu hỏi mẫu, nên hãy giữ `database` là `english_dash` trong `data/database.json`. Chạy lại không thêm trùng câu mẫu và không xóa câu hỏi hiện có.
+File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 100 câu hỏi, nên hãy giữ `database` là `english_dash` trong `quiz_manager/database/connection.json`. Chạy lại thì các câu đang có được giữ nguyên. Riêng câu gốc đã bị xoá, hoặc đã sửa phần câu hỏi trong Quiz Manager, sẽ được thêm lại.
 
 Nếu máy đã có bảng `questions` tạo từ bản cũ (PR #78), tên cột đã đổi nên phải xóa bảng cũ rồi chạy lại `schema.sql`. Lệnh này xóa luôn các câu hỏi trong bảng cũ:
 
@@ -93,7 +107,7 @@ DROP TABLE english_dash.questions;
 
 ## Mở Quiz Manager
 
-Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `data/database.json` và chạy `quiz_manager/schema.sql`, mở trang danh sách câu hỏi bằng lệnh:
+Sau khi đã kích hoạt môi trường ảo, cài `requirements.txt`, tạo `quiz_manager/database/connection.json` và chạy `quiz_manager/database/schema.sql`, bật Quiz Manager bằng lệnh:
 
 ```bash
 python -m quiz_manager
@@ -101,9 +115,11 @@ python -m quiz_manager
 
 Mở [http://127.0.0.1:5001](http://127.0.0.1:5001) trên máy đang chạy chương trình. Trang hiển thị cấp độ, loại, nội dung câu hỏi, đáp án đúng và tổng số câu; dùng ô tìm kiếm và bộ lọc cấp/loại để thu hẹp danh sách, hoặc dùng **Thêm câu hỏi**, **Sửa** và **Xoá** để quản lý dữ liệu. Form kiểm tra dữ liệu trước khi lưu và giữ lại nội dung đã nhập nếu có lỗi. Xoá cần xác nhận và chỉ thay đổi dữ liệu khi gửi yêu cầu DELETE. Trang chỉ lắng nghe trên máy cục bộ. Nếu MySQL chưa sẵn sàng hoặc chưa có bảng, trang sẽ hiện hướng dẫn cấu hình và lệnh khởi tạo database.
 
+Game lấy câu hỏi từ `GET /api/questions` của chương trình này, nên phải để nó chạy trong lúc chơi. Sửa câu hỏi xong thì lượt chơi kế tiếp dùng nội dung mới, không phải mở lại game. Game chỉ hỏi câu ở cấp A1, A2, B1, B2 và C1; câu ở cấp khác bị bỏ qua.
+
 ## Chạy
 
-Mỗi lần mở terminal mới phải kích hoạt lại môi trường ảo rồi mới chạy game.
+Cần hai terminal: một cái chạy Quiz Manager (mục trên) và để nguyên, một cái chạy game. Mỗi lần mở terminal mới phải kích hoạt lại môi trường ảo.
 
 **macOS / Linux**
 
@@ -118,6 +134,8 @@ python main.py
 .venv\Scripts\activate
 python main.py
 ```
+
+Nếu màn hình bắt đầu hiện `CHECK QUIZ MANAGER AND RESTART` thì game chưa lấy được câu hỏi nào. Xem nguyên nhân ở dòng `Warning` trong terminal của game: thường là chưa bật Quiz Manager hoặc MySQL. Sửa xong thì mở lại game.
 
 **Điều khiển**
 
@@ -134,7 +152,7 @@ python main.py
 
 ## Game Manager
 
-`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event. Nó là Python thuần, không cần pygame, và chỉ nói chuyện với Game Core bằng event qua bus.
+`GameManager` (`game/manager/`) giữ tim, cấp độ, tốc độ và điểm cao, đồng thời chọn pattern chướng ngại vật và câu hỏi. Game Core không gọi Quiz: `GameManager` lấy câu hỏi rồi gửi qua event. Nó không cần pygame và chỉ nói chuyện với Game Core bằng event qua bus. Muốn có câu hỏi thì phải bật [Quiz Manager](#mở-quiz-manager) trước.
 
 ### Cách dùng
 
@@ -196,7 +214,7 @@ Event tới sai thời điểm (ví dụ `ScoreChanged` khi đang trả lời c�
 
 ### Chỉnh độ khó
 
-Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì game dùng giá trị mặc định; khoá sai còn in một dòng cảnh báo trong terminal.
+Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì game dùng giá trị mặc định; khoá sai còn in một dòng cảnh báo trong terminal.
 
 | Khoá | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -208,14 +226,15 @@ Sửa `data/config.json` rồi mở lại game. Khoá thiếu hoặc sai thì ga
 | `points_per_level` | 1000 | Cứ chừng này điểm thì lên một cấp, nên là bội của 100 |
 | `pixels_per_point` | 10 | Chạy bao nhiêu px thì được 1 điểm |
 | `answer_time` | 20 | Thời gian trả lời mỗi câu (giây) |
-| `high_score_file` | `data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
+| `quiz_server_url` | `http://127.0.0.1:5001` | Địa chỉ của Quiz Manager, nơi game lấy câu hỏi |
+| `high_score_file` | `game/data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
 
-- **Đặt lại điểm cao:** tắt game rồi xoá `data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
-- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
+- **Đặt lại điểm cao:** tắt game rồi xoá `game/data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
+- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
 
 ## Unit test
 
-Module event (`game/events/`) và quiz (`game/quiz/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo:
+Module event (`game/events/`) và quiz (`game/quiz/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
 
 ```bash
 python -m unittest -v
@@ -232,12 +251,13 @@ nhom8_python/
 │   ├── core/        Module 1 · Game Core (#2)
 │   ├── quiz/        Module 2 · Quiz (#3)
 │   ├── manager/     Module 3 · Game Manager (#4)
-│   └── events/      gửi và nhận event giữa các module (#24)
-├── quiz_manager/    trang xem câu hỏi và khởi tạo database MySQL
+│   ├── events/      gửi và nhận event giữa các module (#24)
+│   └── data/        game config, chướng ngại vật, điểm cao
+├── quiz_manager/    trang web quản lý câu hỏi và API cho game lấy câu hỏi
+│   ├── database/    kết nối MySQL và các bảng
 │   └── templates/   giao diện Quiz Manager
 ├── tests/           unit test (module event và quiz)
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
-├── data/            bộ câu hỏi, game config, điểm cao
 └── assets/          hình, âm thanh, font
     ├── images/
     ├── sounds/

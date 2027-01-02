@@ -1,4 +1,4 @@
-"""Đọc pattern từ data/obstacles/patterns.json và bốc pattern hợp với cấp độ."""
+"""Đọc pattern từ game/data/obstacles/patterns.json và bốc pattern hợp với cấp độ."""
 
 import json
 import random
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from game.events.definitions import LEVELS, Pattern, PatternItem
 
-PATTERNS_FILE = Path(__file__).resolve().parents[2] / "data" / "obstacles" / "patterns.json"
+PATTERNS_FILE = Path(__file__).resolve().parents[1] / "data" / "obstacles" / "patterns.json"
 
 
 @dataclass(frozen=True)

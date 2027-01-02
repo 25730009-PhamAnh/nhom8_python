@@ -49,7 +49,7 @@ class GameManager:
         # Gửi GameOver rồi thì event tới muộn chỉ được nhắc lại kết quả, không ghi file lần nữa
         self._game_over_sent = False
         self._pattern_bank = PatternBank()
-        self._quiz = QuizBank()
+        self._quiz = QuizBank(self._config.quiz_server_url)
         # Mọi handler nghe cùng một channel nên chạy lần lượt trên một luồng, không cần khoá dữ liệu
         bus.listen(Channel.CORE, self._on_pattern_requested)
         bus.listen(Channel.CORE, self._on_run_started)

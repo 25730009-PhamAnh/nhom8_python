@@ -131,7 +131,7 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 - Lấy câu ngẫu nhiên ở cấp độ hiện tại.
 - Không lặp lại câu đã hỏi trong cùng một lượt chơi.
 - Cấp hiện tại hết câu → lấy ở cấp thấp hơn gần nhất. Hết sạch → cho lặp lại.
-- File không có câu nào ở cấp hiện tại trở xuống → lấy ở cấp cao hơn gần nhất. Ngoài trường hợp này, không bao giờ lấy câu ở cấp cao hơn.
+- Không có câu nào ở cấp hiện tại trở xuống → lấy ở cấp cao hơn gần nhất. Ngoài trường hợp này, không bao giờ lấy câu ở cấp cao hơn.
 
 **Ngân hàng câu hỏi ban đầu** *(đề xuất)*: Claude soạn khoảng 100 câu (20 câu × 5 cấp), gồm 2 loại GRAMMAR và VOCABULARY. Nhóm kiểm tra lại đáp án và bổ sung.
 
@@ -167,7 +167,8 @@ RUNNING ───────────► QUIZ ──đúng──► RUNNING
 
 | Tình huống | Người chơi thấy |
 |---|---|
-| File câu hỏi bị thiếu, hỏng, hoặc không có câu hợp lệ nào | Màn hình bắt đầu hiện thông báo lỗi, không vào chơi được |
-| Một vài câu hỏi sai định dạng | Không thấy gì, các câu đó bị bỏ qua |
+| Mở game mà không lấy được câu hỏi từ Quiz Manager, hoặc không có câu hợp lệ nào | Màn hình bắt đầu hiện thông báo lỗi, không vào chơi được |
+| Quiz Manager tắt khi đang mở game | Không thấy gì, chơi tiếp với các câu đã lấy |
+| Một vài câu hỏi ở cấp game không có | Không thấy gì, các câu đó bị bỏ qua |
 | Thiếu hình / âm thanh / font | Khối xám / im lặng / font mặc định |
 | File điểm cao bị thiếu hoặc hỏng | Điểm cao nhất về 0 |

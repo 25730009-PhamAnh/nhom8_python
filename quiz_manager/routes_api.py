@@ -16,20 +16,20 @@ def _db_error_response(exc: Exception):
         "error": "Không thể kết nối cơ sở dữ liệu MySQL hoặc chưa tạo bảng.",
         "detail": str(exc),
         "hint": (
-            "Kiểm tra: (1) MySQL đang chạy, (2) file data/database.json đúng mật khẩu, "
-            "(3) đã chạy file quiz_manager/schema.sql để tạo bảng."
+            "Kiểm tra: (1) MySQL đang chạy, (2) file quiz_manager/database/connection.json đúng mật khẩu, "
+            "(3) đã chạy file quiz_manager/database/schema.sql để tạo bảng."
         ),
     }), 503
 
 
 @api_bp.before_request
 def check_db_config():
-    """Chặn sớm nếu chưa có file data/database.json."""
+    """Chặn sớm nếu chưa có file quiz_manager/database/connection.json."""
     config_error = current_app.config.get("DB_CONFIG_ERROR")
     if config_error:
         return jsonify({
             "error": config_error,
-            "hint": "Tạo file data/database.json từ data/database.example.json rồi khởi động lại chương trình.",
+            "hint": "Tạo file quiz_manager/database/connection.json từ quiz_manager/database/connection.example.json rồi khởi động lại chương trình.",
         }), 503
 
 
