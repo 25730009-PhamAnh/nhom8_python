@@ -1,30 +1,19 @@
-"""Đọc pattern từ game/data/obstacles/patterns.json và bốc pattern hợp với cấp độ."""
+"""Đọc pattern từ game/data/obstacles/patterns.json và bốc ngẫu nhiên theo điểm của người chơi."""
 
 import json
 import random
 import sys
-from collections.abc import Iterable
-from dataclasses import dataclass
 from pathlib import Path
 
-from game.events.definitions import LEVELS, Pattern, PatternItem
+from game.events.definitions import DEFAULT_REST, Pattern, PatternItem
 
 PATTERNS_FILE = Path(__file__).resolve().parents[1] / "data" / "obstacles" / "patterns.json"
 
-
-@dataclass(frozen=True)
-class LeveledPattern:
-    """Một pattern kèm cấp thấp nhất được dùng."""
-
-    min_level: str
-    pattern: Pattern
-
-
-# Dùng khi file lỗi hoặc không còn pattern hợp lệ. Phải có ít nhất một pattern cho A1, để cấp nào cũng bốc được
+# Dùng khi file lỗi hoặc không còn pattern hợp lệ
 DEFAULT_PATTERNS = (
-    LeveledPattern("A1", Pattern("mot cuc da", (PatternItem("rock", 0),))),
-    LeveledPattern("A2", Pattern("ong ngang dau", (PatternItem("bee", 0, "head"),))),
-    LeveledPattern("A2", Pattern("ong thap", (PatternItem("bee", 0, "low"),))),
+    Pattern("mot cuc da", (PatternItem("rock", 0),)),
+    Pattern("ong ngang dau", (PatternItem("bee", 0, "head"),)),
+    Pattern("ong thap", (PatternItem("bee", 0, "low"),)),
 )
 
 
@@ -54,66 +43,56 @@ def _parse_item(entry: object) -> PatternItem:
     return PatternItem(*entry)
 
 
-def _parse_pattern(row: object) -> LeveledPattern:
-    """Đổi một dòng JSON thành LeveledPattern; sai thì ném ValueError. Không ghi `min_level` là dùng được từ A1."""
+def _parse_pattern(row: object) -> tuple[int, Pattern]:
+    """Đổi một dòng JSON thành (min_score, Pattern); sai thì ném ValueError."""
     if not isinstance(row, dict):
         raise ValueError("not an object {...}")
     obstacles = row.get("obstacles")
     if not isinstance(obstacles, list) or not obstacles:
         raise ValueError("obstacles must be a non-empty list")
-    min_level = row.get("min_level", LEVELS[0])
-    if min_level not in LEVELS:
-        raise ValueError(f"min_level must be one of {', '.join(LEVELS)}, got {min_level!r}")
+    min_score = row.get("min_score", 0)
+    if not isinstance(min_score, int) or isinstance(min_score, bool) or min_score < 0:
+        raise ValueError(f"min_score must be an integer >= 0, got {min_score!r}")
     name = row.get("name")
     items = tuple(_parse_item(entry) for entry in obstacles)
-    return LeveledPattern(min_level, Pattern(name if isinstance(name, str) else "", items))
+    return min_score, Pattern(name if isinstance(name, str) else "", items, row.get("rest", DEFAULT_REST))
 
 
-def load_patterns(path: Path = PATTERNS_FILE) -> list[LeveledPattern] | None:
-    """Đọc các pattern, bỏ pattern sai. Cả file không dùng được thì trả None."""
+def load_patterns(path: Path = PATTERNS_FILE) -> dict[int, list[Pattern]] | None:
+    """Đọc các pattern, gom theo `min_score`, bỏ pattern sai. Cả file không dùng được thì trả None."""
     rows = _read_list(path)
     if rows is None:
         return None
-    leveled_patterns = []
+    patterns_by_score: dict[int, list[Pattern]] = {}
     for number, row in enumerate(rows, start=1):
         name = row.get("name") if isinstance(row, dict) else None
         if not isinstance(name, str) or not name:
             name = f"#{number}"
         try:
-            leveled_patterns.append(_parse_pattern(row))
+            min_score, pattern = _parse_pattern(row)
         except ValueError as error:
             _warn(f"{path.name}: pattern '{name}' skipped: {error}")
-    return leveled_patterns
-
-
-def _usable_patterns(leveled_patterns: Iterable[LeveledPattern], level: str) -> tuple[Pattern, ...]:
-    """Các pattern dùng được ở `level`, tức là có `min_level` không cao hơn `level`."""
-    allowed_levels = LEVELS[: LEVELS.index(level) + 1]
-    return tuple(leveled.pattern for leveled in leveled_patterns if leveled.min_level in allowed_levels)
+        else:
+            patterns_by_score.setdefault(min_score, []).append(pattern)
+    return patterns_by_score
 
 
 class PatternBank:
-    """Giữ các pattern theo cấp độ. Đọc file một lần lúc tạo, nên lúc chơi không phải đọc file."""
+    """Giữ các pattern theo mức điểm. Đọc file một lần lúc tạo, nên lúc chơi không phải đọc file."""
 
     def __init__(self, path: Path = PATTERNS_FILE) -> None:
-        leveled_patterns = load_patterns(path)
-        if leveled_patterns == []:  # file đọc được nhưng không có pattern nào hợp lệ
+        patterns_by_score = load_patterns(path)
+        if patterns_by_score == {}:  # file đọc được nhưng không có pattern nào hợp lệ
             _warn(f"{path.name}: no valid pattern, using built-in data")
-        if not leveled_patterns:
-            leveled_patterns = list(DEFAULT_PATTERNS)
-        # Cấp nào cũng có ít nhất một pattern
-        self._patterns_by_level: dict[str, tuple[Pattern, ...]] = {}
-        for level in LEVELS:
-            usable_patterns = _usable_patterns(leveled_patterns, level)
-            if not usable_patterns:
-                _warn(f"{path.name}: no pattern for level {level}, using built-in data")
-                usable_patterns = _usable_patterns(DEFAULT_PATTERNS, level)
-            self._patterns_by_level[level] = usable_patterns
+        self._patterns_by_score = patterns_by_score or {0: list(DEFAULT_PATTERNS)}
         self._last_pattern: Pattern | None = None  # để lần sau không bốc lại đúng nó
 
-    def pick(self, level: str) -> Pattern:
-        """Bốc ngẫu nhiên một pattern dùng được ở `level`, khác pattern vừa bốc nếu còn cái khác."""
-        usable_patterns = self._patterns_by_level[level]
-        other_patterns = [pattern for pattern in usable_patterns if pattern != self._last_pattern]
-        self._last_pattern = random.choice(other_patterns or usable_patterns)
+    def pick(self, score: int) -> Pattern:
+        """Bốc ngẫu nhiên một pattern ở mức cao nhất mà `score` đã tới, khác pattern vừa bốc nếu còn cái khác."""
+        # Chưa tới mức nào (file không có pattern từ 0 điểm) thì dùng mức thấp nhất
+        lowest = min(self._patterns_by_score)
+        reached = max((min_score for min_score in self._patterns_by_score if min_score <= score), default=lowest)
+        patterns = self._patterns_by_score[reached]
+        other_patterns = [pattern for pattern in patterns if pattern != self._last_pattern]
+        self._last_pattern = random.choice(other_patterns or patterns)
         return self._last_pattern

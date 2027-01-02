@@ -73,7 +73,8 @@ class Hud:
         if lives is not None:
             self.hearts.draw(surface, lives, (settings.HUD_MARGIN, settings.HUD_MARGIN))
 
-        level, high_score = self.stats.level, self.stats.high_score
+        level = self.stats.level
+        high_score = self.stats.high_scores.get(level)
         label_parts = []
         if level is not None:
             label_parts.append(f"LV {level}")

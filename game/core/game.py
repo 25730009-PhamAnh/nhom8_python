@@ -41,6 +41,9 @@ _CHOICE_KEYS = {
     pygame.K_KP4: 3,
 }
 
+# Phím đổi cấp ở màn hình bắt đầu -> số bậc thay đổi
+_LEVEL_KEYS = {pygame.K_LEFT: -1, pygame.K_RIGHT: 1}
+
 
 class Game:
     """Cửa sổ game và vòng lặp chính."""
@@ -84,9 +87,9 @@ class Game:
         )
 
         self.state = GameState.START
+        self.selected_level = LEVELS[0]  # cấp của lượt đang chơi hoặc sắp chơi
         self.game_over: GameOver | None = None  # kết quả đang hiện ở màn hình thua
         self.game_over_time = 0.0  # số giây từ lúc vào GAME_OVER
-        self._previous_level: str | None = None  # cấp độ ở khung trước, để biết lúc nào vừa lên cấp
         self.running = True
 
     def handle_events(self) -> None:
@@ -111,11 +114,20 @@ class Game:
                 self.sounds.play(Sound.JUMP)
         elif self.state is GameState.QUIZ:
             self._choose_answer(_CHOICE_KEYS.get(key))
-        elif key == pygame.K_SPACE:
-            if self.state is GameState.START and not self.stats.quiz_error:
+        elif self.state is GameState.START:
+            if self.stats.quiz_error:
+                return  # không có câu hỏi nào thì không chơi được
+            if key == pygame.K_SPACE:
                 self.start_run()
-            elif self.state is GameState.GAME_OVER and self._can_play_again():
-                self.start_run()
+            elif key in _LEVEL_KEYS:
+                self._change_level(_LEVEL_KEYS[key])
+        elif key == pygame.K_SPACE and self._can_play_again():  # màn hình thua
+            self.start_run()
+
+    def _change_level(self, step: int) -> None:
+        """Chọn cấp dễ hơn (-1) hoặc khó hơn (1); tới cấp đầu hoặc cấp cuối thì đứng yên."""
+        level_index = LEVELS.index(self.selected_level) + step
+        self.selected_level = LEVELS[min(max(level_index, 0), len(LEVELS) - 1)]
 
     def _can_play_again(self) -> bool:
         """Màn hình thua phải hiện một chút đã, để cú bấm nhảy hơi trễ không bị tính là chơi lại."""
@@ -129,15 +141,6 @@ class Game:
     def _play_answer_sound(self, is_correct: bool) -> None:
         """QuizRound gọi ngay lúc chọn đáp án hoặc hết giờ."""
         self.sounds.play(Sound.RIGHT if is_correct else Sound.WRONG)
-
-    def _play_level_up_sound(self) -> None:
-        """Phát tiếng khi vừa lên cấp. Cấp đầu tiên của lượt thì không phát."""
-        level = self.stats.level  # đọc một lần: luồng của bus có thể ghi cấp mới giữa chừng
-        if level is None:
-            return
-        if self._previous_level is not None and LEVELS.index(level) > LEVELS.index(self._previous_level):
-            self.sounds.play(Sound.LEVEL_UP)
-        self._previous_level = level
 
     def reset_scene(self) -> None:
         """Dọn chướng ngại vật, đặt lại nhân vật và spawner.
@@ -153,8 +156,7 @@ class Game:
         self.reset_scene()
         self.score.reset()
         self.stats.start_run()
-        self._previous_level = None
-        self.bus.send(Channel.CORE, RunStarted())
+        self.bus.send(Channel.CORE, RunStarted(self.selected_level))
         self.state = GameState.RUNNING
 
     def go_to_start(self) -> None:
@@ -173,9 +175,6 @@ class Game:
 
         Lệnh của Game Manager tới lúc không chờ (ví dụ vừa bấm Esc về START) thì bị bỏ.
         """
-        # Cả ở QUIZ: đụng ngay lúc qua mốc lên cấp thì cấp mới tới khi bảng câu hỏi đã hiện
-        if self.state in (GameState.RUNNING, GameState.QUIZ):
-            self._play_level_up_sound()
         if self.state is GameState.QUIZ:
             self._update_quiz(delta_time)
             return
@@ -208,7 +207,7 @@ class Game:
             self.sounds.play(Sound.HIT)
             self.quiz_round.start()
             self.state = GameState.QUIZ
-            # Điểm đi trước PlayerHit: Manager cần đúng điểm lúc đụng để chọn cấp câu hỏi
+            # Điểm đi trước PlayerHit: hết tim thì đây là điểm cuối của lượt
             self.score.report()
             self.bus.send(Channel.CORE, PlayerHit())
 
@@ -254,9 +253,11 @@ class Game:
         if self.state is GameState.QUIZ:
             self.quiz_panel.draw(self.screen, self.quiz_round, pygame.mouse.get_pos())
         elif self.state is GameState.START:
-            self.screens.draw_start(self.screen, self.stats.quiz_error)
+            self.screens.draw_start(self.screen, self.selected_level, self.stats.quiz_error)
         elif self.state is GameState.GAME_OVER:
-            self.screens.draw_game_over(self.screen, self.game_over, show_prompt=self._can_play_again())
+            self.screens.draw_game_over(
+                self.screen, self.game_over, self.selected_level, show_prompt=self._can_play_again()
+            )
         pygame.display.flip()
 
     def run(self) -> None:

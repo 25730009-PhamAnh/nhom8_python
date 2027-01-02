@@ -37,7 +37,6 @@ Hình trong `assets/images/` hiện là **hình tạm** để chạy thử. Nhó
 | `hit.ogg` | Đụng chướng ngại vật | `Sounds/sfx_bump.ogg` |
 | `right.ogg` | Trả lời đúng | `Sounds/sfx_coin.ogg` |
 | `wrong.ogg` | Trả lời sai hoặc hết giờ | `Sounds/sfx_hurt.ogg` |
-| `level_up.ogg` | Lên cấp | `Sounds/sfx_magic.ogg` |
 | `game_over.ogg` | Thua | `Sounds/sfx_disappear.ogg` |
 
 Đã chỉnh so với bản gốc: chỉ đổi tên file. Âm lượng chung chỉnh ở `SOUND_VOLUME` trong `game/core/settings.py`.

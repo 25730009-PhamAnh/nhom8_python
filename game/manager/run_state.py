@@ -6,12 +6,6 @@ from game.events.definitions import LEVELS
 from game.manager.config import GameConfig
 
 
-def level_for(score: int, points_per_level: int) -> str:
-    """Cấp độ theo điểm: cứ `points_per_level` điểm lên một cấp, tới C1 thì dừng."""
-    level_index = max(score, 0) // points_per_level
-    return LEVELS[min(level_index, len(LEVELS) - 1)]
-
-
 def speed_for(score: int, config: GameConfig) -> float:
     """Tốc độ (px/giây) theo điểm: cứ `speed_step_points` điểm tăng một nấc, tới `max_speed` thì dừng."""
     speed_steps = max(score, 0) // config.speed_step_points
@@ -34,25 +28,25 @@ class RunPhase(Enum):
 class RunState:
     """Số và trạng thái (`phase`) của lượt đang chơi. Gọi sai thời điểm (ví dụ báo điểm khi đang hỏi) thì bỏ qua.
 
-    `saved_best` là kỷ lục chốt lúc bắt đầu lượt, không đổi giữa lượt.
+    `saved_best` là kỷ lục của cấp đang chơi, chốt lúc bắt đầu lượt, không đổi giữa lượt.
     """
 
     def __init__(self, config: GameConfig) -> None:
         self._config = config
         self.max_lives = config.lives
-        self.start(0)
+        self.start(LEVELS[0], 0)
 
-    def start(self, saved_best: int) -> None:
-        """Bắt đầu lượt mới. Gọi lúc nào cũng được, vì người chơi có thể bỏ dở lượt bằng Esc."""
+    def start(self, level: str, saved_best: int) -> None:
+        """Bắt đầu lượt mới ở cấp `level`, giữ tới hết lượt.
+
+        Gọi lúc nào cũng được, vì người chơi có thể bỏ dở lượt bằng Esc.
+        """
         self.phase = RunPhase.RUNNING
+        self.level = level
         self.lives = self.max_lives
         self.deaths = 0  # số lần đụng của lượt này
         self.score = 0
         self.saved_best = saved_best
-
-    @property
-    def level(self) -> str:
-        return level_for(self.score, self._config.points_per_level)
 
     @property
     def speed(self) -> float:
