@@ -85,7 +85,7 @@ mysql -u root -p < quiz_manager/schema.sql
 
 Mở file `quiz_manager/schema.sql` trong MySQL Workbench rồi chạy toàn bộ file.
 
-File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 5 câu hỏi mẫu, nên hãy giữ `database` là `english_dash` trong `data/connection.json`. Chạy lại không thêm trùng câu mẫu và không xóa câu hỏi hiện có.
+File này tạo database `english_dash`, các bảng `levels`, `topics`, `questions` và thêm 100 câu hỏi, nên hãy giữ `database` là `english_dash` trong `data/connection.json`. Chạy lại thì các câu đang có được giữ nguyên. Riêng câu gốc đã bị xoá, hoặc đã sửa phần câu hỏi trong Quiz Manager, sẽ được thêm lại.
 
 Nếu máy đã có bảng `questions` tạo từ bản cũ (PR #78), tên cột đã đổi nên phải xóa bảng cũ rồi chạy lại `schema.sql`. Lệnh này xóa luôn các câu hỏi trong bảng cũ:
 
