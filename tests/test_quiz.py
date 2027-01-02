@@ -4,17 +4,45 @@ import contextlib
 import io
 import json
 import random
+import socket
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest import mock
+
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session
 
 from game.quiz import LEVELS, Question, QuizBank
 from game.quiz.bank import QUESTIONS_FILE
+from game.quiz.database import Base, QuestionRow, open_database, read_questions
 
 ROOT = Path(__file__).resolve().parent.parent
+
+GOOD_ROW = {
+    "level": "A1",
+    "topic": "GRAMMAR",
+    "question_text": "q",
+    "option_1": "a",
+    "option_2": "b",
+    "option_3": "c",
+    "option_4": "d",
+    "correct_index": 1,
+}
+
+
+def make_engine(*rows: dict) -> Engine:
+    """Database SQLite trong bộ nhớ, thay cho MySQL. Mỗi dòng chỉ cần ghi chỗ khác `GOOD_ROW`."""
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add_all([QuestionRow(**{**GOOD_ROW, **row}) for row in rows])
+        session.commit()
+    return engine
 
 
 class QuestionTest(unittest.TestCase):
@@ -34,12 +62,94 @@ class QuestionTest(unittest.TestCase):
         code = (
             "import sys, game.quiz; "
             "print(sorted(m for m in sys.modules "
-            "if m.startswith(('pygame', 'game.core', 'game.manager', 'game.events'))))"
+            "if m.startswith(('pygame', 'flask', 'quiz_manager', 'game.core', 'game.manager', 'game.events'))))"
         )
         result = subprocess.run(
             [sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True
         )
         self.assertEqual(result.stdout.strip(), "[]")
+
+
+class ReadQuestionsTest(unittest.TestCase):
+    """Đọc bảng `questions` và báo lỗi khi không đọc được."""
+
+    SETTINGS = {"host": "127.0.0.1", "user": "u", "password": "secret-password", "database": "d"}
+
+    def read(self, engine: Engine | None = None) -> tuple[list[Question] | None, str]:
+        """Trả về kết quả đọc và phần cảnh báo in ra terminal."""
+        warning = io.StringIO()
+        with contextlib.redirect_stderr(warning):
+            questions = read_questions(engine)
+        return questions, warning.getvalue()
+
+    def use_connection_file(self, content: str | None, encoding: str = "utf-8") -> None:
+        """Cho module đọc một file kết nối tạm thay cho data/connection.json. None: file không tồn tại."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "connection.json"
+        if content is not None:
+            path.write_text(content, encoding=encoding)
+        patcher = mock.patch("game.quiz.database.CONNECTION_FILE", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_reads_rows_and_converts_answer_to_zero_based(self) -> None:
+        questions, warning = self.read(make_engine({"correct_index": 4}))
+        self.assertEqual(questions, [Question("A1", "GRAMMAR", "q", ("a", "b", "c", "d"), 3)])
+        self.assertEqual(warning, "")
+
+    def test_levels_the_game_does_not_have_are_skipped_with_a_warning(self) -> None:
+        questions, warning = self.read(make_engine({"level": "C2"}, {}))
+        self.assertEqual([question.level for question in questions], ["A1"])
+        self.assertIn("C2", warning)
+
+    def test_empty_table_gives_an_empty_list(self) -> None:
+        self.assertEqual(self.read(make_engine()), ([], ""))
+
+    def test_missing_or_old_table_gives_none_and_a_warning(self) -> None:
+        # Bảng của PR #78 có cột `question`, nay là `question_text`
+        old_table = "CREATE TABLE questions (id INTEGER PRIMARY KEY, level TEXT, question TEXT)"
+        for create_table in (None, old_table):
+            with self.subTest(create_table=create_table):
+                engine = create_engine("sqlite://")
+                if create_table:
+                    with engine.begin() as connection:
+                        connection.execute(text(create_table))
+                questions, warning = self.read(engine)
+                self.assertIsNone(questions)
+                self.assertIn("quiz_manager/schema.sql", warning)
+
+    def test_bad_connection_file_gives_none_and_a_warning(self) -> None:
+        bad_port = json.dumps({**self.SETTINGS, "port": "abc"})
+        for content in (None, "", "[]", "{}", bad_port):
+            with self.subTest(content=content):
+                self.use_connection_file(content)
+                questions, warning = self.read()
+                self.assertIsNone(questions)
+                self.assertIn("data/connection.json", warning)
+
+    def test_connection_file_with_bom_and_special_password(self) -> None:
+        self.use_connection_file(json.dumps({**self.SETTINGS, "password": "p@ss:/%#1"}), "utf-8-sig")
+        url = open_database().url
+        self.assertEqual((url.password, url.port), ("p@ss:/%#1", 3306))
+
+    def test_mysql_not_running_explains_what_to_check_without_the_password(self) -> None:
+        with socket.create_server(("127.0.0.1", 0)) as server:
+            closed_port = server.getsockname()[1]  # ra khỏi `with` là cổng này không còn ai nghe
+        self.use_connection_file(json.dumps({**self.SETTINGS, "port": closed_port}))
+        questions, warning = self.read()
+        self.assertIsNone(questions)
+        self.assertIn("Check that MySQL is running", warning)
+        self.assertNotIn("secret-password", warning)
+
+    def test_mysql_that_never_answers_is_given_up_after_3_seconds(self) -> None:
+        with socket.create_server(("127.0.0.1", 0)) as server:  # nhận kết nối nhưng không trả lời
+            self.use_connection_file(json.dumps({**self.SETTINGS, "port": server.getsockname()[1]}))
+            start = time.monotonic()
+            questions, _ = self.read()
+            elapsed = time.monotonic() - start
+        self.assertIsNone(questions)
+        self.assertLess(elapsed, 6)
 
 
 class QuizBankTest(unittest.TestCase):

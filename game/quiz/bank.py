@@ -7,28 +7,13 @@ Một câu trong file (`answer` là số thứ tự 1-4 của đáp án đúng):
 import json
 import random
 import sys
-from dataclasses import dataclass
 from pathlib import Path
+
+from game.quiz.question import LEVELS, Question
 
 QUESTIONS_FILE = Path(__file__).resolve().parents[2] / "data" / "quiz" / "questions.json"
 
-LEVELS = ("A1", "A2", "B1", "B2", "C1")  # từ thấp đến cao
 CHOICE_COUNT = 4
-
-
-@dataclass(frozen=True)
-class Question:
-    """Một câu hỏi. `answer` là vị trí đáp án đúng trong `choices`, đếm từ 0."""
-
-    level: str
-    topic: str
-    text: str
-    choices: tuple[str, ...]
-    answer: int
-
-    def is_correct(self, choice_index: int) -> bool:
-        """True nếu chọn đúng. `choice_index` đếm từ 0."""
-        return choice_index == self.answer
 
 
 def _is_valid(question: Question) -> bool:
