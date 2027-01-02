@@ -230,11 +230,11 @@ Sửa `game/data/config.json` rồi mở lại game. Khoá thiếu hoặc sai th
 | `high_score_file` | `game/data/highscore.json` | File lưu điểm cao, tính từ thư mục gốc |
 
 - **Đặt lại điểm cao:** tắt game rồi xoá `game/data/highscore.json`. File này mỗi máy một bản, không đưa lên git.
-- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7.
+- **Thêm hoặc sửa pattern chướng ngại vật:** sửa `game/data/obstacles/patterns.json`, cách viết xem [`Docs/2_architecture.md`](Docs/2_architecture.md) mục 7. Sửa xong thì chạy `python -m unittest tests.test_patterns` để biết pattern nào không né được.
 
 ## Unit test
 
-Module event (`game/events/`) và quiz (`game/quiz/`) có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
+Module event (`game/events/`), quiz (`game/quiz/`) và các pattern chướng ngại vật có unit test. Chạy ở thư mục gốc, sau khi đã kích hoạt môi trường ảo và cài `requirements.txt`. Test không mở cửa sổ game. Không cần bật Quiz Manager hay MySQL, vì test dùng server giả:
 
 ```bash
 python -m unittest -v
@@ -256,7 +256,7 @@ nhom8_python/
 ├── quiz_manager/    trang web quản lý câu hỏi và API cho game lấy câu hỏi
 │   ├── database/    kết nối MySQL và các bảng
 │   └── templates/   giao diện Quiz Manager
-├── tests/           unit test (module event và quiz)
+├── tests/           unit test
 ├── .github/         GitHub tự chạy unit test (workflows/test.yml)
 └── assets/          hình, âm thanh, font
     ├── images/
