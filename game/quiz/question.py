@@ -1,8 +1,6 @@
-"""Một câu hỏi tiếng Anh và các cấp độ của game."""
+"""Một câu hỏi tiếng Anh."""
 
 from dataclasses import dataclass
-
-LEVELS = ("A1", "A2", "B1", "B2", "C1")  # từ thấp đến cao
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,16 @@
-"""Lấy câu hỏi từ Quiz Manager qua API. Game không kết nối MySQL, chỉ Quiz Manager làm việc đó."""
+"""Lấy câu hỏi và danh sách cấp từ Quiz Manager qua API. Game không kết nối MySQL, chỉ Quiz Manager làm việc đó."""
 
 import json
 import sys
+from collections.abc import Callable
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, build_opener
 
-from game.quiz.question import LEVELS, Question
+from game.quiz.question import Question
 
 QUESTIONS_PATH = "/api/questions"
+LEVELS_PATH = "/api/levels"
 TIMEOUT_SECONDS = 3  # để server bị treo không làm game đứng
 
 _opener = build_opener(ProxyHandler({}))  # gọi thẳng tới server, không đi qua proxy của máy
@@ -39,23 +41,29 @@ def _reason(error: Exception) -> str:
     return f"{type(error).__name__}: {error}"
 
 
-def read_questions(server_url: str) -> list[Question] | None:
-    """Lấy mọi câu hỏi. Không lấy được thì in cảnh báo rồi trả None, không ném lỗi.
+def _read_items(server_url: str, path: str, convert: Callable[[dict], object], name: str) -> list | None:
+    """Lấy danh sách ở `path` rồi đổi từng mục bằng `convert`. `name` là tên thứ đang lấy, để in cảnh báo.
 
-    Quiz Manager cho thêm cấp độ mới, còn game chỉ có `LEVELS`, nên câu ở cấp khác bị bỏ qua.
+    Không lấy được thì in cảnh báo rồi trả None, không ném lỗi.
     """
     try:
-        with _opener.open(server_url.rstrip("/") + QUESTIONS_PATH, timeout=TIMEOUT_SECONDS) as response:
-            questions = [_to_question(item) for item in json.load(response)["items"]]
+        with _opener.open(server_url.rstrip("/") + path, timeout=TIMEOUT_SECONDS) as response:
+            return [convert(item) for item in json.load(response)["items"]]
     except (OSError, ValueError, KeyError, TypeError, HTTPException) as error:
-        _warn(f"cannot read questions from Quiz Manager ({_reason(error)})")
+        _warn(f"cannot read {name} from Quiz Manager ({_reason(error)})")
         if not isinstance(error, HTTPError):  # HTTPError nghĩa là server đang chạy nhưng báo lỗi
             print(f"Check that Quiz Manager is running at {server_url} (python -m quiz_manager)", file=sys.stderr)
         return None
-    if not questions:
+
+
+def read_questions(server_url: str) -> list[Question] | None:
+    """Lấy mọi câu hỏi; không lấy được thì trả None."""
+    questions = _read_items(server_url, QUESTIONS_PATH, _to_question, "questions")
+    if questions == []:
         _warn("Quiz Manager has no questions, add some there or run quiz_manager/database/schema.sql")
-    unknown_levels = [question.level for question in questions if question.level not in LEVELS]
-    if unknown_levels:
-        level_names = ", ".join(sorted(set(unknown_levels)))
-        _warn(f"skipped {len(unknown_levels)} question(s) with a level the game does not have: {level_names}")
-    return [question for question in questions if question.level in LEVELS]
+    return questions
+
+
+def read_levels(server_url: str) -> list[str] | None:
+    """Lấy tên mọi cấp, kể cả cấp chưa có câu hỏi; không lấy được thì trả None."""
+    return _read_items(server_url, LEVELS_PATH, lambda item: item["name"], "levels")

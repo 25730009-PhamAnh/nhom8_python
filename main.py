@@ -7,7 +7,7 @@ from game.manager import GameManager
 
 def main() -> None:
     with EventBus() as bus:
-        # Tạo Game trước: Manager gửi điểm cao ngay khi được tạo, mà bus bỏ event nếu chưa có ai nghe
+        # Tạo Game trước: Manager gửi các cấp và điểm cao ngay khi được tạo, mà bus bỏ event nếu chưa có ai nghe
         game = Game(bus)
         GameManager(bus)
         game.run()

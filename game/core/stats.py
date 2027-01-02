@@ -7,10 +7,10 @@ from dataclasses import replace
 
 from game.events import Channel, EventBus
 from game.events.definitions import (
-    LEVELS,
     GameOver,
     HighScoreChanged,
     LevelChanged,
+    LevelListChanged,
     LivesChanged,
     NoQuestions,
     PixelsPerPointChanged,
@@ -64,7 +64,8 @@ class ManagerStats:
 
     def __init__(self, bus: EventBus) -> None:
         self.lives: tuple[int, int] | None = None  # (lives, max_lives)
-        self.level: str | None = None
+        self.levels: tuple[str, ...] = ()  # các cấp chọn được, từ dễ tới khó
+        self.level: str | None = None  # cấp của lượt đang chơi
         self.speed: float | None = None  # px/giây
         self.high_scores: dict[str, int] = {}  # điểm cao theo cấp
         self.pixels_per_point: float | None = None
@@ -76,6 +77,7 @@ class ManagerStats:
         # Chưa nhận LivesChanged của lượt này thì GameOver vừa tới là của lượt trước
         self._lives_received = False
         bus.listen(Channel.MANAGER, self._on_lives_changed)
+        bus.listen(Channel.MANAGER, self._on_level_list_changed)
         bus.listen(Channel.MANAGER, self._on_level_changed)
         bus.listen(Channel.MANAGER, self._on_speed_changed)
         bus.listen(Channel.MANAGER, self._on_high_score_changed)
@@ -108,7 +110,7 @@ class ManagerStats:
         return True
 
     def start_run(self) -> None:
-        """Quên số của lượt trước, trừ điểm cao và số px mỗi điểm. Phải gọi trước khi gửi RunStarted."""
+        """Quên số của lượt trước, trừ danh sách cấp, điểm cao và số px mỗi điểm. Phải gọi trước khi gửi RunStarted."""
         self._lives_received = False
         self._game_over.clear()
         self._show_quiz.clear()
@@ -127,9 +129,16 @@ class ManagerStats:
         else:
             self.lives = (event.lives, event.max_lives)
 
+    def _on_level_list_changed(self, event: LevelListChanged) -> None:
+        levels = event.levels
+        if not isinstance(levels, tuple) or not levels or not all(isinstance(level, str) for level in levels):
+            _warn_skipped(event, "levels must be a non-empty tuple of str")
+        else:
+            self.levels = levels
+
     def _on_level_changed(self, event: LevelChanged) -> None:
-        if event.level not in LEVELS:
-            _warn_skipped(event, f"level must be one of {', '.join(LEVELS)}")
+        if not isinstance(event.level, str):
+            _warn_skipped(event, "level must be str")
         else:
             self.level = event.level
 
@@ -146,8 +155,8 @@ class ManagerStats:
             self.pixels_per_point = event.pixels_per_point
 
     def _on_high_score_changed(self, event: HighScoreChanged) -> None:
-        if event.level not in LEVELS:
-            _warn_skipped(event, f"level must be one of {', '.join(LEVELS)}")
+        if not isinstance(event.level, str):
+            _warn_skipped(event, "level must be str")
         elif not _is_score(event.high_score):
             _warn_skipped(event, "high_score must be a non-negative int")
         else:

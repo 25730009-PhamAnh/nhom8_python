@@ -5,10 +5,10 @@ from collections.abc import Callable
 
 from game.events import Channel, EventBus
 from game.events.definitions import (
-    LEVELS,
     GameOver,
     HighScoreChanged,
     LevelChanged,
+    LevelListChanged,
     LivesChanged,
     NoQuestions,
     PatternRequested,
@@ -37,7 +37,7 @@ def _warn(message: str) -> None:
 class GameManager:
     """Nghe `Channel.CORE` và trả lời lên `Channel.MANAGER`. Ý nghĩa từng event: game/events/definitions.py.
 
-    Phải tạo sau Game: Manager gửi `HighScoreChanged` ngay trong constructor, mà bus bỏ event khi chưa có ai nghe.
+    Phải tạo sau Game: Manager gửi các cấp và điểm cao ngay trong constructor, mà bus bỏ event khi chưa có ai nghe.
     """
 
     def __init__(self, bus: EventBus) -> None:
@@ -57,13 +57,20 @@ class GameManager:
         bus.listen(Channel.CORE, self._on_player_hit)
         bus.listen(Channel.CORE, self._on_wrong_answer)
         bus.listen(Channel.CORE, self._on_right_answer)
-        for level in LEVELS:
-            self._send(HighScoreChanged(level, self._high_scores[level]))
+        self._send_levels()
         if self._quiz.is_empty:
             self._send(NoQuestions())
 
     def _send(self, event: object) -> None:
         self._bus.send(Channel.MANAGER, event)
+
+    def _send_levels(self) -> None:
+        """Gửi các cấp chọn được. Điểm cao đi trước, để màn hình bắt đầu hiện cấp nào cũng có sẵn điểm."""
+        levels = self._quiz.levels
+        for level in levels:
+            self._send(HighScoreChanged(level, self._high_scores.get(level, 0)))
+        if levels:
+            self._send(LevelListChanged(levels))
 
     def _on_pattern_requested(self, event: PatternRequested) -> None:
         """Mỗi lần xin chỉ gửi một pattern, để điểm vừa tăng có hiệu lực từ pattern kế tiếp."""
@@ -73,14 +80,16 @@ class GameManager:
         """Đặt lại số của lượt mới rồi gửi cho Core. Điểm do Core tự đếm nên không gửi."""
         try:
             run = self._run
-            run.start(event.level, self._high_scores[event.level])
+            run.start(event.level, self._high_scores.get(event.level, 0))
             self._game_over_sent = False
             self._send(LivesChanged(run.lives, run.max_lives))
             self._send(LevelChanged(run.level))
             self._send(SpeedChanged(run.speed))
             self._send(HighScoreChanged(run.level, run.saved_best))
             self._send(PixelsPerPointChanged(self._config.pixels_per_point))
-            self._quiz.new_round()  # sau cùng: Quiz có lỗi thì Core vẫn đã nhận đủ số của lượt mới
+            # Sau cùng: Quiz có lỗi thì Core vẫn đã nhận đủ số của lượt mới
+            self._quiz.new_round()
+            self._send_levels()
         except Exception as error:
             # Bus cũng bắt lỗi, nhưng tự báo ở đây cho rõ event nào hỏng
             _warn(f"Game Manager could not start the run: {type(error).__name__}: {error}")

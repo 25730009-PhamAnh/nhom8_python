@@ -17,7 +17,7 @@ from game.core.screens import Screens
 from game.core.sounds import Sound, SoundPlayer
 from game.core.stats import ManagerStats
 from game.events import Channel, EventBus
-from game.events.definitions import LEVELS, GameOver, PlayerHit, RunStarted
+from game.events.definitions import GameOver, PlayerHit, RunStarted
 
 
 class GameState(Enum):
@@ -87,7 +87,8 @@ class Game:
         )
 
         self.state = GameState.START
-        self.selected_level = LEVELS[0]  # cấp của lượt đang chơi hoặc sắp chơi
+        self.levels: tuple[str, ...] = ()  # các cấp ở màn hình bắt đầu; rỗng khi Game Manager chưa gửi
+        self.selected_level: str | None = None  # cấp của lượt đang chơi hoặc sắp chơi
         self.game_over: GameOver | None = None  # kết quả đang hiện ở màn hình thua
         self.game_over_time = 0.0  # số giây từ lúc vào GAME_OVER
         self.running = True
@@ -115,8 +116,8 @@ class Game:
         elif self.state is GameState.QUIZ:
             self._choose_answer(_CHOICE_KEYS.get(key))
         elif self.state is GameState.START:
-            if self.stats.quiz_error:
-                return  # không có câu hỏi nào thì không chơi được
+            if self.stats.quiz_error or not self.levels:
+                return  # không có câu hỏi nào, hoặc chưa có danh sách cấp, thì không chơi được
             if key == pygame.K_SPACE:
                 self.start_run()
             elif key in _LEVEL_KEYS:
@@ -126,8 +127,17 @@ class Game:
 
     def _change_level(self, step: int) -> None:
         """Chọn cấp dễ hơn (-1) hoặc khó hơn (1); tới cấp đầu hoặc cấp cuối thì đứng yên."""
-        level_index = LEVELS.index(self.selected_level) + step
-        self.selected_level = LEVELS[min(max(level_index, 0), len(LEVELS) - 1)]
+        level_index = self.levels.index(self.selected_level) + step
+        self.selected_level = self.levels[min(max(level_index, 0), len(self.levels) - 1)]
+
+    def _update_levels(self) -> None:
+        """Lấy danh sách cấp mới nhất. Cấp đang chọn không còn thì chọn cấp đầu tiên.
+
+        Chỉ gọi ở màn hình bắt đầu: đang chơi hay vừa thua thì `selected_level` phải là cấp của lượt đó.
+        """
+        self.levels = self.stats.levels
+        if self.levels and self.selected_level not in self.levels:
+            self.selected_level = self.levels[0]
 
     def _can_play_again(self) -> bool:
         """Màn hình thua phải hiện một chút đã, để cú bấm nhảy hơi trễ không bị tính là chơi lại."""
@@ -182,7 +192,9 @@ class Game:
         result = self.stats.take_game_over()
         self.stats.take_show_quiz()
         self.stats.take_run_resumed()
-        if self.state is GameState.GAME_OVER:
+        if self.state is GameState.START:
+            self._update_levels()
+        elif self.state is GameState.GAME_OVER:
             self.game_over_time += delta_time
         elif self.state is GameState.RUNNING:
             if result is not None:
@@ -253,7 +265,7 @@ class Game:
         if self.state is GameState.QUIZ:
             self.quiz_panel.draw(self.screen, self.quiz_round, pygame.mouse.get_pos())
         elif self.state is GameState.START:
-            self.screens.draw_start(self.screen, self.selected_level, self.stats.quiz_error)
+            self.screens.draw_start(self.screen, self.levels, self.selected_level, self.stats.quiz_error)
         elif self.state is GameState.GAME_OVER:
             self.screens.draw_game_over(
                 self.screen, self.game_over, self.selected_level, show_prompt=self._can_play_again()

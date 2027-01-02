@@ -102,22 +102,27 @@ class PlayerHit:
 
 # HUD, màn hình bắt đầu và màn hình thua
 
-# Các cấp độ, từ dễ tới khó
-LEVELS = ("A1", "A2", "B1", "B2", "C1")
+
+@dataclass(frozen=True)
+class LevelListChanged:
+    """Manager gửi lên Channel.MANAGER: tên các cấp người chơi chọn được, từ dễ tới khó, ít nhất một cấp.
+
+    Gửi khi vừa được tạo và mỗi lần bắt đầu lượt, vì Quiz Manager cho thêm, đổi tên và xoá cấp.
+    Không gửi khi chưa có cấp nào.
+    """
+
+    levels: tuple[str, ...]
 
 
 @dataclass(frozen=True)
 class RunStarted:
-    """Core gửi lên Channel.CORE khi người chơi bắt đầu lượt mới, kèm cấp đã chọn. Cấp sai thì ném ValueError.
+    """Core gửi lên Channel.CORE khi người chơi bắt đầu lượt mới, kèm cấp đã chọn.
 
-    Manager trả lời bằng LivesChanged, LevelChanged, SpeedChanged, HighScoreChanged và PixelsPerPointChanged.
+    Manager trả lời bằng LivesChanged, LevelChanged, SpeedChanged, HighScoreChanged và PixelsPerPointChanged, rồi
+    đọc lại câu hỏi và cấp từ Quiz Manager và gửi HighScoreChanged của từng cấp, LevelListChanged.
     """
 
     level: str
-
-    def __post_init__(self) -> None:
-        if self.level not in LEVELS:
-            raise ValueError(f"level must be one of {', '.join(LEVELS)}, got {self.level!r}")
 
 
 @dataclass(frozen=True)
@@ -143,7 +148,7 @@ class ScoreChanged:
 
 @dataclass(frozen=True)
 class LevelChanged:
-    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt: cấp của cả lượt, một trong LEVELS."""
+    """Manager gửi lên Channel.MANAGER lúc bắt đầu lượt: cấp của cả lượt."""
 
     level: str
 
@@ -166,8 +171,8 @@ class PixelsPerPointChanged:
 class HighScoreChanged:
     """Manager gửi lên Channel.MANAGER: điểm cao của một cấp.
 
-    Gửi cho đủ các cấp khi vừa được tạo, rồi gửi cho cấp đang chơi lúc bắt đầu lượt, và ngay trước GameOver nếu
-    phá kỷ lục.
+    Gửi cho đủ các cấp ngay trước mỗi LevelListChanged, cho cấp đang chơi lúc bắt đầu lượt, và ngay trước GameOver
+    nếu phá kỷ lục.
     """
 
     level: str

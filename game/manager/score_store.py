@@ -5,8 +5,6 @@ import os
 import sys
 from pathlib import Path
 
-from game.events.definitions import LEVELS
-
 HIGH_SCORES_KEY = "high_scores"
 
 
@@ -26,23 +24,25 @@ class ScoreStore:
         self._path = Path(path)
 
     def load(self) -> dict[str, int]:
-        """Điểm cao của mọi cấp. Cấp nào chưa có điểm, hoặc điểm sai, thì 0; file hỏng thì mọi cấp đều 0."""
-        high_scores = dict.fromkeys(LEVELS, 0)
+        """Điểm cao của các cấp có trong file. Bỏ qua điểm sai; file thiếu hoặc hỏng thì trả dict rỗng.
+
+        Gồm cả cấp không còn trong Quiz Manager, để lần lưu sau không làm mất điểm của cấp đó.
+        """
         try:
             # utf-8-sig đọc được cả file có BOM (hay gặp trên Windows)
             with open(self._path, encoding="utf-8-sig") as file:
                 data = json.load(file)
         except FileNotFoundError:
-            return high_scores
+            return {}
         except (OSError, ValueError) as error:  # ValueError gồm cả JSONDecodeError, UnicodeDecodeError
             _warn(f"{self._path.name}: cannot read ({error}), using high score 0")
-            return high_scores
+            return {}
         saved_scores = data.get(HIGH_SCORES_KEY) if isinstance(data, dict) else None
         if not isinstance(saved_scores, dict):  # gồm cả file kiểu cũ, chỉ có một điểm chung cho mọi cấp
             _warn(f'{self._path.name}: no "{HIGH_SCORES_KEY}" object with a score per level, using high score 0')
-            return high_scores
-        for level in LEVELS:
-            score = saved_scores.get(level, 0)
+            return {}
+        high_scores = {}
+        for level, score in saved_scores.items():
             if _is_score(score):
                 high_scores[level] = score
             else:
